@@ -140,7 +140,7 @@ Say so plainly rather than falling back to guessing, and offer to start one.
 If `orca` is already installed:
 
 ```console
-orca record claude           # or codex, opencode, openclaw, grok
+orca record claude           # or codex, opencode, grok
 ```
 
 If it is not installed, stop and ask the user to install it separately. Do not install packages, change global state, or use a package-manager command as part of this Skill.

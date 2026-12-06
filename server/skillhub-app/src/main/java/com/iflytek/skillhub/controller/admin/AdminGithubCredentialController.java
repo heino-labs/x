@@ -42,14 +42,14 @@ public class AdminGithubCredentialController extends BaseApiController {
     }
 
     @GetMapping
-    @Operation(summary = "查看系统级公开 GitHub 凭证的脱敏状态")
+    @Operation(summary = "View the masked status of system-level public GitHub credentials")
     public ResponseEntity<ApiResponse<List<GithubCredentialResponse>>> list() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(ok("response.success.read", credentials.list()));
     }
 
     @PostMapping
-    @Operation(summary = "加密保存系统级公开 GitHub 凭证")
+    @Operation(summary = "Encrypt and save system-level public GitHub credentials")
     public ResponseEntity<ApiResponse<GithubCredentialResponse>> create(
             @Valid @RequestBody GithubCredentialUpsertRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) {
@@ -59,7 +59,7 @@ public class AdminGithubCredentialController extends BaseApiController {
     }
 
     @PutMapping("/{id}")
-    @Operation(summary = "替换系统级公开 GitHub 凭证并恢复健康状态")
+    @Operation(summary = "Replace system-level public GitHub credentials and restore health")
     public ResponseEntity<ApiResponse<GithubCredentialResponse>> replace(
             @PathVariable UUID id, @Valid @RequestBody GithubCredentialUpsertRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) {
@@ -69,7 +69,7 @@ public class AdminGithubCredentialController extends BaseApiController {
     }
 
     @PutMapping("/{id}/enabled")
-    @Operation(summary = "启用或停用系统级公开 GitHub 凭证")
+    @Operation(summary = "Enable or disable system-level public GitHub credentials")
     public ResponseEntity<ApiResponse<GithubCredentialResponse>> setEnabled(
             @PathVariable UUID id, @Valid @RequestBody GithubCredentialEnabledRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) {

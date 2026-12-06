@@ -1,6 +1,6 @@
-# skillhub 搜索架构
+# skillhub Search Architecture
 
-## 1 SPI 接口
+## 1 SPI Interfaces
 
 ```java
 public interface SearchIndexService {
@@ -20,132 +20,132 @@ public interface SearchRebuildService {
 }
 ```
 
-## 2 SearchQuery 模型
+## 2 SearchQuery Model
 
 ```java
 public record SearchQuery(
     String keyword,
-    Long namespaceId,           // 可选，指定空间搜索
-    String namespaceSlug,       // 可选
-    SearchVisibilityScope scope, // ACL 投影，由应用服务层计算注入
+    Long namespaceId,           // optional, search within a namespace
+    String namespaceSlug,       // optional
+    SearchVisibilityScope scope, // ACL projection, computed and injected by the application service layer
     SortField sortBy,           // RELEVANCE / DOWNLOADS / RATING / NEWEST
     int page,
     int size
 ) {}
 
-// 搜索可见范围投影，由应用服务层根据当前用户计算
+// Search visibility scope projection, computed by the application service layer for the current user
 public record SearchVisibilityScope(
-    boolean includeAllPublic,        // 是否包含所有 PUBLIC 技能
-    Set<Long> memberNamespaceIds,    // 用户是 MEMBER 的 namespace（可见 NAMESPACE_ONLY）
-    Set<Long> adminNamespaceIds,     // 管理上下文，门户搜索不因此展示 PRIVATE
-    String userId                    // 当前用户 ID，匿名为 null；PRIVATE 在“我的技能”管理
+    boolean includeAllPublic,        // whether to include all PUBLIC skills
+    Set<Long> memberNamespaceIds,    // namespaces where the user is a MEMBER (NAMESPACE_ONLY is visible)
+    Set<Long> adminNamespaceIds,     // admin context; portal search does not show PRIVATE because of this
+    String userId                    // current user ID, null when anonymous; PRIVATE is managed in "My Skills"
 ) {}
 ```
 
-ACL 投影计算规则：
-- 匿名用户：`includeAllPublic=true`，其余为空集，`userId=null`
-- 已登录用户：`includeAllPublic=true`，`memberNamespaceIds` = 用户所属空间，`adminNamespaceIds` = 用户是 ADMIN 以上的空间，`userId` = 当前用户 ID
+ACL projection rules:
+- Anonymous user: `includeAllPublic=true`, the remaining sets are empty, `userId=null`
+- Logged-in user: `includeAllPublic=true`, `memberNamespaceIds` = namespaces the user belongs to, `adminNamespaceIds` = namespaces where the user is ADMIN or above, `userId` = current user ID
 
-一期 PostgreSQL 实现中，`SearchVisibilityScope` 转换为 WHERE 条件：
+In the phase-one PostgreSQL implementation, `SearchVisibilityScope` is converted into WHERE conditions:
 ```sql
 WHERE (visibility = 'PUBLIC')
    OR (visibility = 'NAMESPACE_ONLY' AND namespace_id IN (:memberNamespaceIds))
 ```
 
-门户市场仅展示公开技能和当前用户所属空间的成员可见技能；即使本人或管理员有权访问 PRIVATE 详情，也不会将其列入市场。私有技能在“我的技能”管理。查询权限使用当前 `skill.visibility`，不信任可能尚未刷新的索引范围。
+The portal market shows only public skills and member-visible skills of the current user's namespaces. Even when the user or an administrator has access to PRIVATE details, the skill is not listed in the market. Private skills are managed in "My Skills". Query authorization uses the current `skill.visibility` and does not trust an index scope that may not be refreshed yet.
 
-迁移到 ES 时，`SearchVisibilityScope` 可直接映射为 bool query 的 should/filter 子句。
+When migrating to ES, `SearchVisibilityScope` can be mapped directly to the should/filter clauses of a bool query.
 
-## 3 搜索文档表 skill_search_document
+## 3 Search Document Table skill_search_document
 
-一个 skill 对应一条搜索文档，但文档内容的来源语义应严格收敛为“当前最新已发布版本”。搜索消费方必须验证发布与可安装条件，不能仅凭 `latest_version_id` 非空认定可公开分发；该原始指针存在 PRIVATE 上传例外，见[生命周期 Latest 约束](14-skill-lifecycle.md#31-latest)。
+One skill corresponds to one search document, but the source semantics of the document content must converge strictly to "the current latest published version". Search consumers must verify the publication and installability conditions. They must not treat a non-empty `latest_version_id` as proof that the skill can be distributed publicly; this raw pointer has a PRIVATE upload exception, see [Lifecycle Latest constraint](14-skill-lifecycle.md#31-latest).
 
-| 字段 | 类型 | 说明 |
+| Field | Type | Description |
 |------|------|------|
 | id | bigint | |
-| skill_id | bigint | 唯一，一 skill 一条 |
-| namespace_id | bigint | 用于空间过滤 |
-| owner_id | VARCHAR(128) | 用于 PRIVATE 可见性判定 |
+| skill_id | bigint | Unique, one per skill |
+| namespace_id | bigint | Used for namespace filtering |
+| owner_id | VARCHAR(128) | Used for PRIVATE visibility checks |
 | title | varchar(256) | |
 | summary | varchar(512) | |
 | keywords | varchar(512) | |
-| search_text | text | `displayName`、`slug`、有效简短描述、原始包 `description`，以及 frontmatter 中除 `name` / `description` / `version` 与仅用于详情的 `metadata.overview` 外的字段展开结果 |
-| visibility | enum | 冗余，避免搜索时 join |
-| status | varchar(32) | 技能状态（同 `skill.status`），搜索投影用于过滤已归档或不可见记录 |
+| search_text | text | Expansion of `displayName`, `slug`, the effective short description, the original package `description`, and the frontmatter fields except `name` / `description` / `version` and the detail-only `metadata.overview` |
+| visibility | enum | Redundant, to avoid a join during search |
+| status | varchar(32) | Skill status (same as `skill.status`); the search projection uses it to filter archived or invisible records |
 | updated_at | datetime | |
 
-唯一约束：`(skill_id)`
+Unique constraint: `(skill_id)`
 
-PostgreSQL 全文搜索索引：表增加 `search_vector tsvector` 生成列，基于 `title`、`summary`、`keywords`、`search_text` 自动维护，建立 GIN 索引。详见第 7 节。
+PostgreSQL full-text search index: the table adds a generated `search_vector tsvector` column, maintained automatically from `title`, `summary`, `keywords` and `search_text`, with a GIN index. See Section 7.
 
-## 4 索引写入时机
+## 4 Index Write Timing
 
-当前 `SearchIndexEventListener` 在事务提交后异步消费以下事件：
-- `SkillPublishedEvent`（审核通过、直发等）：重建该 skill 的搜索文档。生命周期服务负责更新版本指针，索引监听器不负责重算指针。
-- `SkillVersionYankedEvent`：撤回服务重算发布指针，监听器调用 `rebuildBySkill`。当前重建器即使找不到版本，仍可按 skill 信息生成文档，不会因此直接移除索引行；索引行存在不等于公开可检索。
-- `SkillStatusChangedEvent`：归档时移除搜索文档，取消归档时重建。
-- hide/unhide 当前不发上述状态事件，不靠索引 status 更新生效；查询端关联 skill 并过滤 `hidden`，公开搜索还检查发布状态和下载就绪。
+The current `SearchIndexEventListener` consumes the following events asynchronously after the transaction commits:
+- `SkillPublishedEvent` (review approval, direct publish, and so on): rebuild the search document of that skill. The lifecycle service is responsible for updating the version pointer; the index listener does not recompute the pointer.
+- `SkillVersionYankedEvent`: the yank service recomputes the published pointer, and the listener calls `rebuildBySkill`. Even when the rebuilder cannot find a version, it can still build a document from the skill information and does not remove the index row for that reason; an existing index row does not mean the skill is publicly searchable.
+- `SkillStatusChangedEvent`: remove the search document on archive, rebuild on unarchive.
+- hide/unhide currently does not emit the status events above, and does not take effect through an index status update. The query side joins the skill and filters `hidden`; public search also checks the publication state and download readiness.
 
-实现依据：`SearchIndexEventListener`、`PostgresSearchRebuildService.rebuildBySkill/toDocument` 和 `PostgresFullTextQueryService`。撤回后无发布版本应对公众不可检索，但不能将这一结果写成已物理删除搜索文档。
+Implementation basis: `SearchIndexEventListener`, `PostgresSearchRebuildService.rebuildBySkill/toDocument` and `PostgresFullTextQueryService`. After a yank with no published version, the skill must not be publicly searchable, but this result must not be written as a physically deleted search document.
 
-## 5 搜索演进路线
+## 5 Search Evolution Roadmap
 
-### 5.1 一期数据建模约束
+### 5.1 Phase-One Data Modeling Constraints
 
-一期“每个 skill 一条搜索文档、内容永远取最新已发布版本”是有意的简化。公开搜索的 latest 语义是 latest published；原始持久化指针的例外不能改变这个公开契约。这个模型在以下场景下会不够用：
+The phase-one model "one search document per skill, content always from the latest published version" is a deliberate simplification. The latest semantics of public search is latest published; the exception of the raw persistence pointer cannot change this public contract. This model becomes insufficient in the following scenarios:
 
-- 版本级检索（搜索某个旧版本的内容）
-- 自定义标签/通道检索（搜索 `@beta` 标签指向的版本内容）
-- 向量 chunk 索引（一个 skill 的 SKILL.md 拆成多个 embedding chunk）
+- Version-level retrieval (search the content of an old version)
+- Custom tag/channel retrieval (search the version content that the `@beta` tag points to)
+- Vector chunk indexing (split the SKILL.md of one skill into multiple embedding chunks)
 
-这些场景不是简单换 provider 能解决的，需要改表结构和索引写入逻辑。
+These scenarios cannot be solved by simply changing the provider; they need table structure and index write logic changes.
 
-**一期搜索能力边界（产品限制）：**
-- 搜索只基于“最新已发布版本”的内容
-- 不支持按 version 或 tag 搜索内容
-- 搜索结果不区分 channel（`beta`、`stable` 等标签通道）
-- 用户通过 tag 安装的技能内容可能与搜索结果展示的内容不一致（搜索展示 latest，安装的是 tag 指向的版本）
-- 若要支持 channel-aware 搜索，必须升级到 version 级索引（二期 ES 实现）
+**Phase-one search capability boundaries (product limits):**
+- Search is based only on the content of the "latest published version"
+- Searching content by version or tag is not supported
+- Search results do not distinguish channels (`beta`, `stable` and other tag channels)
+- The content of a skill installed through a tag may differ from the content shown in search results (search shows latest, install gets the version the tag points to)
+- To support channel-aware search, the system must upgrade to version-level indexing (phase-two ES implementation)
 
-### 5.2 演进阶段
+### 5.2 Evolution Stages
 
-| 阶段 | 实现 | 索引粒度 | 配置或规划状态 |
+| Stage | Implementation | Index granularity | Configuration or planning state |
 |------|------|---------|---------|
-| 一期 | PostgreSQL Full-Text (tsvector + GIN) | 每 skill 一条（latest published） | `skillhub.search.engine=postgres`，设 `skillhub.search.semantic.enabled=false` 可关闭语义重排 |
-| 一点五期 | PostgreSQL Full-Text + 语义向量重排 | 每 skill 一条（latest published） | 默认启用 `skillhub.search.semantic.enabled=true` |
-| 二期 | ES / OpenSearch | 每 skill_version 一条 + skill 聚合文档 | 规划中 |
-| 三期 | 向量检索 | 每 skill_version 多条（chunk 级） | 规划中 |
-| 四期 | 混合排序 | 关键词 + 向量混合 | 规划中 |
+| Phase one | PostgreSQL Full-Text (tsvector + GIN) | One per skill (latest published) | `skillhub.search.engine=postgres`; set `skillhub.search.semantic.enabled=false` to disable semantic reranking |
+| Phase 1.5 | PostgreSQL Full-Text + semantic vector reranking | One per skill (latest published) | `skillhub.search.semantic.enabled=true` enabled by default |
+| Phase two | ES / OpenSearch | One per skill_version + skill aggregate document | Planned |
+| Phase three | Vector retrieval | Multiple per skill_version (chunk level) | Planned |
+| Phase four | Hybrid ranking | Keyword + vector hybrid | Planned |
 
-当前代码实现已落在“一点五期”：
-- 仍然使用 PostgreSQL 全文搜索作为主召回
-- 搜索文档表新增 `semantic_vector` 缓存字段
-- relevance 排序下，对全文候选集追加语义向量重排
-- 语义向量不可用时自动降级为现有全文相关度排序
+The current code implementation is already at "phase 1.5":
+- PostgreSQL full-text search is still used as the primary recall
+- The search document table adds a `semantic_vector` cache field
+- Under relevance sorting, semantic vector reranking is appended to the full-text candidate set
+- When the semantic vector is unavailable, it automatically degrades to the existing full-text relevance sorting
 
-### 5.3 SPI 演进策略
+### 5.3 SPI Evolution Strategy
 
-一期 SPI 接口（`SearchIndexService` / `SearchQueryService`）的入参是 `SkillSearchDocument`（skill 粒度）。二期切换到 ES 时：
+The phase-one SPI interfaces (`SearchIndexService` / `SearchQueryService`) take `SkillSearchDocument` (skill granularity) as input. When switching to ES in phase two:
 
-1. 新增 `SkillVersionSearchDocument` 模型（version 粒度）
-2. `SearchIndexService` 新增 `indexVersion()` 方法（向下兼容，一期实现空方法）
-3. ES 实现同时写入 skill 聚合文档 + version 文档
-4. `SearchQueryService.search()` 的返回结果不变（仍返回 skill 级摘要），内部实现切换为 ES 查询
+1. Add the `SkillVersionSearchDocument` model (version granularity)
+2. `SearchIndexService` adds an `indexVersion()` method (backward compatible; the phase-one implementation is an empty method)
+3. The ES implementation writes both the skill aggregate document and the version document
+4. The return result of `SearchQueryService.search()` does not change (it still returns a skill-level summary), and the internal implementation switches to ES queries
 
-这意味着二期切换不是零成本的——需要新增模型、扩展 SPI、重建索引。但一期不为此过度设计，SPI 抽象保证了切换时不需要改业务层代码。
+This means the phase-two switch is not zero-cost: it needs a new model, an extended SPI and an index rebuild. But phase one does not over-engineer for this, and the SPI abstraction ensures that business-layer code does not need to change at switch time.
 
-通过 `@ConditionalOnProperty` 或自定义 SPI 加载机制切换。
+Switching is done through `@ConditionalOnProperty` or a custom SPI loading mechanism.
 
-## 6 分布式安全
+## 6 Distributed Safety
 
-`rebuildAll()` / `rebuildByNamespace()` 执行前获取 Redis 分布式锁（key: `search:rebuild:{scope}`，TTL: 10min），获取失败则跳过。
+`rebuildAll()` / `rebuildByNamespace()` acquire a Redis distributed lock before execution (key: `search:rebuild:{scope}`, TTL: 10min), and skip when acquisition fails.
 
-## 7 PostgreSQL 全文搜索中文支持
+## 7 PostgreSQL Full-Text Search Chinese Support
 
-PostgreSQL 全文搜索使用 `tsvector` + `tsquery` + GIN 索引：
+PostgreSQL full-text search uses `tsvector` + `tsquery` + GIN index:
 
 ```sql
--- 增加 tsvector 生成列
+-- add a tsvector generated column
 ALTER TABLE skill_search_document
 ADD COLUMN search_vector tsvector
 GENERATED ALWAYS AS (
@@ -155,16 +155,16 @@ GENERATED ALWAYS AS (
     setweight(to_tsvector('simple', coalesce(search_text, '')), 'C')
 ) STORED;
 
--- 建立 GIN 索引
+-- create the GIN index
 CREATE INDEX idx_search_vector ON skill_search_document USING GIN (search_vector);
 ```
 
-中文支持方案：
-- 一期使用 `simple` 分词配置（按空格和标点分词），对中文支持有限但零依赖
-- 如需更好的中文分词，可安装 `zhparser` 或 `pg_jieba` 扩展，替换为对应的 text search configuration
-- PostgreSQL 的 `tsvector` 支持权重（A/B/C/D），可对 title 赋予更高权重，提升搜索相关性
+Chinese support plan:
+- Phase one uses the `simple` tokenizer configuration (tokenize by spaces and punctuation). Chinese support is limited but has zero dependencies
+- For better Chinese tokenization, install the `zhparser` or `pg_jieba` extension and replace it with the corresponding text search configuration
+- PostgreSQL `tsvector` supports weights (A/B/C/D); a higher weight can be given to title to improve search relevance
 
-已知局限：`simple` 分词对中文的精度不如专业搜索引擎。建议 Phase 2 完成后评估搜索效果，如不满足需求则在 Phase 3 提前引入 ES。
+Known limitation: the accuracy of the `simple` tokenizer for Chinese is lower than that of a dedicated search engine. It is recommended to evaluate search quality after Phase 2, and if it does not meet requirements, introduce ES earlier in Phase 3.
 
 
 ### Market source selection

@@ -179,7 +179,7 @@ class OAuth2AuthorizationRequestResolverTest {
                         org.springframework.security.oauth2.core.AuthorizationGrantType.AUTHORIZATION_CODE)
                 .clientAuthenticationMethod(
                         org.springframework.security.oauth2.core.ClientAuthenticationMethod.CLIENT_SECRET_POST)
-                .clientName("钉钉")
+                .clientName("DingTalk")
                 .build();
     }
 }

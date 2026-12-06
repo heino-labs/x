@@ -262,7 +262,6 @@ Most Agents have both project-level and user-level skills directories. Use `--sc
 | `trae` | `<project>/.trae/skills/` | `~/.trae/skills/` |
 | `trae-cn` | `<project>/.trae-cn/skills/` | `~/.trae-cn/skills/` |
 | `openhands` | `<project>/.openhands/skills/` | `~/.openhands/skills/` |
-| `openclaw` | `<project>/.openclaw/skills/` | `~/.openclaw/skills/` |
 | `opencode` | `<project>/.opencode/skills/` | `~/.opencode/skills/` |
 | `kilo` | `<project>/.kilo/skills/` | `~/.kilo/skills/` |
 | `pi` (Pi) | `<project>/.pi/skills/` | `~/.pi/agent/skills/` |
@@ -772,9 +771,8 @@ upgrade/sync integrity checks. No separate Web configuration is required.
 }
 ```
 
-The native DSH plugin recognizes this bounded UTF-8 declaration and offers editable task
-prompts. Unsupported declarations remain ordinary package files. See the
-[protocol and limits](../openspec/changes/add-dsh-native-plugin/skill-examples-design.md).
+Clients may recognize this bounded UTF-8 declaration and offer editable task prompts.
+Unsupported declarations remain ordinary package files.
 Only `.skillhub/metadata.json` is an installer-owned record: directory publishing and sync
 push omit it, and installation rejects a package that supplies it (including path aliases).
 Other authored `.skillhub` files are retained and fingerprinted.

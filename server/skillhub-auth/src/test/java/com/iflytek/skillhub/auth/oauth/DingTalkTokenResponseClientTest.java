@@ -177,7 +177,7 @@ class DingTalkTokenResponseClientTest {
                 .tokenUri("https://api.dingtalk.com/v1.0/oauth2/userAccessToken")
                 .userInfoUri("https://api.dingtalk.com/v1.0/contact/users/me")
                 .userNameAttributeName("unionId")
-                .clientName("钉钉")
+                .clientName("DingTalk")
                 .build();
 
         OAuth2AuthorizationRequest authRequest = OAuth2AuthorizationRequest.authorizationCode()

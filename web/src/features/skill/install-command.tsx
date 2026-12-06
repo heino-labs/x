@@ -9,14 +9,9 @@ import { resolvePublicRegistryUrl } from '@/shared/lib/registry-url'
 interface InstallCommandProps {
   analyticsId?: string
   skillhubAnalyticsId?: string
-  clawhubAnalyticsId?: string
   namespace: string
   slug: string
   version?: string
-}
-
-export function buildInstallTarget(namespace: string, slug: string): string {
-  return namespace === 'global' ? slug : `${namespace}--${slug}`
 }
 
 export function buildSkillhubCoordinate(namespace: string, slug: string): string {
@@ -37,11 +32,6 @@ export function getBaseUrl(): string {
     runtimeConfig?.appBaseUrl,
     `${window.location.protocol}//${window.location.host}`,
   )
-}
-
-export function buildInstallCommand(namespace: string, slug: string, baseUrl: string): string {
-  const installTarget = buildInstallTarget(namespace, slug)
-  return `npx clawhub install ${installTarget} --registry ${baseUrl}`
 }
 
 export function buildSkillhubInstallCommand(
@@ -101,10 +91,9 @@ function CommandBlock({ command, analyticsId }: CommandBlockProps) {
   )
 }
 
-export function InstallCommand({ namespace, slug, version, analyticsId, skillhubAnalyticsId, clawhubAnalyticsId }: InstallCommandProps) {
+export function InstallCommand({ namespace, slug, version, analyticsId, skillhubAnalyticsId }: InstallCommandProps) {
   const { t } = useTranslation()
   const baseUrl = useMemo(() => getBaseUrl(), [])
-  const clawhubCommand = useMemo(() => buildInstallCommand(namespace, slug, baseUrl), [baseUrl, namespace, slug])
   const skillhubCommand = useMemo(
     () => buildSkillhubInstallCommand(namespace, slug, baseUrl, version),
     [baseUrl, namespace, slug, version],
@@ -116,17 +105,11 @@ export function InstallCommand({ namespace, slug, version, analyticsId, skillhub
         <TabsTrigger data-analytics-id={skillhubAnalyticsId} value="skillhub" className={installMethodTabTriggerClass}>
           {t('skillDetail.installMethodSkillhub')}
         </TabsTrigger>
-        <TabsTrigger data-analytics-id={clawhubAnalyticsId} value="clawhub" className={installMethodTabTriggerClass}>
-          {t('skillDetail.installMethodClawhub')}
-        </TabsTrigger>
       </TabsList>
       <TabsContent value="skillhub">
         {skillhubCommand
           ? <CommandBlock analyticsId={analyticsId} command={skillhubCommand} />
           : <p role="alert" className="text-sm text-destructive">{t('skillDetail.installCommandUnsafeVersion')}</p>}
-      </TabsContent>
-      <TabsContent value="clawhub">
-        <CommandBlock analyticsId={analyticsId} command={clawhubCommand} />
       </TabsContent>
     </Tabs>
   )

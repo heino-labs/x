@@ -636,8 +636,8 @@ describe('publish command — content shape', () => {
   })
 })
 
-const examplesContent = JSON.stringify({ schemaVersion: 1, defaultLocale: 'zh-CN', examples: {
-  'zh-CN': [{ id: 'summary', title: '摘要', prompt: '请使用 {{skill}} 总结。' }],
+const examplesContent = JSON.stringify({ schemaVersion: 1, defaultLocale: 'vi', examples: {
+  'vi': [{ id: 'summary', title: 'Tóm tắt', prompt: 'Dùng {{skill}} để tóm tắt.' }],
   en: [{ id: 'summary', title: 'Summary', prompt: 'Use {{skill}}.' }]
 } })
 

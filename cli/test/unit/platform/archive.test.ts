@@ -22,7 +22,7 @@ describe('archive helpers', () => {
     try {
       const source = join(root, 'source')
       const target = join(root, 'target')
-      const examples = new TextEncoder().encode('{"schemaVersion":1,"examples":{"zh-CN":[]}}\n')
+      const examples = new TextEncoder().encode('{"schemaVersion":1,"examples":{"vi":[]}}\n')
       const archive = zipSync({
         'SKILL.md': new TextEncoder().encode('# Demo'),
         [`.skillhub${separator}`]: new Uint8Array(0),

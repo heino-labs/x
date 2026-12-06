@@ -69,7 +69,6 @@ package-lock.json
 .tmp/
 tmp/
 __pycache__/
-weekly/_site/
 
 # Git worktrees
 .worktrees/
@@ -83,18 +82,17 @@ docs/review/
 # Local workspace metadata
 CLAUDE.md
 
-# Share stable engineering specs; keep Trellis execution state local.
-!/.trellis/
-/.trellis/*
-!/.trellis/spec/
-!/.trellis/spec/**
-/.agents/skills/trellis-*/
+# Share stable engineering specs; keep workflow execution state local.
+!/.htplus/
+/.htplus/*
+!/.htplus/spec/
+!/.htplus/spec/**
+/.agents/skills/htplus-*/
 /.agents/skills/openspec-*/
 /.agents/skills/.openspec-target
 /AGENTS.override.md
 
 # Local report-generation skill
-.agents/skills/generate-skillhub-weekly-report/
 
 # User-supplied design libraries may contain internal licensed material.
 /.design_library/
@@ -102,3 +100,6 @@ CLAUDE.md
 
 # Local config file
 .mcp.json
+
+# Local Docker data backups
+backups/

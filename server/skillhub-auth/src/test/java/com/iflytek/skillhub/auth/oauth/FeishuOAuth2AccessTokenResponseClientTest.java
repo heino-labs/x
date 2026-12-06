@@ -208,7 +208,7 @@ class FeishuOAuth2AccessTokenResponseClientTest {
                 .tokenUri("https://accounts.feishu.cn/oauth/v3/token")
                 .userInfoUri("https://open.feishu.cn/open-apis/authen/v1/user_info")
                 .userNameAttributeName("open_id")
-                .clientName("飞书")
+                .clientName("Feishu")
                 .build();
         OAuth2AuthorizationRequest.Builder request = OAuth2AuthorizationRequest.authorizationCode()
                 .authorizationUri(registration.getProviderDetails().getAuthorizationUri())

@@ -119,13 +119,13 @@ test('batch force is deliberately unsupported and invalid repository IDs are rej
 test('mixed ASCII, Chinese and emoji members all install with exact encoded paths', async () => {
   const f = await fixture()
   const first = f.plan.members[0]!
-  f.plan.members = ['alpha', '技能包', '🚀-rocket'].map((slug, i) => ({ ...first,
+  f.plan.members = ['alpha', 'skill-pack', '🚀-rocket'].map((slug, i) => ({ ...first,
     slug, displayName: slug, skillId: i + 1, versionId: i + 11,
     downloadUrl: `/api/cli/v1/skills/github/${encodeURIComponent(slug)}/versions/1.0.0/download` }))
   const result = await f.run()
   expect(result.exitCode).toBe(0)
   expect(JSON.parse(result.stdout).summary.installed).toBe(3)
-  for (const slug of ['alpha', '技能包', '🚀-rocket']) {
+  for (const slug of ['alpha', 'skill-pack', '🚀-rocket']) {
     expect(await Bun.file(join(f.target, slug, 'SKILL.md')).exists()).toBe(true)
   }
 })

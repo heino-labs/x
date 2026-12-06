@@ -16,7 +16,7 @@ Go 的发现、仓库树枚举、逐包采集、续租和回报代码已接入�
 
 生产工作池通过 `ClaimWithCapabilities` 和 `HeartbeatWithCapabilities` 声明 `official-discovery/v1`、`official-checkpoint/v1`、`official-pause/v1`、`official-owner/v1` 和 `platform-pause/v1`；旧客户端方法仍可调用，但V119之后缺少平台暂停能力的实例不能领取平台任务，TEAM规则不变。Java 官方探索配置默认关闭，管理员启用后才允许领取官方任务。首次启用前必须整体升级 Java、数据库和 Go；不混跑早期显式 opt-in 的旧执行器。真实 GitHub 召回、预算档位校准和并发生产验收需要独立验证。策略目录及版本由 Java 维护。
 
-平台 `@github` 的全部采集还受独立 `platform-pause/v1` 控制：Java 保存暂停意图，Go 在请求安全点及目标5秒观察间隔检查，停止外部工作并完成清理后由执行线程确认。暂停中不是已停止，离线与租约过期不能代替确认；TEAM不受平台开关控制。Java已接收的包可继续校验和审核，恢复不重置检查点或各入口独立启停。部署需配套升级Java/Go，操作见[管理员手册](../docs/github-sync-operations.md#平台暂停与恢复)，协议见[内部接口第9节](../docs/api/github-sync-internal.md#9-平台github采集安全暂停)。
+平台 `@github` 的全部采集还受独立 `platform-pause/v1` 控制：Java 保存暂停意图，Go 在请求安全点及目标5秒观察间隔检查，停止外部工作并完成清理后由执行线程确认。暂停中不是已停止，离线与租约过期不能代替确认；TEAM不受平台开关控制。Java已接收的包可继续校验和审核，恢复不重置检查点或各入口独立启停。部署需配套升级Java/Go，协议以 Java 内部接口源码和测试为准。
 
 ## 构建与启动
 
@@ -94,7 +94,7 @@ Go 在下载包文件前，为 Git 对象、检出文件、ZIP 和至少 16 MiB 
 
 需要验证真实 Scanner 时，先从当前 `scanner/Dockerfile` 构建并启动独立 Scanner，确认其 `/health` 可访问；然后为上述定向测试额外设置 `SKILLHUB_GITHUB_SYNC_INTEROP_SCANNER_URL=http://127.0.0.1:<scanner-port>`。单包测试可用 `GithubSyncHttpIngestionInteropTest#goArchiveCanTravelThroughHttpReceiptAndPersistedIngestion`，双包 worker 测试可用 `GithubSyncHttpIngestionInteropTest#repositoryWorkerAcquiresTwoPublicSkillsThroughJava`。该模式使用与本地 Compose 相同的 `upload` 扫描方式；不设置此变量时仍使用 HTTP 测试桩。真实 Scanner 的结论取决于测试包内容和当前规则，不应固定假设所有包都安全。
 
-内部接口字段、错误码和恢复语义见 [合同说明](../docs/api/github-sync-internal.md) 与 [OpenAPI](../docs/api/github-sync-internal.openapi.yaml)。
+内部接口字段、错误码和恢复语义以 Java 内部接口源码和测试为准。
 
 上述互操作测试还从同一公开采集包生成四个受控内容 revision，用不同固定 commit 模拟上游连续更新。它验证旧审核被新目标替代、旧目标不能批准、已发布版本在新审核期间保持可用，以及较旧包迟到时不能覆盖较新的来源绑定。这是协议和发布事务测试，不代表已对四个真实 GitHub commit 做公网采集。
 同一测试继续以另一个固定 commit 回报完全相同的包，验证 `NO_CHANGE`；再只调整包内 `LICENSE.txt`，验证内容指纹和同步待审目标发生变化。这两步也使用受控 revision，不代表对应 commit 曾在 GitHub 公网真实存在。

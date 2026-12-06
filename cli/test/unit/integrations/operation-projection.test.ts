@@ -5,7 +5,7 @@ import type { OperationRecord } from '../../../src/integrations/operation-store'
 function record(): OperationRecord {
   return { schemaVersion: 1, operationId: 'operation', ownerId: 'private-owner', requestKey: 'private-key',
     requestDigest: 'private-digest', revision: 3,
-    operation: { kind: 'upgrade', namespace: 'team', slug: 'writer', version: '2.0.0', targetLabel: '用户、项目',
+    operation: { kind: 'upgrade', namespace: 'team', slug: 'writer', version: '2.0.0', targetLabel: 'User, project',
       targetPaths: ['/private/user/writer', '/private/project/writer'],
       context: { hostInstanceId: 'host', hostLabel: 'Host', sourceIdentity: 'https://registry.example', sourceLabel: 'Registry',
         sourceRevision: 'source', initiatedFrom: 'plaza', createdAt: '2026-10-15T00:00:00Z', updatedAt: '2026-10-15T00:00:01Z' },
@@ -21,7 +21,7 @@ function record(): OperationRecord {
 test('original journal reports both upgraded targets and versions without exposing private data', () => {
   const projected = projectOperation(record())
   expect(projected.resultDetails).toEqual({ beforeVersion: '1.0.0', afterVersion: '2.0.0',
-    targets: [{ label: '目标 1（确认计划顺序）', outcome: 'upgraded' }, { label: '目标 2（确认计划顺序）', outcome: 'upgraded' }],
+    targets: [{ label: 'Target 1 (confirm plan order)', outcome: 'upgraded' }, { label: 'Target 2 (confirm plan order)', outcome: 'upgraded' }],
     warnings: ['backup-cleanup', 'verification-required'] })
   expect(JSON.stringify(projected)).not.toContain('private')
   expect(JSON.stringify(projected)).not.toContain('/secret/path')
@@ -68,7 +68,7 @@ test('removal reports only the selected target and redacts cleanup warning detai
   const inventoryItem = input.transaction!.inventoryCommit!.before.items[1]!
   input.operation.kind = 'uninstall'
   input.operation.version = '1.0.0'
-  input.operation.targetLabel = '当前用户'
+  input.operation.targetLabel = 'Current user'
   input.operation.targetPaths = ['/private/user/writer']
   input.operation.status.files = 'removed'
   input.operation.status.warnings = ['Removal quarantine cleanup requires verification.']
@@ -77,7 +77,7 @@ test('removal reports only the selected target and redacts cleanup warning detai
   delete input.transaction
   const result = projectOperation(input).resultDetails!
   expect(result).toEqual({ beforeVersion: '1.0.0', afterVersion: null,
-    targets: [{ label: '当前用户', outcome: 'removed' }], warnings: ['removal-cleanup'] })
+    targets: [{ label: 'Current user', outcome: 'removed' }], warnings: ['removal-cleanup'] })
   expect(JSON.stringify(result)).not.toContain('/private')
 })
 
@@ -85,5 +85,5 @@ test('a nonterminal phase cannot advertise success even with a success-like file
   const input = record()
   input.operation.status.phase = 'recovering'
   expect(projectOperation(input).resultDetails).toMatchObject({ afterVersion: null,
-    targets: [{ label: '目标 1（确认计划顺序）', outcome: 'unknown' }, { label: '目标 2（确认计划顺序）', outcome: 'unknown' }] })
+    targets: [{ label: 'Target 1 (confirm plan order)', outcome: 'unknown' }, { label: 'Target 2 (confirm plan order)', outcome: 'unknown' }] })
 })

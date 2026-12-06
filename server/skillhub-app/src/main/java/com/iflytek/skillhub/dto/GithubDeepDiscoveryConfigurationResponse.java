@@ -11,6 +11,6 @@ public record GithubDeepDiscoveryConfigurationResponse(
         boolean enabled,
         GithubDeepDiscoveryConfiguration.BudgetProfile budgetProfile,
         List<GithubDeepDiscoveryConfiguration.Exclusion> exclusions,
-        @Schema(nullable = true, description = "尚未装载官方策略时为空；配置启用不表示正在执行") String strategyVersion,
+        @Schema(nullable = true, description = "Empty when no official policy is loaded; enabled configuration does not mean execution is running") String strategyVersion,
         Instant updatedAt,
         @Schema(nullable = true) String updatedBy) {}

@@ -5,8 +5,8 @@ import { describe, expect, test } from 'bun:test'
 import { allProfiles, profileMap } from '../../../src/agents/detector'
 
 describe('agent profiles', () => {
-  test('has 17 tier 1 profiles', () => {
-    expect(allProfiles).toHaveLength(17)
+  test('has 16 tier 1 profiles', () => {
+    expect(allProfiles).toHaveLength(16)
   })
 
   test('all profiles have unique ids', () => {
@@ -15,7 +15,7 @@ describe('agent profiles', () => {
   })
 
   test('profileMap contains all profiles', () => {
-    expect(profileMap.size).toBe(17)
+    expect(profileMap.size).toBe(16)
     expect(profileMap.has('astudio')).toBe(true)
     expect(profileMap.has('claude-code')).toBe(true)
     expect(profileMap.has('codex')).toBe(true)

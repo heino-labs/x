@@ -13,8 +13,8 @@ import java.util.List;
 @RestController
 public class WellKnownController {
 
-    @GetMapping("/.well-known/clawhub.json")
-    public Map<String, Object> clawhubConfig(HttpServletRequest request) {
+    @GetMapping("/.well-known/skillhub.json")
+    public Map<String, Object> skillhubConfig(HttpServletRequest request) {
         // Honor the deployment sub-path so CLI clients discover /<prefix>/api/v1 instead of
         // the domain-root /api/v1. With forward-headers-strategy=framework, an upstream
         // X-Forwarded-Prefix is reflected into the request context path.

@@ -45,8 +45,7 @@ discard the local database and object storage.
 - Dependency services: `docker-compose.yml` and local environment variables
 - Frontend: `web/.env*` or environment variables supplied when starting the dev server
 
-For object storage and email configuration, see `docs/object-storage.md` and
-`docs/19-smtp-password-reset-email-setup.md` in the repository.
+Configure object storage and email in the backend configuration and local environment variables.
 
 ## Tests
 

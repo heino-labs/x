@@ -23,7 +23,7 @@ public class PersonalNamespaceProvisioningProperties {
      */
     private String slugTemplate = "personal-${random}";
 
-    private String displayNameTemplate = "${username}-个人空间";
+    private String displayNameTemplate = "${username}-personal";
 
     public boolean isEnabled() {
         return enabled;

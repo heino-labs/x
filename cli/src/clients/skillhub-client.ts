@@ -242,7 +242,7 @@ export class SkillHubClient {
   async serverMetadata(): Promise<ServerMetadata> {
     let response: Response
     try {
-      response = await this.fetchImpl(`${this.registry}/.well-known/clawhub.json`)
+      response = await this.fetchImpl(`${this.registry}/.well-known/skillhub.json`)
     } catch {
       throw new CliError('registry unreachable', EXIT.network, { registry: this.registry, next: 'check network or pass --registry' })
     }

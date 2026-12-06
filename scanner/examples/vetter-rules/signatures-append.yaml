@@ -1,7 +1,7 @@
 # ============================================================================
-# SKILL-VETTER RED FLAGS — 追加规则
-# 来源: clawhub.ai/spclaudehome/skill-vetter
-# 用法: 将本文件内容追加到官方 signatures.yaml 末尾
+# SKILL-VETTER RED FLAGS - APPEND RULES
+# Source: clawhub.ai/spclaudehome/skill-vetter
+# Usage: Append the content of this file to the end of the official signatures.yaml
 # ============================================================================
 
 # RED FLAG #1: curl/wget to unknown URLs

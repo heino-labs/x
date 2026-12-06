@@ -177,7 +177,7 @@ class FeishuOAuth2UserServiceTest {
                 .tokenUri("https://accounts.feishu.cn/oauth/v3/token")
                 .userInfoUri("https://open.feishu.cn/open-apis/authen/v1/user_info")
                 .userNameAttributeName("open_id")
-                .clientName("飞书")
+                .clientName("Feishu")
                 .build();
         OAuth2AccessToken accessToken = new OAuth2AccessToken(
                 OAuth2AccessToken.TokenType.BEARER,

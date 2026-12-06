@@ -34,16 +34,16 @@ describe('Tabs components', () => {
   it('renders semantic tablist, tab, and tabpanel roles', () => {
     const html = renderToStaticMarkup(
       createElement(Tabs, {
-        defaultValue: 'clawhub',
+        defaultValue: 'secondary',
         children: [
           createElement(TabsList, {
             key: 'list',
             children: [
-              createElement(TabsTrigger, { key: 'clawhub', value: 'clawhub', children: 'ClawHub CLI' }),
+              createElement(TabsTrigger, { key: 'secondary', value: 'secondary', children: 'Secondary CLI' }),
               createElement(TabsTrigger, { key: 'skillhub', value: 'skillhub', children: 'HT PLUS CLI' }),
             ],
           }),
-          createElement(TabsContent, { key: 'clawhub-content', value: 'clawhub', children: 'clawhub command' }),
+          createElement(TabsContent, { key: 'secondary-content', value: 'secondary', children: 'secondary command' }),
           createElement(TabsContent, { key: 'skillhub-content', value: 'skillhub', children: 'skillhub command' }),
         ],
       }),

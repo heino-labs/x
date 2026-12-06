@@ -137,7 +137,7 @@ Constraints:
 
 ### 4.9 Independently adjust the visibility scope of a published skill
 
-The visibility scope belongs to the Skill container. It does not need a new SkillVersion. Narrowing takes effect immediately. Widening creates a `SKILL_METADATA` scope request and is mutually exclusive with content pending review. The original scope, target scope, and published version snapshot are saved in the ReviewTask, and the scope updates only after approval. An old approval cannot override a new version. For an unscanned published package, reuse the existing bundle scan, keep it `PUBLISHED`, and bind the request to the scan taskId. Do not approve if it does not pass. The avatar reuses the same review request for the target audience. Scope events refresh search only and do not send a "new content version published" notification. See [guide](./skill-visibility.md) for operations and endpoints.
+The visibility scope belongs to the Skill container. It does not need a new SkillVersion. Narrowing takes effect immediately. Widening creates a `SKILL_METADATA` scope request and is mutually exclusive with content pending review. The original scope, target scope, and published version snapshot are saved in the ReviewTask, and the scope updates only after approval. An old approval cannot override a new version. For an unscanned published package, reuse the existing bundle scan, keep it `PUBLISHED`, and bind the request to the scan taskId. Do not approve if it does not pass. The avatar reuses the same review request for the target audience. Scope events refresh search only and do not send a "new content version published" notification.
 
 ### 4.10 Responsibility transfer after a member leaves
 
@@ -194,7 +194,7 @@ This rule tightens only the membership boundary of a normal owner. The existing 
 ### Operation boundaries
 
 - `withdraw-review`: only the submitter
-- Delete version: owner or namespace ADMIN/OWNER, limited to `DRAFT` / `REJECTED` / `SCAN_FAILED` / `UPLOADED`, and forbidden for the last version. After the database delete commits, clean up object storage; on failure, call the compensation entry. This is not an atomic delete across stores; see [object storage write policy](./05-business-flows.md#对象存储写入策略) for the verification limits of compensation persistence
+- Delete version: owner or namespace ADMIN/OWNER, limited to `DRAFT` / `REJECTED` / `SCAN_FAILED` / `UPLOADED`, and forbidden for the last version. After the database delete commits, clean up object storage; on failure, call the compensation entry. This is not an atomic delete across stores; see [object storage write policy](./05-business-flows.md#object-storage-write-policy) for the verification limits of compensation persistence
 - Archive / unarchive: owner or namespace ADMIN/OWNER
 - Hide / restore skill: platform skill governance permission
 - Yank: owner or namespace ADMIN/OWNER can use the normal governance entry; the platform governance entry also checks platform permission
@@ -210,7 +210,7 @@ API Token permission is the intersection of account / space permission, Token ca
 read + submit can upload PRIVATE candidates, submit for review, and query status, but cannot confirm publication, manage, or delete.
 Confirming PRIVATE publication requires publish-private. Changing the visibility of an existing skill (including a combined upload operation) requires manage, and is rejected before any version or skill write. PRIVATE rerelease stays `UPLOADED` and does not publish directly because of administrator identity.
 A SUPER_ADMIN Token upload does not trigger automatic publication. The old publish alias can confirm explicitly. Direct session publish is unchanged.
-See the [authentication document](./03-authentication-design.md#51-token-能力上限与兼容) for the full scope names and compatibility policy.
+See the [authentication document](./03-authentication-design.md#51-token-capability-limits-and-compatibility) for the full scope names and compatibility policy.
 
 Bundle operations persist the initiator and a capability snapshot. Resume / retry does not inherit permission from the worker or the current caller.
 When a historical snapshot is empty and there is no reliable evidence of the original operation authorization, PRIVATE confirmation stays `BLOCKED_RETRYABLE` and explains that the source is unknown. Create a new operation with explicit authorization. Do not complete an old snapshot by retrying with elevated permission.
@@ -221,8 +221,8 @@ When a historical snapshot is empty and there is no reliable evidence of the ori
 
 ## 8. Basis and verification anchors
 
-- Formal semantics: [Bundle publishing spec](../openspec/changes/add-suite-bundle-publishing/specs/suite-bundle-publishing/spec.md). Bundle does not auto-withdraw, and SuiteVersion uses an independent model.
-- Promotion display information: The [version display name spec](../openspec/changes/refine-display-name-publishing/specs/skill-display-name/spec.md) requires the title and summary to match the selected version snapshot, and replaces the description in the old promotion plan that read the current display information of the source Skill. [PromotionService](../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/PromotionService.java) keeps the compatibility fallback for empty metadata.
+- Bundle publishing: Bundle does not auto-withdraw, and SuiteVersion uses an independent model.
+- Promotion display information: the title and summary must match the selected version snapshot, not the current display information of the source Skill. [PromotionService](../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/PromotionService.java) keeps the compatibility fallback for empty metadata.
 - Upload and PRIVATE pointer: [SkillPublishService](../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillPublishService.java), [publish tests](../server/skillhub-domain/src/test/java/com/iflytek/skillhub/domain/skill/service/SkillPublishServiceTest.java).
 - Scan: [SecurityScanService](../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/security/SecurityScanService.java), [scan tests](../server/skillhub-domain/src/test/java/com/iflytek/skillhub/domain/security/SecurityScanServiceTest.java).
 - Submit review / PRIVATE confirmation: [SkillReviewSubmitService](../server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitService.java), [submit and confirm tests](../server/skillhub-domain/src/test/java/com/iflytek/skillhub/domain/skill/service/SkillReviewSubmitServiceTest.java).

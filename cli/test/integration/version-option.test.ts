@@ -131,7 +131,7 @@ describe('--version parsing', () => {
       port: 0,
       fetch(request) {
         const url = new URL(request.url)
-        if (url.pathname === '/.well-known/clawhub.json') {
+        if (url.pathname === '/.well-known/skillhub.json') {
           return Response.json({ apiBase: '/api/v1', capabilities: ['skill-suite-v1'] })
         }
         if (url.pathname === '/api/v1/suites/global/starter-pack/install-plan') {

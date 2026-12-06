@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { OperationStore, operationRequestDigest } from '../../../src/integrations/operation-store'
 import type { AcceptedOperationInput, OperationRequest } from '../../../src/integrations/operation-store'
-const accepted: AcceptedOperationInput = { kind: 'install', namespace: 'team', slug: 'writer', version: '1.0.0', targetLabel: '当前项目',
-  context: { hostLabel: '测试 Host', sourceIdentity: 'https://registry.example', sourceLabel: 'HT PLUS', sourceRevision: randomUUID(), initiatedFrom: 'conversation' } }
+const accepted: AcceptedOperationInput = { kind: 'install', namespace: 'team', slug: 'writer', version: '1.0.0', targetLabel: 'Current project',
+  context: { hostLabel: 'Test Host', sourceIdentity: 'https://registry.example', sourceLabel: 'HT PLUS', sourceRevision: randomUUID(), initiatedFrom: 'conversation' } }
 function request(store: OperationStore): OperationRequest {
   return { hostInstanceId: store.hostInstanceId, ownerId: 'session-1', requestKey: randomUUID(), mode: 'new',
     requestDigest: operationRequestDigest({ detailToken: 'original-private-reference', scope: 'project' }) }

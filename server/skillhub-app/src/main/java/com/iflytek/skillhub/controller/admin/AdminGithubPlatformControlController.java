@@ -36,13 +36,13 @@ public class AdminGithubPlatformControlController extends BaseApiController {
         this.controls = controls;
     }
 
-    @Operation(summary = "读取平台技能采集控制状态")
+    @Operation(summary = "Read the platform Skill collection control state")
     @GetMapping
     public ResponseEntity<ApiResponse<PlatformControlState>> get() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ok("response.success.read", response(controls.get())));
     }
 
-    @Operation(summary = "暂停或恢复平台技能采集")
+    @Operation(summary = "Pause or resume platform Skill collection")
     @PutMapping
     public ResponseEntity<ApiResponse<PlatformControlState>> update(@Valid @RequestBody UpdateRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) {

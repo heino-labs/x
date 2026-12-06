@@ -29,7 +29,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
 /**
- * Loads DingTalk (钉钉) user info, which deviates from standard OAuth: the access token travels in
+ * Loads DingTalk user info, which deviates from standard OAuth: the access token travels in
  * a custom {@code x-acs-dingtalk-access-token} header rather than {@code Authorization: Bearer}.
  *
  * <p>This service only fetches attributes. Account matching, provisioning and session creation

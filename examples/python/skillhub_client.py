@@ -1,11 +1,11 @@
 """A minimal Python client for the SkillHub REST API.
 
 This is a dependency-light reference client (only ``requests``) that mirrors
-the operations the ClawHub CLI performs: search, inspect, resolve, download
+the operations a registry CLI performs: search, inspect, resolve, download
 and publish skills. It is meant as a copy-pasteable starting point for Python
 integrations, not (yet) an officially published package.
 
-API reference: https://iflytek.github.io/skillhub/ (Developer Docs -> API)
+API reference: https://github.com/heino-labs/x/tree/main/docs/skillhub (Developer Docs -> API)
 
 Endpoints used (see docs/04-developer/api):
     Public (no auth):

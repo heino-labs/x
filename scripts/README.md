@@ -9,11 +9,6 @@ service explains its inputs first.
 | Script | Purpose |
 |---|---|
 | `dev-process.sh` | Start, stop and check a local process with a PID file. Used by the Makefile. |
-| `parallel-common.sh` | Shared helpers for the parallel worktree scripts. Do not run directly. |
-| `parallel-init.sh` | Create the Claude, Codex and integration worktrees. |
-| `parallel-sync.sh` | Merge agent branches into the integration worktree. |
-| `parallel-up.sh` | Sync and start the integration development stack. |
-| `parallel-down.sh` | Stop the integration development stack. |
 | `business-logs-demo.sh` | Run the local business-event log collector demo. |
 
 ## Build and packaging
@@ -45,7 +40,6 @@ before you run one.
 |---|---|
 | `check-engineering-specs.py` | Check the engineering spec links and structure. |
 | `check-openapi-generated.sh` | Check that generated OpenAPI types are current. |
-| `check-enterprise-identity-architecture.sh` | Check Java module boundaries and protocol leaks. |
 | `migration-preflight.py` | Check a database migration before you apply it. |
 | `storage-diagnostics.sh` | Check S3-compatible storage. Requires an endpoint and a prepared private bucket. |
 | `scim-user-lifecycle-fixture.sh` | Manual SCIM user lifecycle fixture. Requires `SCIM_BASE_URL` and `SCIM_TOKEN`. |
@@ -56,8 +50,6 @@ before you run one.
 |---|---|
 | `read-context.py` | Read one document per page, or audit source delivery against a transcript. |
 | `context_pages.py` | Shared paging helpers for `read-context.py`. |
-| `setup-agent-workflow.py` | Apply or check the agent workflow files. |
-| `run-deepwiki.cjs` | Run the pinned DeepWiki crawler and fail on an empty or failed crawl. |
 
 ## Tests
 

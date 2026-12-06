@@ -46,13 +46,13 @@ public class AdminGithubDiscoveryController extends BaseApiController {
     }
 
     @GetMapping
-    @Operation(summary = "查看 GitHub 发现规则与精选入口")
+    @Operation(summary = "View GitHub discovery rules and featured entries")
     public ApiResponse<List<GithubDiscoveryEntryResponse>> list() {
         return ok("response.success.read", discovery.list());
     }
 
     @PostMapping("/search-rules")
-    @Operation(summary = "创建初始停用的仓库搜索规则")
+    @Operation(summary = "Create a repository search rule, disabled initially")
     public ApiResponse<GithubDiscoveryEntryResponse> createSearchRule(
             @Valid @RequestBody GithubSearchRuleRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal,
@@ -62,7 +62,7 @@ public class AdminGithubDiscoveryController extends BaseApiController {
     }
 
     @PostMapping("/search-rules/preview")
-    @Operation(summary = "预览搜索规则的仓库命中情况，不登记来源")
+    @Operation(summary = "Preview repository matches for a search rule without registering sources")
     public ApiResponse<GithubSearchPreviewAppService.Preview> previewSearchRule(
             @Valid @RequestBody GithubSearchRuleRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal) {
@@ -70,13 +70,13 @@ public class AdminGithubDiscoveryController extends BaseApiController {
     }
 
     @GetMapping("/search-rules/previews/{id}")
-    @Operation(summary = "查看搜索规则预览结果")
+    @Operation(summary = "View search rule preview results")
     public ApiResponse<GithubSearchPreviewAppService.Preview> searchRulePreview(@PathVariable UUID id) {
         return ok("response.success.read", previews.get(id));
     }
 
     @PutMapping("/search-rules/{id}")
-    @Operation(summary = "编辑仓库搜索规则并生成新版本")
+    @Operation(summary = "Edit a repository search rule and create a new version")
     public ApiResponse<GithubDiscoveryEntryResponse> updateSearchRule(
             @PathVariable UUID id,
             @Valid @RequestBody GithubSearchRuleRequest body,
@@ -87,7 +87,7 @@ public class AdminGithubDiscoveryController extends BaseApiController {
     }
 
     @PostMapping("/curated-owners")
-    @Operation(summary = "登记精选 GitHub 用户或组织")
+    @Operation(summary = "Register a featured GitHub user or organization")
     public ApiResponse<GithubDiscoveryEntryResponse> createCuratedOwner(
             @Valid @RequestBody GithubCuratedOwnerRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal,
@@ -97,7 +97,7 @@ public class AdminGithubDiscoveryController extends BaseApiController {
     }
 
     @PostMapping("/curated-repositories")
-    @Operation(summary = "登记精选 GitHub 公开仓库")
+    @Operation(summary = "Register a featured public GitHub repository")
     public ApiResponse<GithubDiscoveryEntryResponse> createCuratedRepository(
             @Valid @RequestBody GithubCuratedRepositoryRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal,
@@ -107,7 +107,7 @@ public class AdminGithubDiscoveryController extends BaseApiController {
     }
 
     @PutMapping("/{id}/enabled")
-    @Operation(summary = "启用或停用 GitHub 发现入口")
+    @Operation(summary = "Enable or disable a GitHub discovery entry")
     public ApiResponse<GithubDiscoveryEntryResponse> setEnabled(
             @PathVariable UUID id,
             @Valid @RequestBody GithubDiscoveryEntryEnabledRequest body,

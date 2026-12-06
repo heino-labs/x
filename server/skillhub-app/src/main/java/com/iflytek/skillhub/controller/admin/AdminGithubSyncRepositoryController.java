@@ -38,7 +38,7 @@ public class AdminGithubSyncRepositoryController extends BaseApiController {
     }
 
     @GetMapping
-    @Operation(summary = "分页查看平台全部发现方式的仓库")
+    @Operation(summary = "Page through repositories from all discovery methods on the platform")
     public ResponseEntity<ApiResponse<Page<Summary>>> repositories(
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant asOf,
@@ -48,13 +48,13 @@ public class AdminGithubSyncRepositoryController extends BaseApiController {
     }
 
     @GetMapping("/{repositoryId}")
-    @Operation(summary = "查看统一仓库登记和最近检查摘要")
+    @Operation(summary = "View the unified repository registry entry and the latest check summary")
     public ResponseEntity<ApiResponse<Detail>> repository(@PathVariable long repositoryId) {
         return response(queries.detail(repositoryId));
     }
 
     @GetMapping("/{repositoryId}/origins")
-    @Operation(summary = "分页查看仓库全部持久出处")
+    @Operation(summary = "Page through all persisted provenance of a repository")
     public ResponseEntity<ApiResponse<Page<Origin>>> origins(@PathVariable long repositoryId,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant asOf) {
@@ -62,7 +62,7 @@ public class AdminGithubSyncRepositoryController extends BaseApiController {
     }
 
     @GetMapping("/{repositoryId}/paths")
-    @Operation(summary = "分页查看统一仓库技能路径及审核链接")
+    @Operation(summary = "Page through unified repository Skill paths and review links")
     public ResponseEntity<ApiResponse<Page<PathResult>>> paths(@PathVariable long repositoryId,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant asOf) {

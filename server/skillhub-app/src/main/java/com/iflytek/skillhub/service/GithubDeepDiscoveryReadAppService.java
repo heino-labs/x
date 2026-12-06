@@ -66,24 +66,24 @@ public class GithubDeepDiscoveryReadAppService {
                 :List.of("CANDIDATE_VALIDATION","PACKAGE_ACQUISITION");
         if(!contactsOnline) {
             add(evidence,"WORKER_UNAVAILABLE",detail?repositoryWork:List.of("NEW_DISCOVERY","CANDIDATE_VALIDATION","PACKAGE_ACQUISITION","SOURCE_UPDATE"),null,
-                    "等待采集服务恢复联系；到达重试时间不表示任务已执行。","CHECK_WORKER");
+                    "Waiting for the collection service to reconnect; reaching the retry time does not mean the task ran.","CHECK_WORKER");
         } else if(detail) {
             if(queries.repositoryNeedsOfficialWorker(namespace,repositoryId) && !queries.pauseCapableWorker())
                 add(evidence,"CAPABILITY_UNAVAILABLE",repositoryWork,null,
-                        "等待支持官方候选暂停协议的实例恢复联系。","CHECK_WORKER");
+                        "Waiting for an instance that supports the official candidate pause protocol to reconnect.","CHECK_WORKER");
         } else {
             boolean compatible=channel==null
                     ? queries.compatibleWorker(Channel.REPOSITORY_METADATA) && queries.compatibleWorker(Channel.OWNER_EXPANSION)
                     : queries.compatibleWorker(channel);
             if(!compatible) add(evidence,"CAPABILITY_UNAVAILABLE",List.of("NEW_DISCOVERY"),null,
-                    "至少一个探索渠道没有兼容实例；不代表其他渠道或普通来源实例已离线。","CHECK_WORKER");
+                    "At least one discovery channel has no compatible instance; this does not mean other channels or ordinary source instances are offline.","CHECK_WORKER");
             if(channel==null && queries.hasOfficialOnlyCandidates(namespace) && !queries.pauseCapableWorker())
                 add(evidence,"CAPABILITY_UNAVAILABLE",List.of("CANDIDATE_VALIDATION","PACKAGE_ACQUISITION"),null,
-                        "等待支持官方候选暂停协议的实例恢复联系。","CHECK_WORKER");
+                        "Waiting for an instance that supports the official candidate pause protocol to reconnect.","CHECK_WORKER");
         }
         if (detail && queries.credentialPoolUnavailable("CORE")) {
             add(evidence,"CREDENTIAL_UNAVAILABLE",repositoryWork,null,
-                    "当前没有可用于仓库读取的已配置凭证；检查凭证启用状态、有效性和资源额度，恢复后自动领取。","MANAGE_CREDENTIALS");
+                    "No configured credential is currently available for repository reads; check credential enablement, validity, and resource quota. Tasks are claimed automatically after recovery.","MANAGE_CREDENTIALS");
         } else if (!detail) {
             boolean searchNeeded=channel==null || channel!=Channel.OWNER_EXPANSION;
             boolean coreNeeded=channel==null || channel==Channel.OWNER_EXPANSION;
@@ -94,16 +94,16 @@ public class GithubDeepDiscoveryReadAppService {
                 if(channel==null) affected.addAll(List.of("CANDIDATE_VALIDATION","PACKAGE_ACQUISITION","SOURCE_UPDATE"));
             }
             if(!affected.isEmpty()) add(evidence,"CREDENTIAL_UNAVAILABLE",List.copyOf(affected),null,
-                    "对应资源没有可用的已配置凭证；检查凭证启用状态、有效性和额度，恢复后自动领取。此状态不等于确定限流。","MANAGE_CREDENTIALS");
+                    "The resource has no available configured credential; check credential enablement, validity, and quota. Tasks are claimed automatically after recovery. This state does not prove rate limiting.","MANAGE_CREDENTIALS");
         }
         if(!detail) {
             var budgetWait=queries.discoveryBudgetWait();
             if(config.enabled() && budgetWait!=null && budgetWait.blocked()) add(evidence,"BUDGET",List.of("NEW_DISCOVERY"),budgetWait.retryAt(),
-                    "新官方租约须同时等待预算时间到达和在途官方租约完成或过期；到时不保证立即执行。已有租约继续，普通来源不受此预算影响。","EDIT_CONFIGURATION");
+                    "A new official lease waits for both the budget window and completion or expiry of in-flight official leases; reaching the time does not guarantee immediate execution. Existing leases continue, and ordinary sources are not affected by this budget.","EDIT_CONFIGURATION");
             if(!config.enabled()) add(evidence,"DISABLED",List.of("NEW_DISCOVERY"),null,
-                    "管理员启用探索后保留进度续跑；来源仍使用各自开关。","EDIT_CONFIGURATION");
+                    "After an administrator enables discovery, work resumes with preserved progress; sources still use their own switches.","EDIT_CONFIGURATION");
             if(queries.candidateCapacityBlocked(namespace)) add(evidence,"CANDIDATE_CAPACITY",List.of("NEW_DISCOVERY"),null,
-                    "候选处理释放容量后恢复接收新仓库；已存在候选仍可处理。","MANAGE_ADMISSION");
+                    "New repositories are accepted again after candidate processing frees capacity; existing candidates can still be processed.","MANAGE_ADMISSION");
             for(var row:queries.discoveryWaits(namespace,channel)) addTaskEvidence(evidence,row);
         }
         if(detail || channel==null) {
@@ -112,7 +112,7 @@ public class GithubDeepDiscoveryReadAppService {
         if(queries.admissionBlocked(namespace)) {
             var affected=detail && !source?List.of("CANDIDATE_VALIDATION","PACKAGE_ACQUISITION"):List.of("PACKAGE_ACQUISITION");
             add(evidence,"REVIEW_BACKPRESSURE",affected,null,
-                    "水位配置有效且未解决项低于恢复线后允许新包；已准入包可结算，来源轻量检查不因此视为停止。","MANAGE_ADMISSION");
+                    "New packages are allowed after the watermark configuration is valid and unresolved items are below the recovery line; admitted packages can settle, and a lightweight source check is not treated as stopped.","MANAGE_ADMISSION");
         }
         for(var quota:queries.quotaWaits()) {
             var affected=new java.util.LinkedHashSet<String>();
@@ -128,7 +128,7 @@ public class GithubDeepDiscoveryReadAppService {
                     affected.addAll(List.of("CANDIDATE_VALIDATION","PACKAGE_ACQUISITION","SOURCE_UPDATE"));
             }
             if(!affected.isEmpty()) add(evidence,quota.reason(),List.copyOf(affected),quota.retryAt(),
-                    "共享保护期间暂停对应资源的新任务领取和新包准入；已准入包可结算。旧协议在途任务未必逐请求停止，保护原因不等于确证次级限流。","MANAGE_CREDENTIALS");
+                    "During shared protection, new task claims and new package admissions for the resource are paused; admitted packages can settle. In-flight tasks under the old protocol may not stop per request, and the protection reason does not prove secondary rate limiting.","MANAGE_CREDENTIALS");
         }
         var observedContinuing=contactsOnline?queries.progressingWork(namespace,repositoryId,channel):List.<String>of();
         return mergeWaits(evidence,observedContinuing);
@@ -142,7 +142,7 @@ public class GithubDeepDiscoveryReadAppService {
         if(List.of("PRIMARY_RATE_LIMIT","SECONDARY_COOLDOWN","QUOTA_COOLDOWN").contains(reason)
                 && evidence.retryAt()!=null && !evidence.retryAt().isAfter(Instant.now())) return;
         // Current eligibility supplies these controls; stale task pause labels must not override a resumed source.
-        String recovery="满足持久任务的恢复条件后自动领取；时间仅是最早可领取，不保证执行。";
+        String recovery="Tasks are claimed automatically once the durable task recovery conditions are met; the time is only the earliest claim time and does not guarantee execution.";
         String action=switch(reason) {
             case "CREDENTIAL_UNAVAILABLE","PRIMARY_RATE_LIMIT","SECONDARY_COOLDOWN","QUOTA_COOLDOWN" -> "MANAGE_CREDENTIALS";
             case "REVIEW_BACKPRESSURE","CANDIDATE_CAPACITY" -> "MANAGE_ADMISSION";
@@ -150,12 +150,12 @@ public class GithubDeepDiscoveryReadAppService {
             default -> null;
         };
         if("SOURCE_PAUSED".equals(raw)) {
-            recovery="由来源管理员恢复该仓库来源；探索开关和其他命中入口不会覆盖来源自身暂停。";
+            recovery="A source administrator resumes this repository source; the discovery switch and other matching entries do not override the source's own pause.";
             action=null;
         } else if("EXCLUDED".equals(raw)) {
-            recovery="移除当前命中的排除项后按保留进度继续；已登记来源与独立入口依据自身资格运行。";
+            recovery="After the matching exclusion is removed, work continues with preserved progress; registered sources and independent entries run on their own eligibility.";
         } else if("DISABLED".equals(raw)) {
-            recovery="官方独占候选随探索启停；重开后按保留进度续跑。";
+            recovery="Official exclusive candidates follow the discovery switch; after it is re-enabled, work resumes with preserved progress.";
         }
         List<String> affected=List.of(evidence.work());
         if("CANDIDATE_VALIDATION".equals(evidence.work()) || "SOURCE_PAUSED".equals(raw))

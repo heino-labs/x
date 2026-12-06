@@ -1,16 +1,12 @@
 # FAQ
 
-## Q: What is the difference between HT PLUS and ClawHub?
-
-A: HT PLUS provides a self-hosted registry, namespace permissions, publication review, scanning and audit. Third-party capabilities change; do not assume another service lacks review or scanning. See [OpenClaw integration](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration-en.md) for compatibility.
-
 ## Q: How do I back up data?
 
 A: Back up PostgreSQL and the configured skill storage. Local development uses the volumes declared in `docker-compose.yml`; S3-compatible storage needs the corresponding bucket and objects. Keep database and object snapshots consistent and verify restoration in an isolated environment. See [local deployment](./guide/deployment.html).
 
 ## Q: What authentication methods are supported?
 
-A: Local accounts and configured OAuth2 providers are supported. Preset registrations include GitHub, GitLab, Feishu, and DingTalk; the login page and `/api/v1/auth/methods` describe available methods on your instance. Extensibility does not mean LDAP/SAML are built in. See the [private SSO contract](https://github.com/iflytek/skillhub/blob/main/docs/11-auth-extensibility-and-private-sso.md).
+A: Local accounts and configured OAuth2 providers are supported. Preset registrations include GitHub, GitLab, Feishu, and DingTalk; the login page and `/api/v1/auth/methods` describe available methods on your instance. Extensibility does not mean LDAP/SAML are built in.
 
 ## Q: Is there a size limit for skill packages?
 
@@ -39,7 +35,7 @@ npm install -g @htplus/skillhub
 htplus search pdf
 ```
 
-Follow [Quick Start](./quickstart.html) to select a registry, scope, and Agent. Publishing and restricted resources require login. See [OpenClaw integration](https://github.com/iflytek/skillhub/blob/main/docs/openclaw-integration-en.md) for compatibility boundaries; do not mix its publish protocol with HT PLUS CLI.
+Follow [Quick Start](./quickstart.html) to select a registry, scope, and Agent. Publishing and restricted resources require login. See the [runtime integration guide](./guide/runtime-integration.html) for compatibility boundaries; do not mix its publish protocol with HT PLUS CLI.
 
 ## Q: How do I configure HTTPS?
 
@@ -47,7 +43,7 @@ A: Local development runs over HTTP. If you put a reverse proxy in front of the 
 
 ## Q: How do I monitor HT PLUS?
 
-A: The base configuration exposes `/actuator/health` and `/actuator/info`. `/actuator/metrics` is not the Prometheus text endpoint; neither that endpoint nor Prometheus export is enabled by default in the base configuration. Correlate logs and audit events using `requestId`. See the [observability guide](https://github.com/iflytek/skillhub/blob/main/docs/observability-developer-guide.md) for explicit integration configuration.
+A: The base configuration exposes `/actuator/health` and `/actuator/info`. `/actuator/metrics` is not the Prometheus text endpoint; neither that endpoint nor Prometheus export is enabled by default in the base configuration. Correlate logs and audit events using `requestId`.
 
 ## Q: Does it support multi-tenancy?
 
@@ -81,7 +77,7 @@ A: `BOOTSTRAP_ADMIN_PASSWORD` initializes an account. `BootstrapAdminInitializer
 
 ## Q: Is an email verification code required to change / reset a password?
 
-A: The web password-reset flow uses email verification; the authenticated change-password endpoint uses the current password instead. Email reset requires [SMTP configuration](https://github.com/iflytek/skillhub/blob/main/docs/19-smtp-password-reset-email-setup.md). Bootstrap environment variables do not reset existing passwords.
+A: The web password-reset flow uses email verification; the authenticated change-password endpoint uses the current password instead. Bootstrap environment variables do not reset existing passwords.
 
 ## Q: Can a skill have a Chinese name?
 

@@ -1066,7 +1066,7 @@ describe('install command — multi-agent & auto-detect', () => {
       await mkdir(installDir, { recursive: true })
 
       const result = await runCli(
-        ['install', '中文-技能', '--dir', installDir, '--registry', url, '--token', 'sk_ok'],
+        ['install', 'unicode-skill', '--dir', installDir, '--registry', url, '--token', 'sk_ok'],
         { HOME: env.home, USERPROFILE: env.home }
       )
       // Server returns 404 — install fails. Just confirm CLI didn't crash

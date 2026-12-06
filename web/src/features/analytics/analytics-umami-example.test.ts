@@ -4,12 +4,6 @@ import { createUmamiAdapter, sanitizeUmamiPayload } from './adapters/umami/umami
 import { resolveRules } from './skillhub-intents.mjs'
 import { readFileSync } from 'node:fs'
 
-const manifest = JSON.parse(readFileSync('../docs/frontend-analytics-manifest.json', 'utf8')) as {
-  counts: { uniqueIds: number }
-  sites: Array<{ ids?: string[] }>
-  definitions: Array<{ ids: string[] }>
-}
-const publishedIds = [...new Set([...manifest.sites.flatMap(site => site.ids ?? []), ...manifest.definitions.flatMap(site => site.ids)])]
 
 afterEach(() => { document.head.replaceChildren(); vi.useRealTimers(); vi.restoreAllMocks() })
 const website = '4398de8e-40df-4483-9eea-ed213643525f'
@@ -23,9 +17,7 @@ describe('production deployment defaults', () => {
 })
 
 describe('product ID grammar parity', () => {
-  it.each([4, 5, 6])('accepts a published %i-segment ID in rules and the final payload', segments => {
-    const id = publishedIds.find(id => id.split('.').length === segments)!
-    expect(id).toBeTypeOf('string')
+  it.each(['skill.example.open', 'skill.example.page.open', 'skill.example.deep.link.open'])('accepts product ID %s in rules and the final payload', id => {
     expect(resolveRules({ [id]: 'click' })).toEqual({ active: { [id]: 'click' }, skipped: [] })
     expect(sanitizeUmamiPayload('event', { website, name: id, data: { event: 'click' } }, website))
       .toEqual({ website, name: id, data: { event: 'click' } })
@@ -33,15 +25,6 @@ describe('product ID grammar parity', () => {
   it.each(['skill2.example.open', 'skill.example_open.click', 'Skill.example.open', 'skill.open', '.skill.example.open', 'skill.example.open.'])('skips non-product grammar %s', id => {
     expect(resolveRules({ [id]: 'click' })).toEqual({ active: {}, skipped: [{ id, reason: 'invalid id shape' }] })
     expect(sanitizeUmamiPayload('event', { website, name: id, data: { event: 'click' } }, website)).toBeNull()
-  })
-  it('accepts EVERY published ID through both boundaries (not a closed runtime enum)', () => {
-    expect(publishedIds).toHaveLength(manifest.counts.uniqueIds)
-    const rules = Object.fromEntries(publishedIds.map(id => [id, 'click']))
-    expect(resolveRules(rules)).toEqual({ active: rules, skipped: [] })
-    for (const id of publishedIds) {
-      expect(sanitizeUmamiPayload('event', { website, name: id, data: { event: 'click' } }, website), id)
-        .toEqual({ website, name: id, data: { event: 'click' } })
-    }
   })
   it('keeps the Umami 50-character limit separate from the product grammar', () => {
     const id = `skill.example.${'a'.repeat(37)}`

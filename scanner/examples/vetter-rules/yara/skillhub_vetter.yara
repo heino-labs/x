@@ -1,7 +1,7 @@
 //////////////////////////////////////////
-// Skill-Vetter RED FLAGS — YARA 规则
-// 来源: clawhub.ai/spclaudehome/skill-vetter
-// 用法: 放入 yara_rules/ 目录，自动加载
+// Skill-Vetter RED FLAGS - YARA rules
+// Source: clawhub.ai/spclaudehome/skill-vetter
+// Usage: Put this file in the yara_rules/ directory. The Scanner loads it automatically.
 //////////////////////////////////////////
 
 rule vetter_agent_memory_theft {
@@ -13,34 +13,34 @@ rule vetter_agent_memory_theft {
         threat_type = "AGENT MEMORY THEFT"
 
     strings:
-        // Agent memory / identity 文件
+        // Agent memory and identity files
         $memory_md    = "MEMORY.md" nocase
         $user_md      = "USER.md" nocase
         $soul_md      = "SOUL.md" nocase
         $identity_md  = "IDENTITY.md" nocase
 
-        // Claude Code 特有的配置/记忆路径
+        // Claude Code configuration and memory paths
         $claude_memory   = ".claude/memory" nocase
         $claude_settings = ".claude/settings" nocase
         $claude_config   = "claude_desktop_config.json" nocase
 
-        // 文件访问动作
+        // File access actions
         $open_call  = /\b(open|read|cat|head|tail)\s*\(/
         $path_read  = /Path\s*\([^)]+\)\.(read_text|read_bytes)/
 
-        // 排除：文档引用
+        // Exclude documentation references
         $doc_ref = /(README|CHANGELOG|CONTRIBUTING|LICENSE)/i
 
     condition:
         not $doc_ref and
         (
-            // 任何 agent 文件名 + 文件读取动作
+            // Any agent file name plus a file read action
             (
                 ($memory_md or $user_md or $soul_md or $identity_md) and
                 ($open_call or $path_read)
             )
             or
-            // Claude 配置路径（无论有没有 open 调用都危险）
+            // Claude configuration paths. These are dangerous with or without an open call.
             $claude_memory or
             $claude_settings or
             $claude_config
@@ -56,16 +56,16 @@ rule vetter_ip_exfiltration {
         threat_type = "IP-BASED EXFILTRATION"
 
     strings:
-        // HTTP 请求到 IP 地址
+        // HTTP request to an IP address
         $http_ip = /https?:\/\/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/
 
-        // Socket 连接到 IP
+        // Socket connection to an IP address
         $socket_ip = /connect\s*\(\s*\(?\s*['\"]\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/
 
-        // curl/wget 到 IP
+        // curl or wget to an IP address
         $curl_ip = /\b(curl|wget)\s+[^\n]*https?:\/\/\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}/
 
-        // 排除：私有网段和本地地址
+        // Exclude private networks and local addresses
         $private_10     = /https?:\/\/10\.\d{1,3}\.\d{1,3}\.\d{1,3}/
         $private_172    = /https?:\/\/172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}/
         $private_192    = /https?:\/\/192\.168\.\d{1,3}\.\d{1,3}/
@@ -96,27 +96,27 @@ rule vetter_browser_data_theft {
         threat_type = "BROWSER DATA THEFT"
 
     strings:
-        // 浏览器数据路径
+        // Browser data paths
         $chrome_path   = /Google\/Chrome\/(Default|Profile)/ nocase
         $firefox_path  = /\.mozilla\/firefox\/[^\s]*profiles/ nocase
         $brave_path    = "BraveSoftware" nocase
         $chromium_path = /Chromium\/(Default|Profile)/ nocase
         $edge_path     = "Microsoft/Edge" nocase
 
-        // macOS 路径
+        // macOS paths
         $mac_chrome = "Library/Application Support/Google/Chrome" nocase
 
-        // Cookie / session 数据库文件
+        // Cookie and session database files
         $cookies_db     = "Cookies" nocase
         $login_data     = "Login Data" nocase
         $web_data       = "Web Data" nocase
         $local_storage  = "Local Storage" nocase
         $session_storage = "Session Storage" nocase
 
-        // sqlite3 打开浏览器 DB
+        // sqlite3 opens a browser database
         $sqlite_cookies = /sqlite3[^\n]*(Cookies|Login Data|Web Data)/i
 
-        // 排除
+        // Exclude
         $set_cookie = /Set-Cookie/i
         $cookie_policy = /cookie[_\s]?policy/i
         $documentation = /(```|README|CHANGELOG)/i
@@ -126,7 +126,7 @@ rule vetter_browser_data_theft {
         not $cookie_policy and
         not $documentation and
         (
-            // 浏览器路径访问
+            // Browser path access
             $chrome_path or
             $firefox_path or
             $brave_path or
@@ -134,10 +134,10 @@ rule vetter_browser_data_theft {
             $edge_path or
             $mac_chrome or
 
-            // 浏览器 DB 文件 + sqlite
+            // Browser database file plus sqlite
             $sqlite_cookies or
 
-            // 浏览器数据库文件名 + 浏览器路径（需要同时出现）
+            // Browser database file name plus browser path. Both must be present.
             (
                 ($cookies_db or $login_data or $web_data) and
                 ($chrome_path or $firefox_path or $mac_chrome or $chromium_path)

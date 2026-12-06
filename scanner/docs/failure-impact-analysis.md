@@ -1,73 +1,73 @@
-# Scanner 接口故障影响分析
+# Scanner interface failure impact analysis
 
-## 概述
+## Overview
 
-本文档分析 Cisco skill-scanner API 接口出现故障时对 HT PLUS 系统的影响，以及当前的错误处理机制。
+This document analyzes the impact on the HT PLUS system when the Cisco skill-scanner API interface fails. It also describes the current error handling.
 
-## 故障场景分类
+## Failure scenarios
 
-### 场景 A：Scanner 服务完全不可用
+### Scenario A: The Scanner service is completely unavailable
 
-**现象**：
-- HTTP 连接超时
-- 服务宕机
-- 网络不通
+**Symptoms**:
+- HTTP connection timeout
+- Service down
+- Network unreachable
 
-**影响**：
-- ❌ **技能包发布流程中断**
-- ❌ 技能版本状态卡在 `SCANNING`
-- ⚠️ 用户无法继续发布新版本
+**Impact**:
+- The skill package publication flow stops.
+- The skill version stays in `SCANNING`.
+- Users cannot publish new versions.
 
-### 场景 B：Scanner 服务响应慢
+### Scenario B: The Scanner service responds slowly
 
-**现象**：
-- 扫描超时（默认 5 分钟 read timeout）
+**Symptoms**:
+- Scan timeout (read timeout, configured, default 15 minutes)
 
-**影响**：
-- ⚠️ 发布流程变慢
-- ⚠️ Redis Stream 消息堆积
-- ⚠️ 可能触发重试机制
+**Impact**:
+- The publication flow is slower.
+- Redis Stream messages pile up.
+- The retry mechanism may start.
 
-### 场景 C：Scanner 返回错误响应
+### Scenario C: The Scanner returns an error response
 
-**现象**：
-- HTTP 4xx/5xx 错误
+**Symptoms**:
+- HTTP 4xx/5xx errors
 
-**影响**：
-- ❌ 扫描任务失败
-- ✅ 自动降级到人工审核流程
+**Impact**:
+- The scan task fails.
+- The flow degrades to manual review.
 
-## 错误处理机制（当前实现）
+## Error handling (current implementation)
 
-### 处理流程
+### Flow
 
 ```
-发布技能包
+Publish skill package
     ↓
-triggerScan() → 创建 SecurityAudit + 发送 Redis 消息
+triggerScan() → create SecurityAudit + send Redis message
     ↓
-版本状态 → SCANNING
+Version status → SCANNING
     ↓
-ScanTaskConsumer 消费消息
+ScanTaskConsumer consumes the message
     ↓
-调用 securityScanner.scan()
+Call securityScanner.scan()
     ↓
 ┌─────────────────────────────────────┐
-│ 如果 Scanner 接口失败：              │
+│ If the Scanner interface fails:     │
 │                                     │
-│ 1. 抛出 SecurityScanException       │
-│ 2. AbstractStreamConsumer 捕获异常  │
-│ 3. 调用 markFailed()                │
-│ 4. 版本状态 → SCAN_FAILED           │
-│ 5. 自动创建 ReviewTask              │
-│ 6. 清理临时文件                      │
-│ 7. 重试机制（最多 3 次）             │
+│ 1. Throw SecurityScanException      │
+│ 2. AbstractStreamConsumer catches it │
+│ 3. Call markFailed()                │
+│ 4. Version status → SCAN_FAILED     │
+│ 5. Create ReviewTask automatically  │
+│ 6. Clean up temporary files         │
+│ 7. Retry (at most 3 times)           │
 └─────────────────────────────────────┘
 ```
 
-### 关键代码位置
+### Key code locations
 
-**错误处理逻辑**：
+**Error handling logic**:
 - `ScanTaskConsumer.markFailed()` - `server/skillhub-app/src/main/java/com/iflytek/skillhub/stream/ScanTaskConsumer.java:104-119`
 
 ```java
@@ -77,103 +77,103 @@ protected void markFailed(ScanTaskPayload payload, String error) {
         skillVersionRepository.findById(payload.versionId)
                 .filter(version -> version.getStatus() == SkillVersionStatus.SCANNING)
                 .ifPresent(version -> {
-                    version.setStatus(SkillVersionStatus.SCAN_FAILED);  // ← 标记失败
+                    version.setStatus(SkillVersionStatus.SCAN_FAILED);  // Mark as failed.
                     skillVersionRepository.save(version);
                     skillRepository.findById(version.getSkillId())
                             .ifPresent(skill -> reviewTaskRepository.save(
-                                    new ReviewTask(payload.versionId, skill.getNamespaceId(), version.getCreatedBy())  // ← 降级到人工审核
+                                    new ReviewTask(payload.versionId, skill.getNamespaceId(), version.getCreatedBy())  // Fall back to manual review.
                             ));
                 });
     } finally {
-        cleanupTempPath(payload.skillPath);  // ← 清理临时文件
+        cleanupTempPath(payload.skillPath);  // Clean up temporary files.
     }
 }
 ```
 
-## 具体影响总结
+## Impact summary
 
-| 故障类型 | 用户体验 | 系统行为 | 数据一致性 | 恢复方式 |
+| Failure type | User experience | System behavior | Data consistency | Recovery |
 |---------|---------|---------|-----------|---------|
-| **Scanner 宕机** | ❌ 发布失败，显示扫描失败 | ✅ 自动降级到人工审核 | ✅ 版本状态正确更新 | 自动恢复 |
-| **网络超时** | ⚠️ 等待 5 分钟后失败 | ✅ 重试 3 次后降级 | ✅ 状态一致 | 自动重试 |
-| **Scanner 返回 5xx** | ❌ 扫描失败 | ✅ 降级到人工审核 | ✅ 状态一致 | 自动恢复 |
-| **Scanner 返回 4xx** | ❌ 扫描失败 | ✅ 降级到人工审核 | ✅ 状态一致 | 需修复请求 |
-| **Redis Stream 故障** | ❌ 消息丢失 | ❌ 版本卡在 SCANNING | ⚠️ 需手动修复 | 需运维介入 |
+| **Scanner down** | Publication fails and shows a scan failure | Falls back to manual review | Version status is updated correctly | Automatic |
+| **Network timeout** | Fails after the wait | Retries 3 times, then falls back | Status is consistent | Automatic retry |
+| **Scanner returns 5xx** | Scan fails | Falls back to manual review | Status is consistent | Automatic |
+| **Scanner returns 4xx** | Scan fails | Falls back to manual review | Status is consistent | Requires a request fix |
+| **Redis Stream failure** | Messages are lost | Version stays in SCANNING | Requires manual repair | Requires operations intervention |
 
-## 潜在问题和风险
+## Potential problems and risks
 
-### 🔴 高风险问题
+### High-risk problems
 
-#### 1. 版本状态卡死
+#### 1. Stuck version status
 
-**场景**：如果 Redis Stream 消费者未启动，或消息丢失
+**Scenario**: The Redis Stream consumer is not running, or a message is lost.
 
-**影响**：版本永远停留在 `SCANNING` 状态
+**Impact**: The version stays in `SCANNING` forever.
 
-**后果**：用户无法继续发布，需要运维手动修复数据库
+**Consequence**: Users cannot publish again. Operations must repair the database manually.
 
-**排查方法**：
+**How to diagnose**:
 ```sql
--- 查找卡在 SCANNING 状态超过 10 分钟的版本
+-- Find versions stuck in SCANNING for more than 10 minutes.
 SELECT id, skill_id, version, status, created_at
 FROM skill_versions
 WHERE status = 'SCANNING'
   AND created_at < NOW() - INTERVAL 10 MINUTE;
 ```
 
-#### 2. 临时文件泄漏
+#### 2. Temporary file leak
 
-**场景**：如果 `markFailed()` 或 `markCompleted()` 未执行
+**Scenario**: `markFailed()` or `markCompleted()` does not run.
 
-**影响**：`/tmp/skillhub-scans/` 目录持续增长
+**Impact**: The `/tmp/skillhub-scans/` directory keeps growing.
 
-**后果**：磁盘空间耗尽
+**Consequence**: Disk space runs out.
 
-**排查方法**：
+**How to diagnose**:
 ```bash
-# 检查临时文件目录大小
+# Check the size of the temporary directory.
 du -sh /tmp/skillhub-scans/
 
-# 查找超过 1 小时的临时文件
+# Find temporary files older than 1 hour.
 find /tmp/skillhub-scans/ -type f -mmin +60
 ```
 
-### 🟡 中风险问题
+### Medium-risk problems
 
-#### 3. 重试风暴
+#### 3. Retry storm
 
-**场景**：Scanner 持续返回 5xx 错误
+**Scenario**: The Scanner keeps returning 5xx errors.
 
-**影响**：大量重试请求打满 Scanner 服务
+**Impact**: Many retry requests saturate the Scanner service.
 
-**后果**：Scanner 雪崩，影响其他技能包扫描
+**Consequence**: The Scanner collapses and affects scanning of other skill packages.
 
-#### 4. 审核队列堆积
+#### 4. Review queue backlog
 
-**场景**：Scanner 长期不可用，所有扫描失败
+**Scenario**: The Scanner is unavailable for a long time, so every scan fails.
 
-**影响**：所有技能包都降级到人工审核
+**Impact**: Every skill package falls back to manual review.
 
-**后果**：审核员工作量激增
+**Consequence**: The reviewer workload grows sharply.
 
-## 当前实现的优缺点
+## Strengths and gaps of the current implementation
 
-### ✅ 优点
+### Strengths
 
-- 有基本的错误处理和降级机制
-- 失败后自动创建人工审核任务
-- 有重试机制（最多 3 次）
-- 会清理临时文件
+- Basic error handling and a fallback mechanism.
+- A failed scan automatically creates a manual review task.
+- A retry mechanism (at most 3 times).
+- Temporary files are cleaned up.
 
-### ❌ 不足
+### Gaps
 
-- 缺少熔断器，可能导致雪崩
-- 缺少超时监控，版本可能卡死
-- 缺少健康检查端点
-- 缺少详细的错误日志和指标
+- No circuit breaker, which can cause a collapse.
+- No timeout monitoring, so a version can get stuck.
+- No health check endpoint.
+- No detailed error logs or metrics.
 
-## 相关文档
+## Related documents
 
-- [运维监控指南](./monitoring-guide.md)
-- [改进建议](./improvement-recommendations.md)
-- [配置说明](./configuration.md)
+- [Operations and monitoring guide](./monitoring-guide.md)
+- [Improvement recommendations](./improvement-recommendations.md)
+- [Configuration](./configuration.md)

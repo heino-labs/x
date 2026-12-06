@@ -34,7 +34,7 @@ function clientFor(
 ): SkillHubClient {
   const fetchImpl = (async (input: URL | RequestInfo) => {
     const url = new URL(String(input))
-    if (url.pathname === '/.well-known/clawhub.json') {
+    if (url.pathname === '/.well-known/skillhub.json') {
       return Response.json({ apiBase: '/api/v1', capabilities })
     }
     if (url.pathname.endsWith('/install-plan')) return Response.json({ code: 0, data: plan })
@@ -66,7 +66,7 @@ function clientFor(
 function clientWithPlanFailure(status: number, message: string): SkillHubClient {
   const fetchImpl = (async (input: URL | RequestInfo) => {
     const url = new URL(String(input))
-    if (url.pathname === '/.well-known/clawhub.json') {
+    if (url.pathname === '/.well-known/skillhub.json') {
       return Response.json({ apiBase: '/api/v1', capabilities: ['skill-suite-v1'] })
     }
     if (url.pathname.endsWith('/install-plan')) {
@@ -235,7 +235,7 @@ describe('Suite local lifecycle', () => {
     let idempotencyKey: string | null = null
     const fetchImpl = (async (input: URL | RequestInfo, init?: RequestInit) => {
       const url = new URL(String(input))
-      if (url.pathname === '/.well-known/clawhub.json') {
+      if (url.pathname === '/.well-known/skillhub.json') {
         return Response.json({ capabilities: ['skill-suite-v1'] })
       }
       if (url.pathname.endsWith('/install-plan')) {
@@ -269,7 +269,7 @@ describe('Suite local lifecycle', () => {
     let planAttempts = 0
     const fetchImpl = (async (input: URL | RequestInfo, init?: RequestInit) => {
       const url = new URL(String(input))
-      if (url.pathname === '/.well-known/clawhub.json') {
+      if (url.pathname === '/.well-known/skillhub.json') {
         return Response.json({ capabilities: ['skill-suite-v1'] })
       }
       if (url.pathname.endsWith('/install-plan')) {
@@ -341,7 +341,7 @@ describe('Suite local lifecycle', () => {
     })
     const fetchImpl = (async (input: URL | RequestInfo) => {
       const url = new URL(String(input))
-      if (url.pathname === '/.well-known/clawhub.json') {
+      if (url.pathname === '/.well-known/skillhub.json') {
         return Response.json({ capabilities: ['skill-suite-v1'] })
       }
       if (url.pathname === `/api/v1/suites/${plan.namespace}/${plan.slug}`) {

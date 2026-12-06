@@ -12,7 +12,7 @@ import sys
 from context_pages import DEFAULT_LIMIT, coverage, page, transcript_outputs
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent.parent if HERE.parent.name == '.trellis' else HERE.parent
+ROOT = HERE.parent.parent if HERE.parent.name == '.htplus' else HERE.parent
 
 
 def document(relative):

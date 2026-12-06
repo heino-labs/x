@@ -5,10 +5,10 @@ description: Entry point for HT PLUS page, theme and component visual work. Read
 
 # HT PLUS visual work
 
-1. Read `.trellis/spec/frontend/index.md`.
-2. Read `.trellis/spec/frontend/layout-rules.md`.
+1. Read `.htplus/spec/frontend/index.md`.
+2. Read `.htplus/spec/frontend/layout-rules.md`.
 3. Read the topic files that the task needs: `visual-foundations.md`, `component-guidelines.md`, `page-patterns.md` and `quality-guidelines.md`.
-4. Follow `.trellis/spec/workflow/context-reading.md` for bounded reading and resume. The user does not need to invoke this skill.
+4. Follow `.htplus/spec/workflow/context-reading.md` for bounded reading and resume. The user does not need to invoke this skill.
 
 ## Check the real source
 

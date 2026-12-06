@@ -13,7 +13,7 @@ test('local import roundtrip preserves resources, isolates shared inventory and 
   try {
     const options = {stateDirectory: join(home, 'operations'), inventoryHome: join(home, 'shared')}
     let runtime = await openNativeRuntime(options)
-    const files = {'SKILL.md': new TextEncoder().encode('---\nname: demo\ndescription: Test\n---\nHello'), 'asset.bin': new Uint8Array([0, 255, 1]), '.skillhub/examples.json': new TextEncoder().encode('{"example":"案例"}')}
+    const files = {'SKILL.md': new TextEncoder().encode('---\nname: demo\ndescription: Test\n---\nHello'), 'asset.bin': new Uint8Array([0, 255, 1]), '.skillhub/examples.json': new TextEncoder().encode('{"example":"sample"}')}
     const archive = zipSync(files)
     const preview = await runtime.previewPackage(archive, async () => ({name: 'demo'}))
     const root = join(home, 'skills')

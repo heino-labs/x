@@ -2,7 +2,7 @@
 
 A minimal, dependency-light (`requests`-only) Python client and runnable
 examples for the HT PLUS REST API. Use it to **search, inspect, download,
-and publish** skills from Python — the same operations the ClawHub CLI
+and publish** skills from Python — the same operations a registry CLI
 performs, without shelling out to the CLI.
 
 > These are reference examples, not (yet) an officially published pip
@@ -81,7 +81,7 @@ automatically and raises `SkillHubError` on a non-zero business code.
 - Write operations accept an optional `request_id` (a UUID) that is sent as
   the `X-Request-Id` header for idempotency.
 - For the full API surface (namespaces, reviews, promotion, tags), see the
-  [Developer Docs → API](https://iflytek.github.io/skillhub/) and
+  [Developer Docs → API](https://github.com/heino-labs/x/tree/main/docs/skillhub) and
   [API design reference](../../docs/06-api-design.md).
 
 ## Download failure handling

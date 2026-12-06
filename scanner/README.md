@@ -1,39 +1,39 @@
 # Skill Scanner
 
-本目录提供 Cisco skill-scanner 的本地 Docker 构建上下文，用于 `make dev-all` 开发流程。
+This directory contains the local Docker build context for the Cisco skill-scanner. The `make dev-all` development flow uses it.
 
-开发流程会将 `cisco-ai-skill-scanner` 构建到本地容器中，并在 `http://localhost:8000` 上暴露服务。
+The development flow builds `cisco-ai-skill-scanner` into a local container. The container exposes the service at `http://localhost:8000`.
 
-## 快速开始
+## Quick start
 
-### 环境变量
+### Environment variables
 
-Scanner 服务的可选环境变量：
+The Scanner service accepts these optional environment variables:
 
-- `SKILL_SCANNER_LLM_API_KEY` - LLM API 密钥
-- `SKILL_SCANNER_LLM_BASE_URL` - LLM API 基础 URL
-- `SKILL_SCANNER_LLM_MODEL` - LLM 模型名称
+- `SKILL_SCANNER_LLM_API_KEY` - LLM API key.
+- `SKILL_SCANNER_LLM_BASE_URL` - LLM API base URL.
+- `SKILL_SCANNER_LLM_MODEL` - LLM model name.
 
-### 启动服务
+### Start the service
 
 ```bash
-# 启动所有服务（包括 Scanner）
+# Start all services, including the Scanner.
 make dev-all
 
-# 检查 Scanner 服务状态
+# Check the Scanner service status.
 curl http://localhost:8000/health
 ```
 
-## 文档
+## Documentation
 
-- **[配置说明](./docs/configuration.md)** - 详细的配置项说明和最佳实践
-- **[故障影响分析](./docs/failure-impact-analysis.md)** - Scanner 接口故障时的影响分析
-- **[运维监控指南](./docs/monitoring-guide.md)** - 监控指标、告警规则和故障排查
-- **[改进建议](./docs/improvement-recommendations.md)** - 系统改进建议（待实施）
+- **[Configuration](./docs/configuration.md)** - Configuration items and best practices.
+- **[Failure impact analysis](./docs/failure-impact-analysis.md)** - Impact when the Scanner interface fails.
+- **[Operations and monitoring guide](./docs/monitoring-guide.md)** - Metrics, alert rules, and troubleshooting.
+- **[Improvement recommendations](./docs/improvement-recommendations.md)** - System improvements. Not implemented.
 
-## 架构说明
+## Architecture
 
-Scanner 服务与 HT PLUS 的集成架构：
+The Scanner service integrates with HT PLUS as follows:
 
 ```
 HT PLUS Backend
@@ -51,10 +51,10 @@ SkillScannerService (HTTP Client)
 Cisco skill-scanner API
 ```
 
-## 相关配置
+## Related configuration
 
-HT PLUS 后端的 Scanner 配置位于：
+The Scanner configuration for the HT PLUS backend is in:
 
 - `server/skillhub-app/src/main/resources/application.yml`
 
-详见 [配置说明](./docs/configuration.md)。
+See [Configuration](./docs/configuration.md).

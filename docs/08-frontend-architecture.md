@@ -191,7 +191,7 @@ Supports drag-and-drop + a progress bar.
 
 ## 7 Key interactions
 
-**Skill detail page**: SKILL.md Markdown rendering, right information panel (version/download count/rating/star/tags/space), version switch, one-click copy of the install command (shows both the skillhub CLI format `install @namespace/slug` and the ClawHub CLI format `install canonical-slug`). Anonymous users can browse and download, and the star/rating buttons prompt login.
+**Skill detail page**: SKILL.md Markdown rendering, right information panel (version/download count/rating/star/tags/space), version switch, one-click copy of the install command (`install @namespace/slug`). Anonymous users can browse and download, and the star/rating buttons prompt login.
 
 **Search page**: live search (debounce 300ms), skill cards, sort (relevance/download count/rating/latest), namespace filter. Anonymous users can search PUBLIC skills. Note: phase one search is based only on the latest version content, and does not support search by tag/version (see section 5.1 of `04-search-architecture.md`).
 

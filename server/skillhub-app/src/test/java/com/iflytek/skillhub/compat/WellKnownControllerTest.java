@@ -28,16 +28,16 @@ class WellKnownControllerTest {
     private DeviceAuthService deviceAuthService;
 
     @Test
-    void clawhubConfig_returns_apiBase() throws Exception {
-        mockMvc.perform(get("/.well-known/clawhub.json"))
+    void skillhubConfig_returns_apiBase() throws Exception {
+        mockMvc.perform(get("/.well-known/skillhub.json"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.apiBase").value("/api/v1"))
                 .andExpect(jsonPath("$.capabilities[0]").value("skill-suite-v1"));
     }
 
     @Test
-    void clawhubConfig_includes_forwarded_prefix() throws Exception {
-        mockMvc.perform(get("/.well-known/clawhub.json").header("X-Forwarded-Prefix", "/skillhub"))
+    void skillhubConfig_includes_forwarded_prefix() throws Exception {
+        mockMvc.perform(get("/.well-known/skillhub.json").header("X-Forwarded-Prefix", "/skillhub"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.apiBase").value("/skillhub/api/v1"));
     }

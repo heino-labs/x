@@ -7,23 +7,13 @@
 
 <div align="center">
 
-[![DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/iflytek/skillhub)
-[![Docs](https://img.shields.io/badge/docs-zread.ai-4A90E2?logo=gitbook&logoColor=white)](https://zread.ai/iflytek/skillhub)
-[![Discord](https://img.shields.io/badge/discord-join-5865F2?logo=discord&logoColor=white)](https://discord.gg/qHYvtDNPHS)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](./LICENSE)
-[![Backend tests](https://github.com/iflytek/skillhub/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/iflytek/skillhub/actions/workflows/backend-tests.yml)
-[![Docker](https://img.shields.io/badge/docker-ghcr.io-2496ED?logo=docker&logoColor=white)](https://ghcr.io/iflytek/skillhub)
+[![Backend tests](https://github.com/heino-labs/x/actions/workflows/backend-tests.yml/badge.svg)](https://github.com/heino-labs/x/actions/workflows/backend-tests.yml)
 [![Java](https://img.shields.io/badge/java-21-ED8B00?logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
 [![React](https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black)](https://react.dev)
 
-[![GitHub Stars](https://img.shields.io/github/stars/iflytek/skillhub?style=social)](https://github.com/iflytek/skillhub/stargazers)
-[![GitHub Watchers](https://img.shields.io/github/watchers/iflytek/skillhub?style=social)](https://github.com/iflytek/skillhub/watchers)
-
-</div>
-
-<div align="center">
-
-<a href="https://trendshift.io/repositories/24384?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-24384" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/24384" alt="iflytek%2Fskillhub | Trendshift" width="250" height="55"/></a>&nbsp;&nbsp;<a href="https://aaif.io/" target="_blank" rel="noopener noreferrer"><img src="https://cdn.sanity.io/images/4o10fa7h/production/16dd7d8270b673d376cadca831ab3d5ea003bb89-838x203.svg" alt="AAIF Associate Member" height="55"/></a>
+[![GitHub Stars](https://img.shields.io/github/stars/heino-labs/x?style=social)](https://github.com/heino-labs/x/stargazers)
+[![GitHub Watchers](https://img.shields.io/github/watchers/heino-labs/x?style=social)](https://github.com/heino-labs/x/watchers)
 
 </div>
 
@@ -34,10 +24,6 @@ English
 </div>
 
 ---
-
-<div align="center">
-  <img src="https://xfyun-doc.xfyun.cn/lc-sp-skillhub-demo-1775551643410.gif" alt="HT PLUS Demo" width="800" />
-</div>
 
 HT PLUS is a self-hosted platform that gives teams a private,
 governed place to share agent skills. Publish a skill package, push
@@ -57,30 +43,24 @@ software development—not only engineering workflows.
 
 High-quality community contributions may join the curated starter collection, making new
 HT PLUS deployments useful from day one. You do not need to finish the full adaptation
-before joining in: [open an issue](https://github.com/iflytek/skillhub/issues/new/choose)
+before joining in: [open an issue](https://github.com/heino-labs/x/issues/new/choose)
 with the Skill's source and the problem it solves, or submit a PR by following the
 [Skill sharing guide](./builtin-skills/README.md).
 
 ## Documentation
 
-- **[User Guide](https://iflytek.github.io/skillhub/)** — [English](docs/skillhub/quickstart.md): find, install, and use skills in your agent
+- **[User Guide](docs/skillhub/index.md)** — [English](docs/skillhub/quickstart.md): find, install, and use skills in your agent
 - **[CLI reference](cli/README.md)** — Authentication, installation, upgrades, namespace synchronization, and local inventory
 - **[Skill Suites](docs/skillhub/guide/skill-suites.md)** — Install a versioned collection and use its entry skill; [Suite Bundle import](docs/skillhub/guide/suite-bundle.md) is the separate authoring workflow
 - **[Local deployment](docs/skillhub/guide/deployment.md)** — Run the registry locally with Docker Compose
-- **[Developer workflow](docs/dev-workflow.md)** — Source development, checks, and documentation maintenance; [local run reference](docs/09-deployment.md) for local configuration
-- **[Generated code overview](https://zread.ai/iflytek/skillhub)** — Supplementary architecture exploration; repository source and versioned documentation define current behavior
+- **[Engineering specs](.htplus/spec/index.md)** — Source development, checks, and documentation maintenance; [local run reference](docs/09-deployment.md) for local configuration
 - **[Python Examples](./examples/python)** — Search, download, and publish skills via the REST API
 
 ## Governance and Safety
 
-- **[Privacy and Data Governance](docs/PRIVACY_AND_DATA_GOVERNANCE.md)** —
-  Data categories, operator responsibilities, retention, portability, and incident
-  handling for public and self-hosted instances
 - **[Content Safety](docs/CONTENT_SAFETY.md)** — Package safety expectations,
   review and reporting controls, appeals, and child-safety responsibilities
-- **[Code of Conduct](CODE_OF_CONDUCT.md)** — Community standards and the private
-  reporting channel
-- **[Security Policy](https://github.com/iflytek/.github/blob/main/SECURITY.md)** —
+- **[Security Policy](https://github.com/heino-labs/x/security/advisories/new)** —
   Private vulnerability reporting and coordinated disclosure
 
 ## Highlights
@@ -106,10 +86,8 @@ with the Skill's source and the problem it solves, or submit a PR by following t
   API tokens under a single user account.
 - **API Token Management** — Generate scoped tokens for CLI and
   programmatic access with prefix-based secure hashing.
-- **CLI-First** — Native REST API plus a compatibility layer for
-  existing ClawHub-style registry clients. Native CLI APIs are the
-  primary supported path while protocol compatibility continues to
-  expand.
+- **CLI-First** — Native REST API and a first-party CLI for agent
+  integrations.
 - **Pluggable Storage** — Local filesystem for development, S3 /
   MinIO for optional object storage. Swap via config.
 - **Internationalization** — Multi-language support with i18next: English, Vietnamese, and Japanese.
@@ -135,6 +113,16 @@ make dev-all
 
 See [Local Development](#local-development) for prerequisites and local users.
 
+## Local data backup
+
+The full Docker stack runs a backup service. It writes a PostgreSQL dump and a storage archive to `backups/` at startup and every 24 hours. It keeps 7 days by default.
+
+- `BACKUP_INTERVAL_SECONDS` changes the interval.
+- `BACKUP_RETENTION_DAYS` changes the retention.
+- `make docker-backup` runs one backup now.
+
+`backups/` is ignored by Git. Restore is a manual operation: stop the backend, restore the dump with `pg_restore`, and unpack the storage archive into the storage volume.
+
 ## HT PLUS CLI
 
 Install and manage Agent skills from the command line:
@@ -147,7 +135,7 @@ npm install -g @htplus/skillhub
 npx @htplus/skillhub@latest version
 
 # Login
-htplus login --token sk_xxx --registry https://skill.xfyun.cn
+htplus login --token sk_xxx --registry https://skillhub.your-company.com
 
 # Search and install skills
 htplus search pdf
@@ -171,7 +159,7 @@ htplus list
 make dev-all
 ```
 
-> **For developers in China**: If Maven dependency download times out, configure Aliyun mirror. See [Local Development Guide](docs/dev-workflow.md) for details.
+> **For developers in China**: If Maven dependency download times out, configure Aliyun mirror. See [the local run reference](docs/09-deployment.md) for details.
 
 Then open:
 
@@ -221,7 +209,7 @@ can fall back to stale artifacts from the local Maven repository, which surfaces
 `cannot find symbol` and signature-mismatch errors. Use `-am`, or the `make test-backend-app`
 and `make build-backend-app` targets above.
 
-For the full development workflow (local dev → PR), see [docs/dev-workflow.md](docs/dev-workflow.md).
+For the full development workflow (local dev → PR), see [the engineering specs](.htplus/spec/index.md).
 
 ### API Contract Sync
 
@@ -261,18 +249,16 @@ allowlist instead of appending to it.
 
 ### Monitoring
 
-The optional [`monitoring/`](./monitoring) directory provides Prometheus and Grafana deployment examples. It is not a ready-to-scrape backend configuration: the default application exposes only `health` and `info` Actuator endpoints. `/actuator/prometheus` also requires the `SUPER_ADMIN` or `AUDITOR` role under the current route policy, while the example scraper has no credentials configured.
-
-Before enabling monitoring, configure metrics exposure and an authenticated access path appropriate to your deployment; verify that the scraper can actually read the endpoint. Do not make management endpoints public merely to satisfy the example. The example targets `host.docker.internal:8080`, which must resolve to your backend from the Prometheus container.
-
-After adapting that configuration, start the optional stack:
+Prometheus and Grafana are optional services in the `monitoring` profile of `docker-compose.full.yml`.
 
 ```bash
-cd monitoring
-docker compose -f docker-compose.monitoring.yml up -d
+make docker-monitoring-up
+make docker-monitoring-down
 ```
 
-Prometheus uses port `9090` and Grafana uses port `3001`. Replace the example Grafana administrator credentials before exposing it. Confirm scrape targets are healthy and metrics are present; starting the containers alone does not establish monitoring coverage. For tracing and request correlation, see the [observability developer guide](docs/observability-developer-guide.md).
+Prometheus uses port `9090` and Grafana uses port `3001`. Replace the example Grafana credentials before you expose it.
+
+The default backend exposes only `health` and `info` Actuator endpoints. `/actuator/prometheus` also requires the `SUPER_ADMIN` or `AUDITOR` role. The example scraper has no credential. Configure metrics exposure and an authenticated scrape path before you expect metrics. Do not make management endpoints public to satisfy the example. Confirm that the scrape target is healthy and that metrics exist. Container startup alone is not monitoring coverage.
 
 ## Smoke Test
 
@@ -366,89 +352,25 @@ npx @htplus/skillhub@latest publish ./skills/<category>/<skill-name>
 **In short: use collections like `anthropics/skills` for content, and HT PLUS to
 distribute it across your organization under governance.**
 
-## Usage with Agent Platforms
+## Agent integration
 
-HT PLUS works as a skill registry backend for several agent platforms. Point any of the clients below at your HT PLUS instance to publish, discover, and install skills.
-
-### [OpenClaw](https://github.com/openclaw/openclaw)
-
-[OpenClaw](https://github.com/openclaw/openclaw) is an open-source agent skill CLI. Configure it to use your HT PLUS endpoint as the registry:
+Install skills into any supported agent with the first-party CLI:
 
 ```bash
-# Configure registry URL
-export CLAWHUB_REGISTRY=https://skillhub.your-company.com
+# Install for a specific agent
+npx @htplus/skillhub@latest install my-skill --agent claude-code
 
-# Authenticate once if needed
-clawhub login --token YOUR_API_TOKEN
-
-# Search and install skills
-npx clawhub search email
-npx clawhub install my-skill
-npx clawhub install my-namespace--my-skill
-
-# Publishing uses the first-party HT PLUS CLI
-export SKILLHUB_REGISTRY=https://skillhub.your-company.com
-export SKILLHUB_TOKEN=YOUR_API_TOKEN
-npx @htplus/skillhub@latest publish ./my-skill --namespace my-space
+# Or choose the target directory
+npx @htplus/skillhub@latest install my-skill --dir ~/.claude/skills
 ```
 
-`my-space--my-skill` is the canonical compat slug. HT PLUS parses it as
-namespace `my-space` plus skill slug `my-skill`.
-
-ClawHub compatibility covers search, inspection, and installation. Its publish
-protocol is not compatible with HT PLUS; use the first-party CLI shown above.
-
-> 💡 **Tip**: The above commands are not only applicable to OpenClaw, but also to other CLI Coding Agents or Agent assistants by specifying the installation directory (`--dir`). For example: `npx clawhub --dir ~/.claude/skills install my-skill`
-
-📖 **[Complete OpenClaw Integration Guide →](./docs/openclaw-integration-en.md)**
-
-### [Hermes Agent](https://github.com/NousResearch/hermes-agent)
-
-[Hermes Agent](https://github.com/NousResearch/hermes-agent) uses the standard `SKILL.md` format and recursively discovers skills under `$HERMES_HOME/skills/`. Use HT PLUS CLI's explicit `--dir` option to install a complete HT PLUS package into Hermes without a registry adapter, then verify it with `hermes skills list`.
-
-📖 **[Complete Hermes Agent Integration Guide →](./docs/hermes-integration-en.md)**
-
-### [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
-
-[DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (`dsh`) discovers standard `SKILL.md` packages from `.dsh/skills` and the shared `.agents/skills` roots. Install directly into its skills directory with the HT PLUS CLI:
-
-```bash
-htplus install my-skill --dir ~/.dsh/skills
-```
-
-Project-scoped installs use `<repository>/.dsh/skills`; run them from the repository root. dsh watches its skill roots, so newly installed skills are discovered without restarting the process.
-
-### [HarnessClaw Engine](https://github.com/harnessclaw/harnessclaw-engine)
-
-[HarnessClaw Engine](https://github.com/harnessclaw/harnessclaw-engine) is a Go LLM programming assistant engine that exposes its capabilities over WebSocket. It loads skills from `SKILL.md` files with YAML frontmatter and parameter substitution, scanning each configured directory for `skill-name/SKILL.md` (default `~/.harnessclaw/workspace/skills/`, with earlier directories taking priority on name conflicts). Install a HT PLUS package straight into that directory with the CLI's `--dir` option, no registry adapter required:
-
-```bash
-npx clawhub --dir ~/.harnessclaw/workspace/skills install my-skill
-```
-### [AstronClaw](https://agent.xfyun.cn/astron-claw)
-
-[AstronClaw](https://agent.xfyun.cn/astron-claw) is a cloud AI assistant built on OpenClaw's core capabilities, providing 24/7 online service through enterprise platforms like WeChat Work, DingTalk, and Feishu. It features a built-in skill system with over 130 official skills. You can connect it to a self-hosted HT PLUS registry to enable one-click skill installation, search repository, dialogue-based automatic installation, and even custom skills management within your organization.
-
-### [Loomy](https://loomy.xunfei.cn/)
-
-[Loomy](https://loomy.xunfei.cn/) is a desktop AI work partner focusing on real office scenarios. It integrates deeply with local files and system tools to build efficient automated workflows for individuals and small teams. By connecting Loomy to your HT PLUS registry, you can easily discover and install organization-specific skills to enhance your local desktop automation and productivity.
-
-### [astron-agent](https://github.com/iflytek/astron-agent)
-
-[astron-agent](https://github.com/iflytek/astron-agent) is the iFlytek Astron agent framework. Skills stored in HT PLUS can be referenced and loaded by astron-agent, enabling a governed, versioned skill lifecycle from development to production.
-
-## Related Projects
-
-HT PLUS is part of the **[iFlytek Astron](https://github.com/iflytek)** open-source ecosystem. If HT PLUS is useful to you, these sibling projects may be too:
-
-- **[astron-agent](https://github.com/iflytek/astron-agent)** — Enterprise-grade, commercial-friendly agentic workflow platform for building next-generation SuperAgents. Skills published to HT PLUS can be loaded and run by astron-agent.
-- **[astron-rpa](https://github.com/iflytek/astron-rpa)** — Agent-ready RPA suite with out-of-the-box automation tools, built for individuals and enterprises.
+See the [CLI reference](./cli/README.md) for supported agents and commands.
 
 ---
 
 > 🌟 **Show & Tell** — Have you built something with HT PLUS? We'd love to hear about it!
 > Share your use case, integration, or deployment story in the
-> [**Discussions → Show and Tell**](https://github.com/iflytek/skillhub/discussions/categories/show-and-tell) category.
+> [**Discussions → Show and Tell**](https://github.com/heino-labs/x/discussions/categories/show-and-tell) category.
 
 ## Contributing
 
@@ -456,16 +378,11 @@ Contributions are welcome. Please open an issue first to discuss
 what you'd like to change.
 
 - Contribution guide: [`CONTRIBUTING.md`](./CONTRIBUTING.md)
-- Code of conduct: [`CODE_OF_CONDUCT.md`](./CODE_OF_CONDUCT.md)
 
 ## 📞 Support
 
-- 💬 **Community Discussion**: [GitHub Discussions](https://github.com/iflytek/skillhub/discussions)
-- 🐛 **Bug Reports**: [Issues](https://github.com/iflytek/skillhub/issues)
-- 👾 **Discord**: [Join our Server](https://discord.gg/qHYvtDNPHS)
-- 👥 **WeChat Work Group**:
-
-  ![WeChat Work Group](https://github.com/iflytek/astron-agent/raw/main/docs/imgs/WeCom_Group.png)
+- 💬 **Community Discussion**: [GitHub Discussions](https://github.com/heino-labs/x/discussions)
+- 🐛 **Bug Reports**: [Issues](https://github.com/heino-labs/x/issues)
 
 ## License
 

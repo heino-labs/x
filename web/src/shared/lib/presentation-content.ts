@@ -154,7 +154,7 @@ export const PRESENTATION_ITEMS = {
 } as const
 export const PRESENTATION_LINKS = {
   "repository": "https://github.com/iflytek/skillhub",
-  "documentation": "https://iflytek.github.io/skillhub/",
+  "documentation": "https://github.com/heino-labs/x/tree/main/docs/skillhub",
   "cliDocumentation": "https://github.com/iflytek/skillhub/tree/main/cli",
   "cliPackage": "https://www.npmjs.com/package/@htplus/skillhub",
   "license": "https://github.com/iflytek/skillhub/blob/main/LICENSE",

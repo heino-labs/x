@@ -1,4 +1,4 @@
-.PHONY: build build-backend build-backend-app build-builtin-skills build-cli build-frontend build-web check clean cli-install db-reset dev dev-all dev-all-down dev-all-reset dev-down dev-github-sync dev-logs dev-server dev-server-restart dev-status dev-web docs-build docs-dev docs-preview generate-api help lint-cli lint-web namespace-smoke suite-smoke suite-bundle-smoke parallel-down parallel-init parallel-sync parallel-up pr publish-cli publish-cli-major publish-cli-minor test test-backend test-backend-app test-builtin-skills test-cli test-e2e-frontend test-e2e-smoke-frontend test-frontend test-redis-cluster test-web typecheck-cli typecheck-web web-deps web-install web-install-ci docker-up docker-down docker-logs docker-reset docker-status
+.PHONY: build build-backend build-backend-app build-builtin-skills build-cli build-frontend build-web check clean cli-install db-reset dev dev-all dev-all-down dev-all-reset dev-down dev-github-sync dev-logs dev-server dev-server-restart dev-status dev-web docs-build docs-dev docs-preview generate-api help lint-cli lint-web namespace-smoke suite-smoke suite-bundle-smoke pr publish-cli publish-cli-major publish-cli-minor test test-backend test-backend-app test-builtin-skills test-cli test-e2e-frontend test-e2e-smoke-frontend test-frontend test-redis-cluster test-web typecheck-cli typecheck-web web-deps web-install web-install-ci docker-up docker-down docker-logs docker-reset docker-status docker-monitoring-up docker-monitoring-down docker-backup
 
 .DEFAULT_GOAL := help
 DEV_DIR := .dev
@@ -17,8 +17,6 @@ DEV_HANDOVER_ENABLED ?= true
 DEV_OWNERSHIP_CONVERSION_ENABLED ?= true
 DEV_SERVER_SCANNER_ENV := SKILLHUB_SECURITY_SCANNER_ENABLED=true SKILLHUB_SECURITY_SCANNER_URL=$(DEV_SCANNER_URL) SKILLHUB_SECURITY_SCANNER_MODE=upload SKILLHUB_HANDOVER_ENABLED=$(DEV_HANDOVER_ENABLED) SKILLHUB_OWNERSHIP_CONVERSION_ENABLED=$(DEV_OWNERSHIP_CONVERSION_ENABLED)
 BACKEND_TEST_JAVA_OPTIONS ?= -XX:+EnableDynamicAgentLoading
-PARALLEL_BASE_REF ?= origin/main
-PARALLEL_WORKTREE_ROOT ?=
 DEV_COMPOSE_PROJECT_NAME ?= skillhub
 DEV_COMPOSE := docker compose -p $(DEV_COMPOSE_PROJECT_NAME)
 FULL_COMPOSE := docker compose -f docker-compose.full.yml
@@ -208,6 +206,16 @@ docker-logs: ## 查看完整 Docker 栈日志
 docker-status: ## 查看完整 Docker 栈状态
 	$(FULL_COMPOSE) ps
 
+docker-backup:
+	./scripts/docker-backup.sh
+
+docker-monitoring-up: ## 启动 Prometheus + Grafana（monitoring profile）
+	$(FULL_COMPOSE) --profile monitoring up -d prometheus grafana
+
+docker-monitoring-down: ## 停止 Prometheus + Grafana
+	$(FULL_COMPOSE) --profile monitoring stop prometheus grafana
+
+
 dev-status: ## 查看本地开发服务状态
 	@echo "=== Dependency Services ==="
 	@$(DEV_COMPOSE) ps
@@ -383,22 +391,6 @@ pr: ## 推送当前分支并创建 Pull Request（需要 gh CLI，仅限交互�
 		exit 0; \
 	fi
 	@gh pr create --fill --web || gh pr create --fill
-
-parallel-init: ## 创建 Claude/Codex/integration 并行 worktree（TASK=<slug>）
-	@if [ -z "$(TASK)" ]; then \
-		echo "Usage: make parallel-init TASK=<task-slug> [PARALLEL_BASE_REF=origin/main] [PARALLEL_WORKTREE_ROOT=/path]"; \
-		exit 1; \
-	fi
-	./scripts/parallel-init.sh "$(TASK)" "$(PARALLEL_BASE_REF)" "$(PARALLEL_WORKTREE_ROOT)"
-
-parallel-sync: ## 在 integration worktree 合并 Claude/Codex 分支（自动识别当前 task）
-	PARALLEL_WORKTREE_ROOT="$(PARALLEL_WORKTREE_ROOT)" ./scripts/parallel-sync.sh $(SOURCES)
-
-parallel-up: ## 在 integration worktree 合并并启动联调环境（自动识别当前 task）
-	PARALLEL_WORKTREE_ROOT="$(PARALLEL_WORKTREE_ROOT)" ./scripts/parallel-up.sh $(SOURCES)
-
-parallel-down: ## 在 integration worktree 停止联调环境
-	./scripts/parallel-down.sh
 
 docs-dev: ## 启动文档开发服务器
 	cd docs/skillhub && npm run dev

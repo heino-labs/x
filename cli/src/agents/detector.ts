@@ -7,7 +7,6 @@ import { githubCopilotProfile } from './profiles/github-copilot'
 import { geminiCliProfile } from './profiles/gemini-cli'
 import { openhandsProfile } from './profiles/openhands'
 import { windsurfProfile } from './profiles/windsurf'
-import { openclawProfile } from './profiles/openclaw'
 import { kiroCliProfile } from './profiles/kiro-cli'
 import { rooProfile } from './profiles/roo'
 import { traeProfile } from './profiles/trae'
@@ -19,14 +18,14 @@ import { zcodeProfile } from './profiles/zcode'
 
 export {
   aStudioProfile, claudeCodeProfile, codexProfile, cursorProfile, githubCopilotProfile,
-  geminiCliProfile, openhandsProfile, windsurfProfile, openclawProfile,
+  geminiCliProfile, openhandsProfile, windsurfProfile,
   kiroCliProfile, rooProfile, traeProfile, traeCnProfile,
   opencodeProfile, kiloProfile, piProfile, zcodeProfile
 }
 
 export const allProfiles: AgentProfile[] = [
   aStudioProfile, claudeCodeProfile, codexProfile, cursorProfile, githubCopilotProfile,
-  geminiCliProfile, openhandsProfile, windsurfProfile, openclawProfile,
+  geminiCliProfile, openhandsProfile, windsurfProfile,
   kiroCliProfile, rooProfile, traeProfile, traeCnProfile,
   opencodeProfile, kiloProfile, piProfile, zcodeProfile
 ]

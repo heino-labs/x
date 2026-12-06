@@ -2,8 +2,8 @@ import { expect, spyOn, test } from 'bun:test'
 import { zipSync } from 'fflate'
 import { inspectPackagedExamples } from '../../../src/services/skill-examples-preflight'
 
-const valid = JSON.stringify({ schemaVersion: 1, defaultLocale: 'zh-CN', examples: {
-  'zh-CN': [], en: [{ id: 'one', title: 'Summary', prompt: 'Use {{skill}}.' }]
+const valid = JSON.stringify({ schemaVersion: 1, defaultLocale: 'vi', examples: {
+  'vi': [], en: [{ id: 'one', title: 'Summary', prompt: 'Use {{skill}}.' }]
 } })
 function archive(files: Record<string, string>): Blob {
   return new Blob([new Uint8Array(zipSync(Object.fromEntries(Object.entries(files).map(([path, text]) => [path, new TextEncoder().encode(text)])))).buffer])

@@ -8,7 +8,7 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Component;
 
 /**
- * Provider-specific claims extractor for DingTalk (钉钉). Attributes are already fetched by
+ * Provider-specific claims extractor for DingTalk. Attributes are already fetched by
  * {@link DingTalkOAuth2UserService}, which reads them from DingTalk's non-standard user info
  * endpoint.
  *

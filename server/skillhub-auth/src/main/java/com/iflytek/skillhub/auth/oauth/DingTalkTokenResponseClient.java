@@ -27,7 +27,7 @@ import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.client.RestTemplate;
 
 /**
- * Custom token response client for DingTalk (钉钉).
+ * Custom token response client for DingTalk.
  *
  * <p>DingTalk requires a JSON body for token exchange instead of the standard
  * form-urlencoded format. This client adapts the request accordingly.

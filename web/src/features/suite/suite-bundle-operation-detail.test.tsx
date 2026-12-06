@@ -323,7 +323,7 @@ describe('SuiteBundleOperationDetail', () => {
     expect(screen.queryByRole('button', { name: 'suite.bundle.retryMemberPublish' })).toBeNull()
   })
 
-  it('keeps demo-only blocked rows readable without exposing retry or internal codes', () => {
+  it('keeps blocked rows readable without exposing internal codes', () => {
     mocks.operation.data = {
       operationId: 'operation-demo',
       status: 'BLOCKED_RETRYABLE',
@@ -338,7 +338,7 @@ describe('SuiteBundleOperationDetail', () => {
         coordinate: '@global/demo-member',
         status: 'RUNNING',
         version: '1.0.0',
-        errors: ['演示数据：仅展示可重试阻塞状态，不具备真实执行计划，请勿点击重试', 'MEMBER_EXECUTION_FAILED'],
+        errors: ['MEMBER_EXECUTION_FAILED'],
         warnings: [],
       }],
     }
@@ -347,9 +347,8 @@ describe('SuiteBundleOperationDetail', () => {
 
     expect(screen.getByText('suite.bundle.problem.memberExecutionFailed.title')).not.toBeNull()
     expect(screen.getByText('suite.bundle.memberStatus.ATTENTION')).not.toBeNull()
-    expect(screen.queryByText('演示数据：仅展示可重试阻塞状态，不具备真实执行计划，请勿点击重试')).toBeNull()
     expect(screen.queryByText('MEMBER_EXECUTION_FAILED')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'suite.bundle.retryMemberPublish' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'suite.bundle.retryMemberPublish' })).not.toBeNull()
   })
 
   it('keeps update semantics when the original Suite version no longer exists', () => {

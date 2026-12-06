@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "defaultLocale": "vi",
+  "examples": {
+    "vi": [
+      {
+        "id": "meeting-summary",
+        "title": "Tóm tắt biên bản cuộc họp",
+        "prompt": "Dùng {{skill}} để tóm tắt biên bản cuộc họp, rút ra kết luận và việc cần làm."
+      },
+      {
+        "id": "compare-proposals",
+        "title": "So sánh phương án",
+        "prompt": "Dùng {{skill}} để so sánh hai phương án, liệt kê khác biệt, rủi ro và câu hỏi cần xác nhận."
+      }
+    ],
+    "en": [
+      {
+        "id": "meeting-summary",
+        "title": "Summarize meeting notes",
+        "prompt": "Use {{skill}} to summarize meeting notes and extract action items."
+      },
+      {
+        "id": "compare-proposals",
+        "title": "Compare proposals",
+        "prompt": "Use {{skill}} to compare two proposals and identify differences, risks, and open questions."
+      }
+    ]
+  }
+}

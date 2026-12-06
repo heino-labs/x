@@ -19,7 +19,7 @@ describe('publish submission outcomes', () => {
     expect(classifyPublishFailure(new ApiError('Phiên bản đã tồn tại: 1.0.0', 400), '1.0.0')).toEqual({ kind: 'version-conflict', version: '1.0.0' })
   })
   it('leaves warnings in the original confirmation flow', () => {
-    expect(classifyPublishFailure(new ApiError('预发布发现以下风险提醒，确认后仍可继续发布', 400))).toBeNull()
+    expect(classifyPublishFailure(new ApiError('Pre-publish warnings require confirmation before publishing', 400))).toBeNull()
   })
   it.each([401, 403])('identifies access rejection %s without retry', status => {
     expect(classifyPublishFailure(new ApiError('denied', status))).toEqual({ kind: 'error', reason: 'forbidden' })

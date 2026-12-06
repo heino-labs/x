@@ -73,7 +73,7 @@ HT PLUS includes controls that an operator can combine according to its risk:
 - audit records and notifications for relevant governance activity.
 
 The implementation and operating guidance are documented in the
-[scanner guide](security-scanning.md),
+[scanner documentation](../scanner/README.md),
 [review guide](skillhub/guide/review.md), and
 [security architecture](03-authentication-design.md).
 
@@ -144,10 +144,9 @@ unprotected channel.
 
 For abusive or harassing conduct on HT PLUS project-managed community surfaces,
 report privately to
-[ifly_opensource@iflytek.com](mailto:ifly_opensource@iflytek.com) under the
-[Code of Conduct](../CODE_OF_CONDUCT.md). Report upstream security vulnerabilities
-privately to [security@iflytek.com](mailto:security@iflytek.com) under the
-[iFLYTEK organization security policy](https://github.com/iflytek/.github/blob/main/SECURITY.md).
+[ifly_opensource@iflytek.com](mailto:ifly_opensource@iflytek.com). Report upstream
+security vulnerabilities privately to [security@iflytek.com](mailto:security@iflytek.com)
+under the [iFLYTEK organization security policy](https://github.com/iflytek/.github/blob/main/SECURITY.md).
 Do not disclose vulnerabilities or personal data in a public issue.
 
 ## Review, action, and notice
@@ -210,9 +209,7 @@ from harassment regardless of age.
 ## Privacy and policy review
 
 Package inspection, reports, audit logs, and investigations can expose sensitive
-information. They must follow the
-[Privacy and Data Governance Policy](PRIVACY_AND_DATA_GOVERNANCE.md) and the
-instance's own privacy notice and retention schedule.
+information. They must follow the instance's privacy notice and retention schedule.
 
 Material changes to this policy are made through the repository's public review
 process. Operators should periodically test their controls, review incident trends,

@@ -202,7 +202,7 @@ public class ReviewController extends BaseApiController {
 
     @GetMapping("/{id}/skill-detail")
     public ApiResponse<ReviewSkillDetailResponse> getReviewSkillDetail(@PathVariable Long id,
-                                                                       @Parameter(description = "是否包含 README.md/SKILL.md 正文；缺省 true，false 仅返回元数据")
+                                                                       @Parameter(description = "Whether to include the README.md/SKILL.md body; default true. false returns metadata only.")
                                                                        @RequestParam(defaultValue = "true") boolean includeDocumentation,
                                                                        @RequestAttribute("userId") String userId,
                                                                        @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {
@@ -223,7 +223,7 @@ public class ReviewController extends BaseApiController {
     public ResponseEntity<InputStreamResource> getReviewFile(
             @PathVariable Long id,
             @RequestParam("path") String path,
-            @Parameter(description = "是否按 256 KiB 上限读取预览；缺省 false 保留完整文件读取")
+            @Parameter(description = "Whether to read the preview with a 256 KiB limit; default false reads the full file")
             @RequestParam(defaultValue = "false") boolean preview,
             @RequestAttribute("userId") String userId,
             @RequestAttribute(value = "userNsRoles", required = false) Map<Long, NamespaceRole> userNsRoles) {

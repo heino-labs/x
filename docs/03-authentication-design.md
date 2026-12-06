@@ -1,34 +1,34 @@
-# skillhub 认证与授权设计
+# skillhub Authentication and Authorization Design
 
-## 0. 身份标识约束
+## 0. Identity Identifier Constraints
 
-- `PlatformPrincipal.userId` 必须是稳定的字符串标识，而不是 `Long`。
-- 用户身份在系统内的主契约是字符串 `userId`；认证、授权、审计、资源 owner 判定都基于该字符串进行。
-- 外部身份源的 `subject`、企业 SSO UID、工号型字符串等都必须可以原样或经确定性映射后进入系统，禁止先压缩成自增整数再作为正式用户主键在全链路传播。
-- 历史草案里的整型用户主键描述全部废弃，当前认证与授权设计只承认字符串身份主键。
+- `PlatformPrincipal.userId` must be a stable string identifier, not a `Long`.
+- The primary contract of user identity in the system is the string `userId`; authentication, authorization, audit and resource owner decisions all use this string.
+- The `subject` of an external identity source, an enterprise SSO UID, an employee-number string and similar values must enter the system as-is or through a deterministic mapping. Compressing them into an auto-increment integer first and then propagating that as the official user primary key across the whole chain is forbidden.
+- All integer user primary key descriptions in historical drafts are discarded. The current authentication and authorization design recognizes only the string identity primary key.
 
-## 1. 认证架构
+## 1. Authentication Architecture
 
 ```
-请求进入
+Request enters
   │
   ▼
 ┌─────────────────────────────┐
 │  Layer 1: OAuth2/OIDC Login │  Spring Security OAuth2 Client
-│  (GitHub/GitLab/OIDC 可扩展) │  授权码模式 (Authorization Code)
-│  Layer 1b: Session Bootstrap│  显式被动会话引导（默认关闭）
+│  (GitHub/GitLab/OIDC extensible) │  Authorization Code mode
+│  Layer 1b: Session Bootstrap│  explicit passive session bootstrap (disabled by default)
 └─────────────┬───────────────┘
               │ OAuth2User
               ▼
 ┌─────────────────────────────┐
-│  Layer 2: Access Policy     │  准入策略判定
-│  (认证成功 ≠ 有权使用平台)    │  白名单/邮箱域名/开放注册
+│  Layer 2: Access Policy     │  access policy decision
+│  (authentication success ≠ right to use the platform) │  allowlist/email domain/open registration
 └─────────────┬───────────────┘
-              │ 准入通过
+              │ admission passed
               ▼
 ┌─────────────────────────────┐
-│  Layer 3: Identity Mapping  │  OAuth2 用户 → 平台用户
-│  (查询/创建 identity_binding) │  自动注册 + 信息同步
+│  Layer 3: Identity Mapping  │  OAuth2 user → platform user
+│  (query/create identity_binding) │  auto registration + information sync
 └─────────────┬───────────────┘
               │ PlatformPrincipal
               ▼
@@ -39,37 +39,37 @@
               │ SecurityContext
               ▼
 ┌─────────────────────────────┐
-│  Layer 5: Authorization     │  RBAC + 资源级判定
+│  Layer 5: Authorization     │  RBAC + resource-level decision
 └─────────────────────────────┘
 ```
 
-## 2. 准入策略（Access Policy）
+## 2. Access Policy
 
-OAuth 认证成功仅代表身份可信，不代表有权使用平台。准入层在认证成功后、创建平台用户前执行。
+OAuth authentication success only means the identity is trusted. It does not mean the user has the right to use the platform. The access layer runs after authentication succeeds and before the platform user is created.
 
 ```java
-// 基于 claims 的准入策略，与 Provider 无关
+// claims-based access policy, independent of the Provider
 public interface AccessPolicy {
     AccessDecision evaluate(OAuthClaims claims);
 }
 
 public record OAuthClaims(
     String provider,          // github, google, wechat
-    String subject,           // provider 唯一 ID
-    String email,             // nullable（微信等可能无邮箱）
-    boolean emailVerified,    // 是否已验证
-    String providerLogin,     // 如 GitHub login
+    String subject,           // provider unique ID
+    String email,             // nullable (WeChat and others may have no email)
+    boolean emailVerified,    // whether verified
+    String providerLogin,     // e.g. GitHub login
     Map<String, Object> extra
 ) {}
 
 public enum AccessDecision {
-    ALLOW,              // 准入，继续创建/绑定平台用户
-    DENY,               // 拒绝，不建立 Session，重定向到拒绝页
-    PENDING_APPROVAL    // 等待管理员审批，不建立业务 Session
+    ALLOW,              // admit, continue creating/binding the platform user
+    DENY,               // deny, do not create a Session, redirect to the denied page
+    PENDING_APPROVAL    // wait for administrator approval, do not create a business Session
 }
 ```
 
-### 2.1 一期支持的策略（通过配置切换）
+### 2.1 Policies Supported in Phase One (switched by configuration)
 
 ```yaml
 skillhub:
@@ -82,112 +82,106 @@ skillhub:
       - subsidiary.com
 ```
 
-| 策略 | 判定依据 | 说明 |
+| Policy | Decision basis | Description |
 |------|---------|------|
-| `OPEN` | 无限制 | 所有 OAuth 登录用户自动准入 |
-| `PROVIDER_ALLOWLIST` | `claims.provider` | 仅允许指定 Provider 登录 |
-| `EMAIL_DOMAIN` | `claims.email` + `claims.emailVerified` | 仅允许已验证邮箱且域名匹配（email 为空或未验证则 DENY） |
-| `SUBJECT_WHITELIST` | `claims.provider` + `claims.subject` | 按 `provider:subject` 白名单，管理员预添加 |
+| `OPEN` | No limit | All OAuth login users are admitted automatically |
+| `PROVIDER_ALLOWLIST` | `claims.provider` | Only the specified Provider can log in |
+| `EMAIL_DOMAIN` | `claims.email` + `claims.emailVerified` | Only a verified email with a matching domain is allowed (empty or unverified email is DENY) |
+| `SUBJECT_WHITELIST` | `claims.provider` + `claims.subject` | A `provider:subject` allowlist, pre-added by an administrator |
 
-### 2.2 准入失败处理
+### 2.2 Access Failure Handling
 
-- `DENY`：抛出 `OAuth2AccessDeniedException`，由 `failureHandler` 重定向到 `/access-denied` 页面。不创建用户，不建立 Session。
-- `PENDING_APPROVAL`：创建 `user_account`（status=`PENDING`），但不建立业务 Session。抛出 `AccountPendingException`，由 `failureHandler` 重定向到 `/pending-approval` 页面（纯静态提示页，无需登录态）。管理员在后台审批后状态变为 `ACTIVE`，用户下次 OAuth 登录才会正常建立 Session。
+- `DENY`: throw `OAuth2AccessDeniedException`, and `failureHandler` redirects to the `/access-denied` page. No user is created and no Session is established.
+- `PENDING_APPROVAL`: create `user_account` (status=`PENDING`) but do not establish a business Session. Throw `AccountPendingException`, and `failureHandler` redirects to the `/pending-approval` page (a pure static notice page that needs no login state). After an administrator approves it in the backend, the status becomes `ACTIVE`, and the Session is established normally on the user's next OAuth login.
 
-安全边界：PENDING / DISABLED / MERGED 用户和 system account 绝不会通过交互式登录获得
-业务 Session。外部身份命中这些账号时，在更新用户资料或加载角色前直接拒绝。
+Security boundary: PENDING / DISABLED / MERGED users and the system account never get a business Session through interactive login. When an external identity matches these accounts, reject it before updating the user profile or loading roles.
 
-### 2.3 扩展性
+### 2.3 Extensibility
 
-后续新增 OAuth Provider（Google、GitLab、微信）时，准入策略与 Provider 无关，统一在 AccessPolicy 层判定，不需要重做入驻逻辑。
+When adding an OAuth Provider later (Google, GitLab, WeChat), the access policy is independent of the Provider and is decided uniformly in the AccessPolicy layer, so the onboarding logic does not need to be redone.
 
-## 3. Web 认证流程（OAuth2 / OIDC Authorization Code）
+## 3. Web Authentication Flow (OAuth2 / OIDC Authorization Code)
 
 ```
-浏览器点击"登录"
+Browser clicks "Login"
     │
     ▼
-前端跳转: /oauth2/authorization/github
+Frontend redirect: /oauth2/authorization/github
     │
     ▼
-Spring Security 重定向到 GitHub 授权页
+Spring Security redirects to the GitHub authorization page
     │
     ▼
-用户在 GitHub 授权
+User authorizes on GitHub
     │
     ▼
-GitHub 回调: /login/oauth2/code/github?code=xxx&state=xxx
+GitHub callback: /login/oauth2/code/github?code=xxx&state=xxx
     │
     ▼
-Spring Security 自动完成:
-  ① 用 code 换取 access_token
-  ② 调用 GitHub API 获取用户信息
-  ③ 触发自定义 OAuth2UserService
+Spring Security completes automatically:
+  ① exchange code for access_token
+  ② call the GitHub API to get user information
+  ③ trigger the custom OAuth2UserService
     │
     ▼
 CustomOAuth2UserService / CustomOidcUserService:
-  ① 从 OAuth2User 提取 provider + externalId → 构建 OAuthClaims
-  ② AccessPolicy.evaluate(claims) → 准入判定
+  ① extract provider + externalId from OAuth2User → build OAuthClaims
+  ② AccessPolicy.evaluate(claims) → access decision
   │
-  ├── DENY → 抛出 OAuth2AccessDeniedException → failureHandler 重定向 /access-denied（不建立 Session）
-  ├── PENDING_APPROVAL → 创建 PENDING 用户 → 抛出 AccountPendingException → failureHandler 重定向 /pending-approval（不建立 Session）
+  ├── DENY → throw OAuth2AccessDeniedException → failureHandler redirects /access-denied (no Session)
+  ├── PENDING_APPROVAL → create PENDING user → throw AccountPendingException → failureHandler redirects /pending-approval (no Session)
   └── ALLOW ↓
   │
-  ③ 查询 identity_binding 是否已绑定
-  ├── 已绑定 → 加载平台用户，检查用户状态（DISABLED → 抛异常），同步最新头像/昵称
-  └── 未绑定 → 创建 user_account(ACTIVE) + identity_binding
+  ③ check whether identity_binding is already bound
+  ├── bound → load the platform user, check user status (DISABLED → throw), sync the latest avatar/nickname
+  └── not bound → create user_account(ACTIVE) + identity_binding
     │
     ▼
 AuthenticationSuccessHandler:
-  ① 创建 Spring Session (Redis)
-  ② 重定向到前端页面 (可配置的 redirect_uri)
+  ① create Spring Session (Redis)
+  ② redirect to the frontend page (configurable redirect_uri)
 ```
 
-OIDC 登录沿用同一条业务链路，但由 Spring Security 的 `oidcUserService`
-分支处理。`CustomOidcUserService` 会把标准 OIDC claims 映射为
-`OAuthClaims`：
+OIDC login follows the same business chain but is handled by the `oidcUserService` branch of Spring Security. `CustomOidcUserService` maps standard OIDC claims to `OAuthClaims`:
 
-- `provider`：Spring OAuth2 client registration id，例如 `okta`、`keycloak`
-  或 `oidc`
-- `subject`：OIDC `sub`
-- `email` / `emailVerified`：`email` 与 `email_verified`
-- `providerLogin`：优先 `preferred_username`，其次 `name`、`email`、`sub`
-- `picture` 会同步为 `avatar_url`，供现有头像同步逻辑复用
+- `provider`: Spring OAuth2 client registration id, for example `okta`, `keycloak` or `oidc`
+- `subject`: OIDC `sub`
+- `email` / `emailVerified`: `email` and `email_verified`
+- `providerLogin`: prefer `preferred_username`, then `name`, `email`, `sub`
+- `picture` is synced as `avatar_url` for the existing avatar sync logic to reuse
 
-因此 OIDC 不需要新增数据库表；现有 `identity_binding(provider_code,
-subject)` 可以保存任意 OIDC issuer 下的稳定用户标识。不同 IdP 应使用不同
-registration id，避免多个 issuer 的 `sub` 值空间混用。
+So OIDC needs no new database table; the existing `identity_binding(provider_code, subject)` can store a stable user identifier under any OIDC issuer. Different IdPs should use different registration ids to avoid mixing the `sub` value spaces of multiple issuers.
 
-### 3.1 统一 Session 建立约束
+### 3.1 Unified Session Establishment Constraints
 
-所有 Web 登录入口都必须通过统一的 `PlatformSessionService` 建立登录态，包括：
+All Web login entries must establish the login state through the unified `PlatformSessionService`, including:
 
-- 本地用户名密码登录
-- OAuth 登录成功回调
+- local username and password login
+- the OAuth login success callback
 - `POST /api/v1/auth/direct/login`
 - `POST /api/v1/auth/session/bootstrap`
-- 本地开发态 `MockAuthFilter`
+- the local development `MockAuthFilter`
 
-统一约束如下：
+The unified constraints are:
 
-- 统一写入 `platformPrincipal`
-- 统一写入 `SPRING_SECURITY_CONTEXT`
-- 统一通过 `HttpSession` 持久化，确保 Spring Session Redis 能无差别接管
-- 交互式登录默认调用 `changeSessionId()`，降低 session fixation 风险
-- 已由 Spring Security 完成认证的入口可以复用现有 `Authentication`，避免重复构造认证结果
+- write `platformPrincipal` uniformly
+- write `SPRING_SECURITY_CONTEXT` uniformly
+- persist through `HttpSession` uniformly, so Spring Session Redis can take over without difference
+- interactive login calls `changeSessionId()` by default to reduce the session fixation risk
+- an entry already authenticated by Spring Security can reuse the existing `Authentication` to avoid rebuilding the authentication result
 
-这意味着未来私有版新增企业 SSO provider 时，只能扩展认证来源本身，不能绕开统一的 session 建立服务直接操作 Session。
+This means that when a private edition adds an enterprise SSO provider later, it can only extend the authentication source itself and must not bypass the unified session service to operate on the Session directly.
 
-## 3.3 Session Bootstrap 扩展点
+## 3.3 Session Bootstrap Extension Point
 
-为了兼容未来私有部署中的企业 SSO 被动登录，开源版预留显式会话引导协议：
+To stay compatible with enterprise SSO passive login in future private deployments, the open-source edition reserves an explicit session bootstrap protocol:
 
-- 接口：`POST /api/v1/auth/session/bootstrap`
-- 用途：前端在同域场景下显式触发一次“读取外部会话并尝试换取 skillhub Session”的流程
-- 默认状态：关闭，开源版不提供任何 `PassiveSessionAuthenticator` 实现
-- 安全边界：默认不做全局自动登录 filter，避免匿名访问时隐式建会话、放大 CSRF 和审计复杂度
+- Interface: `POST /api/v1/auth/session/bootstrap`
+- Purpose: in a same-domain scenario, the frontend explicitly triggers a process that "reads the external session and tries to exchange it for a skillhub Session"
+- Default state: disabled; the open-source edition provides no `PassiveSessionAuthenticator` implementation
+- Security boundary: no global automatic login filter by default, to avoid implicitly creating a session during anonymous access and increasing CSRF and audit complexity
 
-扩展接口如下：
+The extension interface is:
 
 ```java
 public interface PassiveSessionAuthenticator {
@@ -196,18 +190,18 @@ public interface PassiveSessionAuthenticator {
 }
 ```
 
-约束如下：
+The constraints are:
 
-- `authenticate()` 只负责验证外部被动会话并返回平台登录所需主体
-- 是否允许启用该入口由 `skillhub.auth.session-bootstrap.enabled` 控制，默认 `false`
-- 未启用时接口返回 `403`
-- 启用但 provider 不受支持时返回 `400`
-- 启用但请求中不存在有效外部会话时返回 `401`
-- 成功时建立标准 Spring Security Session，并返回与 `/api/v1/auth/me` 一致的用户结构
+- `authenticate()` only verifies the external passive session and returns the principal needed for platform login
+- whether this entry can be enabled is controlled by `skillhub.auth.session-bootstrap.enabled`, default `false`
+- the endpoint returns `403` when not enabled
+- returns `400` when enabled but the provider is not supported
+- returns `401` when enabled but no valid external session exists in the request
+- on success, establish a standard Spring Security Session and return a user structure consistent with `/api/v1/auth/me`
 
-## 3.4 Direct Authentication 扩展点
+## 3.4 Direct Authentication Extension Point
 
-为兼容未来“前端收集用户名密码，后端调用企业 SSO / RPC 校验”的私有部署模式，开源版增加默认关闭的直连认证抽象：
+To stay compatible with a future private deployment pattern where "the frontend collects the username and password and the backend validates them against enterprise SSO / RPC", the open-source edition adds a direct authentication abstraction that is disabled by default:
 
 ```java
 public interface DirectAuthProvider {
@@ -216,20 +210,20 @@ public interface DirectAuthProvider {
 }
 ```
 
-对应公共协议：
+The corresponding public protocol:
 
 - `POST /api/v1/auth/direct/login`
 
-约束如下：
+The constraints are:
 
-- 开源版默认关闭，由 `skillhub.auth.direct.enabled` 控制
-- 关闭时返回 `403`
-- provider 不受支持时返回 `400`
-- provider 认证失败时沿用 provider 自身的认证异常语义
-- 成功时建立标准 Session，并返回与 `/api/v1/auth/me` 一致的用户结构
-- 现有 `/api/v1/auth/local/login` 保持不变，兼容层只是新增可选入口
+- disabled by default in the open-source edition, controlled by `skillhub.auth.direct.enabled`
+- returns `403` when disabled
+- returns `400` when the provider is not supported
+- when provider authentication fails, keep the provider's own authentication exception semantics
+- on success, establish a standard Session and return a user structure consistent with `/api/v1/auth/me`
+- the existing `/api/v1/auth/local/login` is unchanged; the compatibility layer only adds an optional entry
 
-### 3.5 Spring Security 配置要点
+### 3.5 Spring Security Configuration Highlights
 
 ```java
 @Configuration
@@ -256,9 +250,9 @@ public class SecurityConfig {
 }
 ```
 
-### 3.6 OAuth2 Provider 扩展设计
+### 3.6 OAuth2 Provider Extension Design
 
-一期只实现 GitHub，但架构支持后续扩展：
+Phase one implements only GitHub, but the architecture supports later extension:
 
 ```yaml
 # application.yml
@@ -279,18 +273,18 @@ spring:
             provider: feishu
             client-id: ${OAUTH2_FEISHU_CLIENT_ID}
             client-secret: ${OAUTH2_FEISHU_CLIENT_SECRET}
-            # 飞书的 scope 配在开放平台应用上，不在这里传
+            # Feishu scope is configured on the open platform application, not passed here
             client-authentication-method: client_secret_post
             authorization-grant-type: authorization_code
           dingtalk:
             client-id: ${OAUTH2_DINGTALK_CLIENT_ID}
             client-secret: ${OAUTH2_DINGTALK_CLIENT_SECRET}
-            # 故意不声明 scope：钉钉的授权端点要 scope=openid，但在这里声明会让
-            # Spring 把该注册当成 OIDC 客户端并附加 nonce，而钉钉不接受 nonce。
-            # scope=openid 与 prompt=consent 由 DingTalkAuthorizationRequestCustomizer
-            # 在请求阶段补上。
-            # 钉钉是 confidential client，只是由自定义 token client 把 secret 放进 JSON body。
-            # 不使用 none，避免 Spring 自动添加本实现无法应答的 PKCE challenge。
+            # deliberately do not declare scope: the DingTalk authorization endpoint wants scope=openid, but declaring it here would make
+            # Spring treat this registration as an OIDC client and add a nonce, which DingTalk does not accept.
+            # scope=openid and prompt=consent are added by DingTalkAuthorizationRequestCustomizer
+            # at the request stage.
+            # DingTalk is a confidential client; the custom token client just puts the secret in the JSON body.
+            # do not use none, to avoid Spring automatically adding a PKCE challenge this implementation cannot answer.
             client-authentication-method: client_secret_post
             authorization-grant-type: authorization_code
         provider:
@@ -302,48 +296,33 @@ spring:
             user-info-uri: ${OAUTH2_FEISHU_USER_INFO_URI:${OAUTH2_FEISHU_BASE_URI:https://open.feishu.cn}/open-apis/authen/v1/user_info}
 ```
 
-Spring Security OAuth2 Client 原生支持多 Provider 并存，新增 Provider 只需：
-1. `application.yml` 添加 registration 与 provider 配置
-2. 实现一个 `OAuthClaimsExtractor`，把该 Provider 的属性映射成统一的 `OAuthClaims`
-3. 登录页无需改代码：`/api/v1/auth/methods` 只返回配置了真实 client id 的注册，
-   图标按 provider 名解析为 `/{provider}-logo.svg`
+Spring Security OAuth2 Client natively supports multiple Providers side by side. Adding a Provider only needs:
 
-第 2 步是按 Provider 注册一个 Bean，而不是在某个类里按 `registrationId` 分支。
-账号匹配、建号、资料权威和账号守卫都在 `OAuthClaims` 之后共享，Provider 自己不做这些决策。
+1. add the registration and provider configuration to `application.yml`
+2. implement an `OAuthClaimsExtractor` that maps the attributes of that Provider to the unified `OAuthClaims`
+3. no code change on the login page: `/api/v1/auth/methods` returns only registrations with a real client id configured, and the icon is resolved by provider name as `/{provider}-logo.svg`
 
-如果该 Provider 的协议有偏离标准之处，按偏离的环节实现对应的策略接口，
-每个接口都声明自己负责哪个 `registrationId`，由框架分发，不需要在共享类里写分支：
+Step 2 registers one Bean per Provider, instead of branching on `registrationId` inside a class. Account matching, account creation, profile authority and account guards are shared after `OAuthClaims`, and the Provider does not make these decisions itself.
 
-| 偏离环节 | 策略接口 | 现有实现 |
+If the Provider protocol deviates from the standard, implement the corresponding strategy interface for the deviating step. Each interface declares which `registrationId` it handles, the framework dispatches it, and no branch is needed in a shared class:
+
+| Deviating step | Strategy interface | Existing implementation |
 |---|---|---|
-| 授权请求参数 | `ProviderAuthorizationRequestCustomizer` | 钉钉补 `scope=openid` 与 `prompt=consent` |
-| token 交换 | `ProviderTokenResponseClient` | 钉钉用 JSON body 而非表单 |
-| userinfo 加载 | `ProviderOAuth2UserService` | 飞书拆信封；钉钉用自定义 token header |
+| Authorization request parameters | `ProviderAuthorizationRequestCustomizer` | DingTalk adds `scope=openid` and `prompt=consent` |
+| token exchange | `ProviderTokenResponseClient` | DingTalk uses a JSON body instead of a form |
+| userinfo loading | `ProviderOAuth2UserService` | Feishu unwraps the envelope; DingTalk uses a custom token header |
 
-以 userinfo 为例：飞书用 `{code, msg, data}` 信封且以 HTTP 200 返回错误，
-钉钉则把 token 放在 `x-acs-dingtalk-access-token` 而不是 `Authorization: Bearer`。
-两者都只接管加载步骤，其余流程不变。该覆盖运行在
-`RemoteIdentityIoExecutor` 边界内，因此 Provider 的 HTTP 调用不会持有数据库事务。
+Take userinfo as an example: Feishu uses a `{code, msg, data}` envelope and returns errors with HTTP 200, while DingTalk puts the token in `x-acs-dingtalk-access-token` instead of `Authorization: Bearer`. Both take over only the loading step and leave the rest of the flow unchanged. This override runs inside the `RemoteIdentityIoExecutor` boundary, so the Provider's HTTP call does not hold a database transaction.
 
-Provider 的实现**不得**自己做账号决策 —— 不建号、不绑定、不建 session。
-这些一律交给统一身份核心，否则每个 Provider 都会长出一套账号逻辑，
-正是统一身份认证要消除的问题。
+A Provider implementation **must not** make account decisions itself: no account creation, no binding, no session creation. These are all left to the unified identity core; otherwise every Provider would grow its own account logic, which is exactly the problem unified identity authentication aims to eliminate.
 
-Provider 侧还需遵守：subject 必须稳定（不要用可能在两次登录间变化的字段做
-fallback，否则同一个人会被拆成两个平台账号）、只有在 Provider 真正证明了邮箱
-所有权时才置 `emailVerified=true`、远程调用要有超时与响应大小上限、
-claims 提取过程不记录 subject/email/token。
+The Provider side must also follow these rules: subject must be stable (do not use a field that may change between two logins as a fallback, or the same person is split into two platform accounts), set `emailVerified=true` only when the Provider has really proven email ownership, remote calls need a timeout and a response size limit, and the claims extraction process must not log subject/email/token.
 
-钉钉公共 Provider 的主 subject 固定为 `unionId`。`openId` 是应用作用域，`userId`
-是组织作用域，都不能作为登录时的自动 fallback；否则一次字段缺失或连接变化就可能让
-同一用户生成新的平台账号。当前版本不执行别名迁移。后续如果要兼容历史 `openId` /
-`userId` 绑定、切换 subject，或把协议代码复用到企业钉钉连接，必须走显式迁移：
-先离线生成候选 alias 与冲突报告，再经管理员确认写入 alias/binding 记录；运行时
-不得静默改键，也不得仅凭邮箱或昵称合并账号。
+The main subject of the DingTalk public Provider is fixed to `unionId`. `openId` is application-scoped and `userId` is organization-scoped, and neither can be an automatic fallback at login; otherwise one missing field or a change of connection could make the same user generate a new platform account. The current version performs no alias migration. To stay compatible later with historical `openId` / `userId` bindings, to switch subject, or to reuse the protocol code for an enterprise DingTalk connection, an explicit migration is required: first generate candidate aliases and a conflict report offline, then write the alias/binding records after administrator confirmation. Do not silently change keys at runtime, and do not merge accounts based only on email or nickname.
 
-#### 飞书 token 协议版本
+#### Feishu token Protocol Version
 
-飞书 token client 支持显式选择 `v2` 或 `v3`，默认值为 `v3`：
+The Feishu token client supports explicitly selecting `v2` or `v3`, with a default of `v3`:
 
 ```bash
 OAUTH2_FEISHU_PROTOCOL_VERSION=v3
@@ -352,23 +331,17 @@ OAUTH2_FEISHU_TOKEN_URI=https://accounts.feishu.cn/oauth/v3/token
 OAUTH2_FEISHU_USER_INFO_URI=https://open.feishu.cn/open-apis/authen/v1/user_info
 OAUTH2_FEISHU_REDIRECT_URI=
 
-# 历史 v2 应用可显式切换：
+# a historical v2 application can switch explicitly:
 # OAUTH2_FEISHU_PROTOCOL_VERSION=v2
 # OAUTH2_FEISHU_TOKEN_URI=https://open.feishu.cn/open-apis/authen/v2/oauth/token
 ```
 
-两个版本都使用 JSON authorization-code exchange，当前实现会根据协议版本
-选择对应的标准 token endpoint；如需代理、区域或私有化 endpoint，可通过
-`OAUTH2_FEISHU_TOKEN_URI` 覆盖。授权和 userinfo endpoint 也分别通过
-`OAUTH2_FEISHU_AUTHORIZATION_URI`、`OAUTH2_FEISHU_USER_INFO_URI` 配置。协议版本不合法
-时发布配置校验失败，应用也会拒绝启动。不会在 v3 失败后自动使用 v2，因为 authorization code 只能使用一次，
-自动重试可能造成重复请求并掩盖配置错误。旧的 `OAUTH2_FEISHU_AUTHORIZE_URI` 和
-`OAUTH2_FEISHU_BASE_URI` 仍作为 base-URI 兼容回退，但新部署应使用完整 endpoint 变量。
+Both versions use a JSON authorization-code exchange, and the current implementation selects the corresponding standard token endpoint by protocol version; to use a proxy, a regional endpoint or a private endpoint, override it with `OAUTH2_FEISHU_TOKEN_URI`. The authorization and userinfo endpoints are also configured through `OAUTH2_FEISHU_AUTHORIZATION_URI` and `OAUTH2_FEISHU_USER_INFO_URI` respectively. When the protocol version is invalid, release configuration validation fails and the application also refuses to start. It does not automatically use v2 after v3 fails, because an authorization code can be used only once and an automatic retry could cause duplicate requests and hide a configuration error. The old `OAUTH2_FEISHU_AUTHORIZE_URI` and `OAUTH2_FEISHU_BASE_URI` remain as base-URI compatibility fallbacks, but new deployments should use the full endpoint variables.
 
-## 4. 核心接口设计
+## 4. Core Interface Design
 
 ```java
-// 自定义 OAuth2 用户服务，处理准入 + 用户映射
+// custom OAuth2 user service, handling access + user mapping
 @Service
 public class CustomOAuth2UserService extends DefaultOAuth2UserService {
 
@@ -377,21 +350,21 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
         OAuth2User oAuth2User = super.loadUser(request);
         String registrationId = request.getClientRegistration().getRegistrationId();
 
-        // 提取标准化 claims（传入 accessToken 用于调用 Provider API，如 GitHub /user/emails）
+        // extract normalized claims (accessToken is passed for calling the Provider API, e.g. GitHub /user/emails)
         OAuthClaims claims = OAuthClaimsExtractor.extract(registrationId, oAuth2User, request.getAccessToken());
 
-        // 准入策略判定（基于 claims，与 Provider 无关）
+        // access policy decision (based on claims, independent of the Provider)
         AccessDecision decision = accessPolicy.evaluate(claims);
         if (decision == AccessDecision.DENY) {
             throw new OAuth2AccessDeniedException("Access denied by policy");
         }
         if (decision == AccessDecision.PENDING_APPROVAL) {
-            // 创建 PENDING 用户但不返回有效 principal，不建立业务 Session
+            // create a PENDING user but return no valid principal and establish no business Session
             identityBindingService.createPendingUser(registrationId, claims);
             throw new AccountPendingException("Account pending approval");
         }
 
-        // 绑定或创建平台用户（仅 ALLOW 才走到这里）
+        // bind or create the platform user (only ALLOW reaches here)
         UserAccount account = identityBindingService.bindOrCreate(registrationId, claims);
         if (account.getStatus() == UserStatus.DISABLED) {
             throw new AccountDisabledException("Account is disabled");
@@ -401,230 +374,221 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
     }
 }
 
-// 按 Provider 提取标准化 claims（每个 Provider 有自己的可信字段契约）
+// extract normalized claims per Provider (each Provider has its own trusted field contract)
 public class OAuthClaimsExtractor {
     public static OAuthClaims extract(String registrationId, OAuth2User user,
                                       OAuth2AccessToken accessToken) {
         return switch (registrationId) {
             case "github" -> extractGitHub(user, accessToken);
-            // 后续扩展其他 Provider
+            // extend other Providers later
             default -> throw new OAuth2AuthenticationException("Unsupported provider: " + registrationId);
         };
     }
 
-    // GitHub: 公开 email 可能为空，需调用 /user/emails API 获取已验证邮箱
+    // GitHub: the public email may be empty; call the /user/emails API to get the verified email
     private static OAuthClaims extractGitHub(OAuth2User user, OAuth2AccessToken accessToken) {
         String verifiedEmail = GitHubEmailFetcher.fetchVerifiedEmail(accessToken);
         return new OAuthClaims(
             "github",
             String.valueOf(user.getAttribute("id")),
-            verifiedEmail,                    // 从 /user/emails 获取的已验证邮箱，可能为 null
-            verifiedEmail != null,            // 只有确认 verified 才为 true
+            verifiedEmail,                    // verified email from /user/emails, may be null
+            verifiedEmail != null,            // true only when verified is confirmed
             user.getAttribute("login"),
             Map.of("avatar_url", user.getAttribute("avatar_url"))
         );
     }
 
-    // GitHubEmailFetcher: 调用 GitHub /user/emails API，
-    // 返回 primary + verified 的邮箱，无则返回 null
+    // GitHubEmailFetcher: calls the GitHub /user/emails API,
+    // returns the primary + verified email, or null if none
 }
 ```
 
-### 4.1 多 Provider 账号合并策略
+### 4.1 Multi-Provider Account Merge Strategy
 
-同一个员工通过不同 OAuth Provider 登录时，可能产生多个 `user_account`。
+When the same employee logs in through different OAuth Providers, multiple `user_account` records may be created.
 
-默认不按邮箱自动合并。当前自助合并要求两个账号分别完成身份确认：
-发起账号创建 30 分钟内有效的请求；待合并账号在自己的已认证会话中查看合并目标并批准；
-最后发起账号在批准后 30 分钟内确认迁移；任一账号可在完成前撤销请求。
-请求 ID 只用于定位请求，不是第二个账号的所有权凭据。
-确认合并时，对两个账号行按 ID 顺序加锁并重新检查状态，防止多个已批准请求并发完成。
-待合并账号已签发的 API Token 在合并时吊销，不转移给主账号；否则旧 Token 会继承主账号权限。
-主账号原有 Token 不变，需要自动化访问的调用方应重新签发 Token。
-账号合并页面当前仍未开放，`/settings/accounts` 保持重定向；上述流程由 API 强制执行。
+By default, accounts are not merged automatically by email. The current self-service merge requires both accounts to confirm identity separately: the initiating account creates a request valid for 30 minutes; the account to be merged views the merge target in its own authenticated session and approves; finally the initiating account confirms the migration within 30 minutes of approval; either account can revoke the request before completion. The request ID is used only to locate the request and is not an ownership credential for the second account. When the merge is confirmed, the two account rows are locked in ID order and their states are rechecked, to prevent multiple approved requests from completing concurrently. API Tokens already issued to the account to be merged are revoked on merge and are not transferred to the primary account; otherwise an old Token would inherit the primary account's permissions. The primary account's existing Tokens are unchanged, and callers that need automated access should issue a new Token. The account merge page is still not open, `/settings/accounts` stays redirected, and the flow above is enforced by the API.
 
-- 一期 GitHub-only：不需要自动合并，每个 Provider 登录独立创建用户
-- 多 Provider 场景使用显式绑定/合并流程；单独验证邮箱不能证明同时控制两个账号
-- 管理员可在后台手动合并两个 user_account（合并 identity_binding、迁移 skill ownership、合并角色取并集）
+- Phase one is GitHub-only: no automatic merge is needed, and each Provider login creates a user independently
+- Multi-Provider scenarios use an explicit bind/merge flow; verifying an email alone cannot prove control of both accounts
+- An administrator can manually merge two user_account records in the backend (merge identity_binding, migrate skill ownership, and union the roles)
 
-合并操作规则：
-- 合并操作写入审计日志
-- 合并后原 user_account 标记为 `MERGED`，保留记录不物理删除
-- 不提供按 email 自动合并；即使 Provider 声明 email 已验证，也不能替代对两个账号控制权
-  的分别证明。未来绑定/合并必须使用显式、可审计的重新认证流程。
+Merge operation rules:
+- the merge operation is written to the audit log
+- after the merge, the original user_account is marked `MERGED` and the record is kept, not physically deleted
+- no automatic merge by email is provided; even if the Provider declares the email verified, it cannot replace separate proof of control over the two accounts. Future binding/merge must use an explicit, auditable re-authentication flow.
 
-## 5. CLI 认证（OAuth Device Flow + 平台凭证）
+## 5. CLI Authentication (OAuth Device Flow + Platform Credentials)
 
-CLI 主认证基线调整为 OAuth Device Flow。用户在 CLI 中发起授权，浏览器侧完成登录与确认，CLI 轮询后获取平台签发的凭证并访问 CLI API。
+The CLI main authentication baseline is OAuth Device Flow. The user starts authorization in the CLI, completes login and confirmation in the browser, and the CLI polls, then gets the platform-issued credential and accesses the CLI API.
 
-- 发起：CLI 请求 device code，展示 `user_code` 与验证地址
-- 授权：用户在浏览器完成 GitHub OAuth 登录并确认绑定
-- 轮询：CLI 使用 `device_code` 轮询授权结果
-- 完成：服务端签发 CLI 可用凭证，CLI 持 `Authorization: Bearer <token>` 调用后续接口
+- Start: the CLI requests a device code and shows `user_code` and the verification address
+- Authorize: the user completes GitHub OAuth login in the browser and confirms the binding
+- Poll: the CLI polls the authorization result with `device_code`
+- Complete: the server issues a CLI-usable credential, and the CLI calls later endpoints with `Authorization: Bearer <token>`
 
-API Token 仍保留，但定位从“CLI 唯一认证方式”调整为“平台通用凭证能力”：
+API Token is still kept, but its role changes from "the only CLI authentication method" to "a general platform credential capability":
 
-- 用途：自动化脚本、兼容层调用、手工 Token 管理、后续系统集成
-- 存储：只存 SHA-256 哈希，明文只展示一次
-- 校验：从 `Authorization: Bearer <token>` 提取 → 哈希比对 → 加载关联用户 → 检查用户状态
-- 失败闭合与身份优先级：共享认证过滤器只识别 Bearer scheme。有效 Bearer 覆盖已加载的 Web Session 身份；Bearer 为空、格式错误、未知、过期、已吊销、用户缺失或用户禁用时立即返回 401，即使存在有效 Session 也不得回退。缺少 `Authorization` 头或使用 Basic/其他非 Bearer scheme 时保留有效 Session；若无 Session，公共读接口按匿名访问，`whoami` 返回 401
-- 技能能力：`skill:read`、`skill:submit`、`skill:publish-private`、`skill:manage`、`skill:delete`；
-  凭据管理另需 `token:manage`，不授予技能能力。
-- Web 创建个人 Token 时只需名称和有效期，不再选择权限。省略 scopes 时默认签发
-  `skill:read`、`skill:publish`、`skill:delete`、`namespace:manage`，包含成员读取能力。
-  默认权限用于技能与团队管理，操作仍受账号身份、空间角色和资源状态约束；
-  不默认授予 `token:manage`，API 调用者仍可显式申请更小的 scopes。
-- CLI Device Flow 与浏览器回跳登录只签发 `skill:read + skill:submit`。
-- 拒绝原因：保留数字 `code`、本地化 `msg` 和 `requestId`，Token 错误另返回稳定
-  `errorCode` 与字符串数组 `errorArgs`，不要解析翻译文案来判断能力。
+- Purpose: automation scripts, compatibility-layer calls, manual Token management, later system integration
+- Storage: store only the SHA-256 hash; show the plaintext once
+- Validation: extract from `Authorization: Bearer <token>` → compare the hash → load the associated user → check user status
+- Fail-closed behavior and identity priority: the shared authentication filter recognizes only the Bearer scheme. A valid Bearer overrides the loaded Web Session identity; when the Bearer is empty, malformed, unknown, expired, revoked, the user is missing or the user is disabled, return 401 immediately, even if a valid Session exists, and do not fall back. When the `Authorization` header is missing or Basic/another non-Bearer scheme is used, keep the valid Session; if there is no Session, public read endpoints run as anonymous and `whoami` returns 401
+- Skill capabilities: `skill:read`, `skill:submit`, `skill:publish-private`, `skill:manage`, `skill:delete`;
+  credential management additionally needs `token:manage`, which grants no skill capability.
+- Creating a personal Token on the web needs only a name and an expiration time; permissions are no longer selected. When scopes are omitted, it issues
+  `skill:read`, `skill:publish`, `skill:delete`, `namespace:manage` by default, including member read capability.
+  The default permissions serve skill and team management, and operations are still constrained by the account identity, space role and resource state;
+  `token:manage` is not granted by default, and API callers can still explicitly request smaller scopes.
+- CLI Device Flow and browser redirect login issue only `skill:read + skill:submit`.
+- Rejection reason: keep the numeric `code`, the localized `msg` and `requestId`; Token errors also return a stable
+  `errorCode` and a string array `errorArgs`. Do not parse the translated text to decide capability.
 
-### 5.1 Token 能力上限与兼容
+### 5.1 Token Capability Limits and Compatibility
 
-Token 有效权限 = 账号／空间权限 ∩ Token 有效能力 ∩ 资源状态与治理规则。
-能力不绑定 namespace，不能替代成员身份；OWNER、SUPER_ADMIN 也不能扩大 Token 能力。
-读取路由保留原兼容策略，不把所有历史读取接口新增为 `skill:read` 门禁。
+Effective Token permission = account / space permission ∩ effective Token capability ∩ resource state and governance rules.
+A capability is not bound to a namespace and cannot replace membership; OWNER and SUPER_ADMIN also cannot expand Token capability.
+Read routes keep the original compatibility policy, and not all historical read endpoints add a `skill:read` gate.
 
-| 能力 | 用途 |
+| Capability | Purpose |
 |---|---|
-| `skill:read` | 读取／下载、我的空间与角色、订阅；不授予资源访问权 |
-| `skill:submit` | 上传候选、预检、送审、重新发版 |
-| `skill:publish-private` | 显式确认 PRIVATE 候选发布 |
-| `skill:manage` | 可见范围、归档、yank、撤回审核、标签、扫描重试等技能管理 |
-| `skill:delete` | 删除技能／版本；与标签删除、取消订阅的能力不同 |
+| `skill:read` | read/download, my spaces and roles, subscription; does not grant resource access |
+| `skill:submit` | upload a candidate, precheck, submit review, rerelease |
+| `skill:publish-private` | explicitly confirm PRIVATE candidate publication |
+| `skill:manage` | visibility scope, archive, yank, withdraw review, tags, scan retry and other skill management |
+| `skill:delete` | delete a skill / version; different from the capability for tag deletion and unsubscription |
 
-read + submit 可以完成 PRIVATE 上传、送审、版本状态查询，但不能确认私有发布、管理或删除。
-上传改变已有技能可见性时还需 manage，在版本写入前拒绝；PRIVATE 重新发版保持 `UPLOADED`。
-Token 调用上传 PRIVATE 不再触发 SUPER_ADMIN 直发，必须显式确认；会话保留原直发行为。
+read + submit can complete a PRIVATE upload, submit it for review and query the version status, but cannot confirm private publication, manage or delete.
+An upload that changes the visibility of an existing skill also needs manage and is rejected before the version is written; a PRIVATE rerelease stays `UPLOADED`.
+A Token upload of PRIVATE no longer triggers SUPER_ADMIN direct publish and must be explicitly confirmed; a session keeps the original direct-publish behavior.
 
-保留存量 Token 的既有技能授权；迁移仅剔除旧签发器可写入但未授权的
-`namespace:read` / `namespace:manage` 占位值，不给旧 Token 自动增权。
-`skill:publish` 作为兼容别名展开为 submit、publish-private、manage
-及内部 `suite:legacy-write`，不包含 delete 或 token:manage。`legacyCompat=true` 标记该来源。
-Suite／Bundle 原要求 publish 的路由保持旧授权，Suite 删除仍需 delete；本期不细分 Suite 能力。
-内部 Suite 标记不能直接作为新 Token scope 请求，只能由旧 publish 别名展开。
+Keep the existing skill authorization of legacy Tokens; the migration only removes the unauthenticated
+`namespace:read` / `namespace:manage` placeholder values that the old issuer could write, and does not automatically add permission to old Tokens.
+`skill:publish` expands as a compatibility alias to submit, publish-private, manage
+and the internal `suite:legacy-write`, and does not include delete or token:manage. `legacyCompat=true` marks this source.
+Suite / Bundle routes that originally required publish keep the old authorization, and Suite deletion still needs delete; this phase does not split Suite capabilities further.
+An internal Suite marker cannot be requested directly as a new Token scope and can only be expanded from the old publish alias.
 
-创建、同名轮换与续期都校验展开后的能力子集，且不得超出调用 Token 的到期时间
-（有限期调用 Token 不能签发无限期凭据）。未知 scope 返回 400 `error.apiToken.scope.unknown`，
-越权返回 403 `error.apiToken.scope.escalation`，不会吊销同名旧 Token。
-会话可请求合法能力组合；设备码不接受自定义 scope。
+Create, same-name rotation and renewal all validate the expanded capability subset and must not exceed the expiration time
+of the calling Token (a Token with a finite lifetime cannot issue an indefinite credential). An unknown scope returns 400 `error.apiToken.scope.unknown`,
+and an escalation returns 403 `error.apiToken.scope.escalation`, without revoking the old Token of the same name.
+A session can request a valid capability combination; device code does not accept a custom scope.
 
-省略 `scopes` 使用上述默认权限，响应 `deprecatedDefault=false`；显式空数组不授予能力。
-历史 Token 保持原授权，默认策略只影响新签发或明确轮换的 Token。
+Omitting `scopes` uses the default permissions above, with response `deprecatedDefault=false`; an explicit empty array grants no capability.
+Historical Tokens keep their original authorization, and the default policy affects only newly issued or explicitly rotated Tokens.
 
-`GET /api/cli/v1/auth/whoami` 返回排序后的 `capabilities`、`legacyCompat`、`expiresAt`；
-会话的 capabilities 为 null，无需 token:manage。`GET /api/{v1,web}/me/namespaces` 及 `/page`
-返回现有空间和 `currentUserRole`，包括没有技能的空间，Token 需 read。
+`GET /api/cli/v1/auth/whoami` returns sorted `capabilities`, `legacyCompat` and `expiresAt`;
+the capabilities of a session are null, and token:manage is not needed. `GET /api/{v1,web}/me/namespaces` and `/page`
+return the existing spaces and `currentUserRole`, including spaces with no skills; the Token needs read.
 
-CLI 重新登录不再获得 delete。需要远端删除时可使用网页默认创建的个人 Token，
-再运行 `htplus login --token <token>`；不会自动换发更宽 Token。已有旧凭据保留原能力。
+CLI re-login no longer gets delete. For a remote delete, use a personal Token created with the web defaults,
+then run `htplus login --token <token>`; a broader Token is not issued automatically. Existing old credentials keep their original capabilities.
 
-Bundle 在创建操作时持久化发起方式和能力快照；恢复与重试只沿用原授权，不继承 worker／重试者权限。
-历史空快照没有可关联操作 ID 的可靠授权证据，遇到 PRIVATE 确认保持 `BLOCKED_RETRYABLE`
-并标明来源不明。应重新创建明确授权的操作，不能通过重试补权。
-盘点依据见[Bundle 授权证据](../openspec/changes/split-api-token-skill-capabilities/bundle-authorization-inventory.md)。
+A Bundle persists the initiation method and a capability snapshot when the operation is created; resume and retry only keep the original authorization and do not inherit the permission of the worker / retrier.
+A historical empty snapshot has no reliable authorization evidence that can be linked to an operation ID; on a PRIVATE confirmation, stay `BLOCKED_RETRYABLE`
+and state that the source is unknown. Create a new operation with explicit authorization; do not add permission through a retry.
 
-## 6. RBAC 授权判定
+## 6. RBAC Authorization Decision
 
 ```
-权限判定 = 平台角色权限（role → permission 查询） ∪ 命名空间角色（namespace_member.role）
+permission decision = platform role permission (role → permission query) ∪ namespace role (namespace_member.role)
 ```
 
-一期即上线完整 RBAC，平台角色按最小权限拆分：
+Phase one ships full RBAC, with platform roles split by least privilege:
 
-| 平台角色 | 职责 |
+| Platform role | Responsibility |
 |---------|------|
-| `SUPER_ADMIN` | 全部权限，硬判定短路 |
-| `SKILL_ADMIN` | 全局空间审核、提升审核、隐藏/恢复技能、撤回已发布版本 |
-| `USER_ADMIN` | 准入审批、封禁/解封、角色分配（不可分配 SUPER_ADMIN） |
-| `AUDITOR` | 审计日志只读 |
+| `SUPER_ADMIN` | all permissions, short-circuits the decision |
+| `SKILL_ADMIN` | global space review, promotion review, hide/restore skill, withdraw a published version |
+| `USER_ADMIN` | access approval, ban/unban, role assignment (cannot assign SUPER_ADMIN) |
+| `AUDITOR` | read-only audit log |
 
-- 命名空间权限仍由 `namespace_member.role`（OWNER / ADMIN / MEMBER）决定
-- 一个用户可持有多个平台角色
-- 普通用户无平台角色，仅通过 namespace 成员关系获得操作权限
+- namespace permission is still decided by `namespace_member.role` (OWNER / ADMIN / MEMBER)
+- one user can hold multiple platform roles
+- a normal user has no platform role and gets operation permission only from namespace membership
 
-判定逻辑：
-1. 从 SecurityContext 获取当前用户
-2. 检查用户状态（`DISABLED` → 拒绝所有操作）
-3. 查询用户的平台角色（`user_role_binding` → `role` → `role_permission`）
-4. `SUPER_ADMIN` 可短路账号角色检查，但不能跳过 Token 能力上限
-5. 如果涉及命名空间资源，查询用户在该命名空间的角色（`namespace_member.role`）
-6. 检查命名空间状态（`FROZEN` → 拒绝写操作）
-7. 合并平台权限 + 命名空间角色，判定是否满足
+Decision logic:
+1. get the current user from the SecurityContext
+2. check user status (`DISABLED` → reject all operations)
+3. query the user's platform roles (`user_role_binding` → `role` → `role_permission`)
+4. `SUPER_ADMIN` can short-circuit the account role check but cannot skip the Token capability limit
+5. if a namespace resource is involved, query the user's role in that namespace (`namespace_member.role`)
+6. check namespace status (`FROZEN` → reject write operations)
+7. merge platform permission + namespace role and decide whether it is satisfied
 
-| 操作 | 所需权限 | 判定逻辑 |
+| Operation | Required permission | Decision logic |
 |------|---------|---------|
-| 发布技能包 | 账号发布权限；Token 另需 `skill:submit` | 普通用户要求目标空间成员；SUPER_ADMIN Token 不直发 |
-| 提交已有版本进入审核 | `review:submit` | owner 本人，或 namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN` |
-| 管理技能（归档/版本管理） | `skill:manage` | namespace ADMIN 以上，或 owner 本人 |
-| 提升到全局 | `skill:promote` | namespace ADMIN 以上，或 owner 本人 |
-| 审核技能发布 | `review:approve` | namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN`；提交人本人仅 `SUPER_ADMIN` 可审核自己的 review task |
-| 审核提升申请 | `promotion:approve` | 持有 SKILL_ADMIN / SUPER_ADMIN |
-| 隐藏/恢复技能 | `skill:manage` | 仅 `SUPER_ADMIN` |
-| 撤回已发布版本（YANK） | `skill:manage` | `SKILL_ADMIN` / `SUPER_ADMIN` |
-| 管理用户角色 | `user:manage` | 持有 USER_ADMIN / SUPER_ADMIN |
-| 审批用户准入 | `user:approve` | 持有 USER_ADMIN / SUPER_ADMIN |
-| 查看审计日志 | `audit:read` | 持有 AUDITOR / SUPER_ADMIN |
+| Publish skill package | account publish permission; a Token also needs `skill:submit` | a normal user must be a member of the target space; a SUPER_ADMIN Token does not publish directly |
+| Submit an existing version for review | `review:submit` | the owner, or namespace `ADMIN` / `OWNER`, or `SKILL_ADMIN` / `SUPER_ADMIN` |
+| Manage skill (archive/version management) | `skill:manage` | namespace ADMIN or above, or the owner |
+| Promote to global | `skill:promote` | namespace ADMIN or above, or the owner |
+| Review skill publish | `review:approve` | namespace `ADMIN` / `OWNER`, or `SKILL_ADMIN` / `SUPER_ADMIN`; the submitter can review their own review task only as `SUPER_ADMIN` |
+| Review promotion request | `promotion:approve` | holds SKILL_ADMIN / SUPER_ADMIN |
+| Hide/restore skill | `skill:manage` | `SUPER_ADMIN` only |
+| Withdraw a published version (YANK) | `skill:manage` | `SKILL_ADMIN` / `SUPER_ADMIN` |
+| Manage user roles | `user:manage` | holds USER_ADMIN / SUPER_ADMIN |
+| Approve user access | `user:approve` | holds USER_ADMIN / SUPER_ADMIN |
+| View audit log | `audit:read` | holds AUDITOR / SUPER_ADMIN |
 
-权限主轴说明：
-- namespace role 是权限主轴，namespace ADMIN 对空间内所有 skill 有完整管理权，不受 owner 限制
-- `owner_id` 语义为"主要维护人"，owner 作为 MEMBER 时仅可管理自己创建的 skill
-- 企业场景人员流动频繁，owner 离职后 namespace ADMIN 仍能完整管理所有技能
+Permission axis notes:
+- the namespace role is the main permission axis; namespace ADMIN has full management rights over all skills in the space, without an owner restriction
+- `owner_id` means "primary maintainer"; an owner who is a MEMBER can manage only the skills they created
+- enterprise staff turnover is frequent, and namespace ADMIN can still fully manage all skills after the owner leaves
 
-### 6.1 审核与提升 API 路径适用范围
+### 6.1 Scope of Review and Promotion API Paths
 
-| API 路径 | 适用范围 | 权限要求 |
+| API path | Scope | Permission requirement |
 |----------|---------|---------|
-| `POST /api/v1/reviews/{id}/approve` | 技能发布审核 | namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN` |
-| `POST /api/v1/promotions/{id}/approve` | 提升到全局审核 | `SKILL_ADMIN` / `SUPER_ADMIN` |
-| `GET /api/v1/admin/audit-logs` | 审计日志查询 | AUDITOR / SUPER_ADMIN |
-| `PUT /api/v1/admin/users/{id}/roles` | 用户角色管理 | USER_ADMIN / SUPER_ADMIN |
-| `POST /api/v1/admin/users/{id}/approve` | 用户准入审批 | USER_ADMIN / SUPER_ADMIN |
+| `POST /api/v1/reviews/{id}/approve` | skill publish review | namespace `ADMIN` / `OWNER`, or `SKILL_ADMIN` / `SUPER_ADMIN` |
+| `POST /api/v1/promotions/{id}/approve` | promote to global review | `SKILL_ADMIN` / `SUPER_ADMIN` |
+| `GET /api/v1/admin/audit-logs` | audit log query | AUDITOR / SUPER_ADMIN |
+| `PUT /api/v1/admin/users/{id}/roles` | user role management | USER_ADMIN / SUPER_ADMIN |
+| `POST /api/v1/admin/users/{id}/approve` | user access approval | USER_ADMIN / SUPER_ADMIN |
 
-当前实现中，审核与提升都走统一 portal API；是否允许操作由服务层根据 namespace role 与 platform role 联合判定，而不是靠分叉路由表达。
+In the current implementation, review and promotion both go through the unified portal API; whether an operation is allowed is decided jointly by the service layer from the namespace role and platform role, not expressed by forked routes.
 
-## 7. Session 设计
+## 7. Session Design
 
-- 存储：Spring Session + Redis（必须，多 Pod 环境刚需）
-- 序列化：JSON
-- 过期：默认 8 小时，Redis TTL 自动清理
+- Storage: Spring Session + Redis (required, a hard need in a multi-Pod environment)
+- Serialization: JSON
+- Expiration: 8 hours by default, cleaned automatically by the Redis TTL
 
-### 7.1 Session 内容
+### 7.1 Session Content
 
-Session 中存储以下字段：
-- `userId`：平台用户 ID
-- `displayName`：展示名
-- `oauthProvider`：登录使用的 OAuth Provider
-- `currentNamespaceId`：当前选中的命名空间（可选）
-- `platformRoles`：平台角色列表（如 `["SKILL_ADMIN", "AUDITOR"]`），登录时从 `user_role_binding` → `role` 查询写入
-- `roleVersion`：角色版本号，用于缓存一致性
+The Session stores the following fields:
+- `userId`: platform user ID
+- `displayName`: display name
+- `oauthProvider`: the OAuth Provider used for login
+- `currentNamespaceId`: the currently selected namespace (optional)
+- `platformRoles`: platform role list (e.g. `["SKILL_ADMIN", "AUDITOR"]`), written at login from a `user_role_binding` → `role` query
+- `roleVersion`: role version number, used for cache consistency
 
-### 7.2 角色缓存一致性机制
+### 7.2 Role Cache Consistency Mechanism
 
-平台角色变更需要即时生效（如撤销审核权限），不能等 Session 过期：
+A platform role change must take effect immediately (e.g. revoking a review permission) and cannot wait for the Session to expire:
 
-1. 每次请求时从 Session 读取 `roleVersion`
-2. 与 Redis 中的 `user:{userId}:roleVersion` 比对
-3. 版本一致 → 直接使用 Session 中的 `platformRoles`
-4. 版本不一致 → 从数据库重新加载角色，更新 Session
+1. read `roleVersion` from the Session on each request
+2. compare it with `user:{userId}:roleVersion` in Redis
+3. versions match → use `platformRoles` from the Session directly
+4. versions differ → reload the roles from the database and update the Session
 
-管理员修改用户角色时，递增 Redis 中该用户的 `roleVersion`。
+When an administrator changes a user's role, increment that user's `roleVersion` in Redis.
 
-## 8. CSRF 防护
+## 8. CSRF Protection
 
-采用 Cookie-to-Header 模式：
-- 后端设置 `XSRF-TOKEN` Cookie（`HttpOnly=false`）
-- 前端从 Cookie 读取 Token，放入请求 Header `X-XSRF-TOKEN`
-- 后端校验 Header 与 Cookie 是否一致
-- CLI API（`/api/v1/**`）与兼容层（`/api/v1/**`）豁免 CSRF（使用 Bearer Token，无 Cookie）
+The Cookie-to-Header pattern is used:
+- the backend sets the `XSRF-TOKEN` Cookie (`HttpOnly=false`)
+- the frontend reads the Token from the Cookie and puts it in the request Header `X-XSRF-TOKEN`
+- the backend checks that the Header and Cookie match
+- the CLI API (`/api/v1/**`) and the compatibility layer (`/api/v1/**`) are exempt from CSRF (they use a Bearer Token, no Cookie)
 
-## 9. 前端权限控制
+## 9. Frontend Permission Control
 
-### 9.1 `/api/v1/auth/me` 响应结构
+### 9.1 `/api/v1/auth/me` Response Structure
 
 ```json
 {
   "code": 0,
-  "msg": "获取成功",
+  "msg": "Fetched successfully",
   "data": {
     "userId": "usr_42",
     "displayName": "zhangsan",
@@ -639,14 +603,14 @@ Session 中存储以下字段：
 }
 ```
 
-前端平台级权限判定基于 `platformRoles`；是否展示修改密码入口和表单基于后端返回的 `canChangePassword`。后端通过 `role_permission` 表查询权限码。
+Frontend platform-level permission decisions are based on `platformRoles`; whether to show the change-password entry and form is based on `canChangePassword` returned by the backend. The backend queries permission codes through the `role_permission` table.
 
-统一约束：
-- `/api/v1/auth/me`、`/api/v1/auth/providers` 等 JSON 响应必须统一使用 `code/msg/data/timestamp/requestId` 外层结构。
-- `/api/v1/auth/session/bootstrap` 也必须遵守同一统一响应结构。
-- `msg` 必须走 Spring Boot 标准 `MessageSource` i18n 机制。
-- locale 必须通过请求上下文自动获取，不在 controller 中显式传递。
-- 认证失败返回 `401`，但 JSON 外层结构仍保持一致，例如 `{"code":401,"msg":"需要先登录","data":null,...}`。
+Unified constraints:
+- JSON responses such as `/api/v1/auth/me` and `/api/v1/auth/providers` must use the unified `code/msg/data/timestamp/requestId` outer structure.
+- `/api/v1/auth/session/bootstrap` must also follow the same unified response structure.
+- `msg` must use the standard Spring Boot `MessageSource` i18n mechanism.
+- the locale must be obtained automatically from the request context and not passed explicitly in the controller.
+- authentication failure returns `401`, but the JSON outer structure stays consistent, for example `{"code":401,"msg":"Login required first","data":null,...}`.
 
 ### 9.2 usePermission() Hook
 
@@ -667,7 +631,7 @@ function usePermission() {
     isUserAdmin,
     isAuditor,
 
-    // 命名空间角色判定
+    // namespace role decision
     getNamespaceRole: (slug: string) =>
       me?.namespaces.find(n => n.slug === slug)?.role,
     isNamespaceAdmin: (slug: string) =>
@@ -678,127 +642,127 @@ function usePermission() {
 }
 ```
 
-### 9.3 路由级守卫
+### 9.3 Route-Level Guards
 
-在 TanStack Router `beforeLoad` 中判定：
+Decided in TanStack Router `beforeLoad`:
 
-| 路由 | 条件 |
+| Route | Condition |
 |------|------|
-| `/dashboard/*` | 已登录 |
-| `/dashboard/namespaces/{slug}/reviews` | 已登录 + 该 namespace 的 ADMIN 以上 |
-| `/admin/*` | 已登录 + 持有任一平台角色（SUPER_ADMIN / SKILL_ADMIN / USER_ADMIN / AUDITOR） |
+| `/dashboard/*` | logged in |
+| `/dashboard/namespaces/{slug}/reviews` | logged in + ADMIN or above in that namespace |
+| `/admin/*` | logged in + holds any platform role (SUPER_ADMIN / SKILL_ADMIN / USER_ADMIN / AUDITOR) |
 
-不满足条件时：未登录 → 重定向登录；已登录但无权限 → 显示 403 页面。
+When the condition is not met: not logged in → redirect to login; logged in without permission → show the 403 page.
 
-### 9.4 操作级控制
+### 9.4 Operation-Level Control
 
-| 场景 | 判定逻辑 | UI 行为 |
+| Scenario | Decision logic | UI behavior |
 |------|---------|---------|
-| 技能详情页"提交发布"按钮 | `isNamespaceMember(namespace)` | 非成员不显示 |
-| 审核列表"通过/拒绝"按钮 | 团队空间：`isNamespaceAdmin(namespace)`；全局空间：`isSkillAdmin()` | 无权限不显示 |
-| 用户管理页 | `isUserAdmin()` | 无权限不显示 |
-| 用户管理页"设为 SUPER_ADMIN" | `isSuperAdmin()` | 仅超管可见 |
-| 审计日志页 | `isAuditor()` | 无权限不显示 |
-| 技能详情页"归档"按钮 | `isNamespaceAdmin(namespace)` 或当前用户是 owner | 否则不显示 |
-| 命名空间"添加成员"按钮 | `isNamespaceAdmin(namespace)` | 非管理员不显示 |
-| 收藏/评分按钮 | `isLoggedIn` | 未登录时点击提示登录 |
+| Skill detail "Submit publish" button | `isNamespaceMember(namespace)` | hidden for non-members |
+| Review list "Approve/Reject" button | team space: `isNamespaceAdmin(namespace)`; global space: `isSkillAdmin()` | hidden without permission |
+| User management page | `isUserAdmin()` | hidden without permission |
+| User management page "Set as SUPER_ADMIN" | `isSuperAdmin()` | visible only to super admins |
+| Audit log page | `isAuditor()` | hidden without permission |
+| Skill detail "Archive" button | `isNamespaceAdmin(namespace)` or the current user is the owner | hidden otherwise |
+| Namespace "Add member" button | `isNamespaceAdmin(namespace)` | hidden for non-administrators |
+| Star/rating button | `isLoggedIn` | clicking when not logged in prompts login |
 
-### 9.5 登录交互
+### 9.5 Login Interaction
 
 ```
-前端登录按钮
+Frontend login button
     │
     ▼
 window.location.href = '/oauth2/authorization/github'
     │
     ▼
-(后端 OAuth2 流程，用户无感)
+(backend OAuth2 flow, invisible to the user)
     │
     ▼
-回调后重定向到前端 (如 /?login=success)
+after the callback, redirect to the frontend (e.g. /?login=success)
     │
     ▼
-前端检测 URL 参数 → 调用 /api/v1/auth/me → 更新登录态
+the frontend detects the URL parameter → calls /api/v1/auth/me → updates the login state
 ```
 
-前端无需引入额外 OAuth 库，登录流程完全由后端 Spring Security 处理。前端只需：
-- 调用 `/api/v1/auth/providers` 获取可用 Provider 列表，动态渲染登录按钮
-- 处理登录后的重定向
-- 通过 `/api/v1/auth/me` 检测登录状态
+The frontend needs no extra OAuth library, and the login flow is fully handled by backend Spring Security. The frontend only needs to:
+- call `/api/v1/auth/providers` to get the available Provider list and render the login buttons dynamically
+- handle the redirect after login
+- detect the login state through `/api/v1/auth/me`
 
-### 9.6 安全边界原则
+### 9.6 Security Boundary Principles
 
-- 前端权限控制是 UX 优化，不是安全边界
-- 后端每个写操作接口独立校验权限，不信任前端判定
-- 前端隐藏按钮 ≠ 安全，用户可以直接调 API，后端必须拦截
+- frontend permission control is a UX optimization, not a security boundary
+- every backend write endpoint checks permission independently and does not trust the frontend decision
+- hiding a button on the frontend ≠ security; a user can call the API directly, and the backend must block it
 
-## 10. 权限矩阵（完整）
+## 10. Permission Matrix (Complete)
 
-以下矩阵列出每个 API 接口的权限判定来源，作为后端实现的唯一参考。
+The following matrix lists the permission decision source of each API endpoint as the single reference for the backend implementation.
 
-### 10.1 Public API（匿名可访问）
+### 10.1 Public API (anonymous access)
 
-| 接口 | 匿名 | 已登录 | 判定逻辑 |
+| Endpoint | Anonymous | Logged in | Decision logic |
 |------|------|--------|---------|
-| `GET /api/v1/skills`（搜索） | 仅 `PUBLIC`，且仅搜索 `ACTIVE`、非 hidden、已索引 skill | `PUBLIC + NAMESPACE_ONLY（成员空间）+ PRIVATE（owner/admin）` | `SearchVisibilityScope` + 搜索索引状态 |
-| `GET /api/v1/skills/{ns}/{slug}` | 仅已发布且可见的 `PUBLIC` skill | 同左，另加 owner 可读未发布 skill、namespace `ADMIN` / `OWNER` 可读 hidden | `visibility + latest_version_id + hidden + namespace 成员关系` |
-| `GET /api/v1/skills/{ns}/{slug}/versions` | 仅 `PUBLISHED` 版本 | owner / namespace `ADMIN` / `OWNER` 可见全部五种状态 | 同上 + version status 过滤 |
-| `GET /api/v1/skills/{ns}/{slug}/download` | 仅 `PUBLIC`、`ACTIVE`、非 hidden、命名空间未归档且目标版本可安装的 skill 支持匿名下载 | 已登录后按 visibility 判定；下载目标版本必须可安装 | visibility + namespace status + `SkillInstallability` |
-| `GET /api/v1/skills/{ns}/{slug}/resolve` | 仅 `PUBLIC`、`ACTIVE`、非 hidden、命名空间未归档且目标版本可安装的 skill 可匿名 | 同上 | visibility + namespace status + `SkillInstallability` |
-| `GET /api/v1/namespaces` | 全部 | 全部 | 无限制 |
+| `GET /api/v1/skills` (search) | `PUBLIC` only, and searches only `ACTIVE`, non-hidden, indexed skills | `PUBLIC + NAMESPACE_ONLY (member spaces) + PRIVATE (owner/admin)` | `SearchVisibilityScope` + search index state |
+| `GET /api/v1/skills/{ns}/{slug}` | only a published and visible `PUBLIC` skill | same as the left, plus the owner can read an unpublished skill and namespace `ADMIN` / `OWNER` can read a hidden skill | `visibility + latest_version_id + hidden + namespace membership` |
+| `GET /api/v1/skills/{ns}/{slug}/versions` | `PUBLISHED` versions only | the owner / namespace `ADMIN` / `OWNER` can see all five states | same as above + version status filter |
+| `GET /api/v1/skills/{ns}/{slug}/download` | anonymous download is supported only for a skill that is `PUBLIC`, `ACTIVE`, non-hidden, with the namespace not archived and the target version installable | after login, decided by visibility; the target download version must be installable | visibility + namespace status + `SkillInstallability` |
+| `GET /api/v1/skills/{ns}/{slug}/resolve` | anonymous access only for a skill that is `PUBLIC`, `ACTIVE`, non-hidden, with the namespace not archived and the target version installable | same as above | visibility + namespace status + `SkillInstallability` |
+| `GET /api/v1/namespaces` | all | all | no limit |
 
 ### 10.2 Authenticated API
 
-| 接口 | 所需权限 | 判定来源 |
+| Endpoint | Required permission | Decision source |
 |------|---------|---------|
-| `POST /api/v1/skills/{ns}/{slug}/star` | 已登录 | Session/Token |
-| `POST /api/v1/skills/{ns}/{slug}/rating` | 已登录 | Session/Token |
-| `POST /api/v1/reviews` | owner 本人，或 namespace `ADMIN` / `OWNER`，或 `SKILL_ADMIN` / `SUPER_ADMIN` | `skill.owner_id` / `namespace_member.role` / platform roles |
-| `POST .../versions/{ver}/withdraw-review` | 提交人本人 | `review_task.submitted_by` |
-| `PUT /api/v1/skills/{ns}/{slug}/tags/{tag}` | namespace ADMIN 以上 或 owner | `namespace_member.role` 或 `skill.owner_id` |
-| `POST /api/v1/skills/{ns}/{slug}/archive` | namespace ADMIN 以上 或 owner | `namespace_member.role` 或 `skill.owner_id` |
-| `POST .../versions/{ver}/rerelease` | namespace ADMIN 以上 或 owner；源版本必须 `PUBLISHED` | `namespace_member.role` 或 `skill.owner_id` + `skill_version.status` |
-| `DELETE .../versions/{ver}` | namespace ADMIN 以上 或 owner（仅 `DRAFT` / `REJECTED`） | `namespace_member.role` 或 `skill.owner_id` + `skill_version.status` |
-| `POST .../versions/{ver}/yank` | namespace ADMIN 以上或 owner；版本必须 `PUBLISHED`；Token 需 `skill:manage` | 角色／owner + 版本状态 |
+| `POST /api/v1/skills/{ns}/{slug}/star` | logged in | Session/Token |
+| `POST /api/v1/skills/{ns}/{slug}/rating` | logged in | Session/Token |
+| `POST /api/v1/reviews` | the owner, or namespace `ADMIN` / `OWNER`, or `SKILL_ADMIN` / `SUPER_ADMIN` | `skill.owner_id` / `namespace_member.role` / platform roles |
+| `POST .../versions/{ver}/withdraw-review` | the submitter | `review_task.submitted_by` |
+| `PUT /api/v1/skills/{ns}/{slug}/tags/{tag}` | namespace ADMIN or above or the owner | `namespace_member.role` or `skill.owner_id` |
+| `POST /api/v1/skills/{ns}/{slug}/archive` | namespace ADMIN or above or the owner | `namespace_member.role` or `skill.owner_id` |
+| `POST .../versions/{ver}/rerelease` | namespace ADMIN or above or the owner; the source version must be `PUBLISHED` | `namespace_member.role` or `skill.owner_id` + `skill_version.status` |
+| `DELETE .../versions/{ver}` | namespace ADMIN or above or the owner (only `DRAFT` / `REJECTED`) | `namespace_member.role` or `skill.owner_id` + `skill_version.status` |
+| `POST .../versions/{ver}/yank` | namespace ADMIN or above or the owner; the version must be `PUBLISHED`; a Token needs `skill:manage` | role / owner + version state |
 
 ### 10.3 CLI API
 
-| 接口 | 凭证规则 | 授权与错误语义 |
+| Endpoint | Credential rule | Authorization and error semantics |
 |------|---------|---------------|
-| `GET /api/cli/v1/auth/whoami` | 有效 Web Session 或有效 Bearer Token | 无有效身份返回 401；坏 Bearer 即使存在 Session 也返回 401 |
-| `GET /api/cli/v1/skills/search` | Session 可用；无 Session 时可匿名；提供 Bearer 时必须有效 | 匿名仅返回公开可安装 skill；有效 Bearer 覆盖 Session；坏 Bearer 返回 401，不得降级 |
-| `GET /api/cli/v1/skills/{namespace}/{slug}/resolve` | Session 可用；无 Session 时可匿名读取公开资源；提供 Bearer 时必须有效 | 有效 Bearer 覆盖 Session；坏 Bearer 返回 401；有效身份无资源权限返回 403 |
-| `GET /api/cli/v1/skills/{namespace}/{slug}/download` | Session 可用；无 Session 时可匿名下载公开资源；提供 Bearer 时必须有效 | 有效 Bearer 覆盖 Session；坏 Bearer 返回 401；有效身份无资源权限返回 403 |
-| `GET /api/cli/v1/skills/{namespace}/{slug}/versions/{version}/download` | Session 可用；无 Session 时可匿名下载公开资源；提供 Bearer 时必须有效 | 有效 Bearer 覆盖 Session；坏 Bearer 返回 401；有效身份无资源权限返回 403 |
+| `GET /api/cli/v1/auth/whoami` | a valid Web Session or a valid Bearer Token | no valid identity returns 401; a bad Bearer returns 401 even if a Session exists |
+| `GET /api/cli/v1/skills/search` | Session usable; anonymous when there is no Session; a supplied Bearer must be valid | anonymous returns only publicly installable skills; a valid Bearer overrides the Session; a bad Bearer returns 401 and must not degrade |
+| `GET /api/cli/v1/skills/{namespace}/{slug}/resolve` | Session usable; anonymous read of public resources when there is no Session; a supplied Bearer must be valid | a valid Bearer overrides the Session; a bad Bearer returns 401; a valid identity without resource permission returns 403 |
+| `GET /api/cli/v1/skills/{namespace}/{slug}/download` | Session usable; anonymous download of public resources when there is no Session; a supplied Bearer must be valid | a valid Bearer overrides the Session; a bad Bearer returns 401; a valid identity without resource permission returns 403 |
+| `GET /api/cli/v1/skills/{namespace}/{slug}/versions/{version}/download` | Session usable; anonymous download of public resources when there is no Session; a supplied Bearer must be valid | a valid Bearer overrides the Session; a bad Bearer returns 401; a valid identity without resource permission returns 403 |
 
-Spring Security 先加载 Web Session 身份，共享 API token 过滤器随后只处理 Bearer scheme。有效 Bearer 会覆盖 Session，确保请求使用 token 的用户、角色与 scope；Bearer 为空、格式错误、未知、过期、已撤销、用户缺失或用户禁用时，过滤器清除当前身份并立即返回 401，不能回退到 Session 或匿名身份。完全缺少 `Authorization` 头或使用 Basic/其他非 Bearer scheme 时，过滤器不改变已有 Session；如果 Session 也不存在，公共读接口按匿名身份执行，而 `whoami` 返回 401。身份已验证但 token scope 或资源可见性不足时返回 403；服务端不向客户端区分 token 不存在、过期或已撤销。`whoami.email` 字段始终存在，但没有可用邮箱时值为 `null`。
+Spring Security loads the Web Session identity first, and the shared API token filter then handles only the Bearer scheme. A valid Bearer overrides the Session, to make the request use the token's user, roles and scope; when the Bearer is empty, malformed, unknown, expired, revoked, the user is missing or the user is disabled, the filter clears the current identity and returns 401 immediately, and must not fall back to the Session or an anonymous identity. When the `Authorization` header is entirely missing or Basic/another non-Bearer scheme is used, the filter does not change the existing Session; if there is no Session either, public read endpoints run as anonymous, and `whoami` returns 401. When the identity is verified but the token scope or resource visibility is insufficient, it returns 403; the server does not distinguish for the client whether the token does not exist, expired or was revoked. The `whoami.email` field is always present, but its value is `null` when no usable email exists.
 
 ### 10.4 Admin API
 
-| 接口 | 所需平台角色 | 判定来源 |
+| Endpoint | Required platform role | Decision source |
 |------|------------|---------|
 | `POST /api/v1/admin/skills/{id}/hide` | SUPER_ADMIN | `user_role_binding` → `role_permission` |
-| `POST /api/v1/admin/skills/{id}/unhide` | SUPER_ADMIN | 同上 |
-| `POST /api/v1/admin/skills/versions/{versionId}/yank` | SKILL_ADMIN / SUPER_ADMIN | 同上 |
-| `PUT /api/v1/admin/users/{id}/roles` | USER_ADMIN / SUPER_ADMIN | 同上，且 USER_ADMIN 不可分配 SUPER_ADMIN |
-| `POST /api/v1/admin/users/{id}/approve` | USER_ADMIN / SUPER_ADMIN | 同上 |
-| `POST /api/v1/admin/users/{id}/ban` | USER_ADMIN / SUPER_ADMIN | 同上 |
-| `GET /api/v1/admin/audit-logs` | AUDITOR / SUPER_ADMIN | 同上 |
+| `POST /api/v1/admin/skills/{id}/unhide` | SUPER_ADMIN | same as above |
+| `POST /api/v1/admin/skills/versions/{versionId}/yank` | SKILL_ADMIN / SUPER_ADMIN | same as above |
+| `PUT /api/v1/admin/users/{id}/roles` | USER_ADMIN / SUPER_ADMIN | same as above, and USER_ADMIN cannot assign SUPER_ADMIN |
+| `POST /api/v1/admin/users/{id}/approve` | USER_ADMIN / SUPER_ADMIN | same as above |
+| `POST /api/v1/admin/users/{id}/ban` | USER_ADMIN / SUPER_ADMIN | same as above |
+| `GET /api/v1/admin/audit-logs` | AUDITOR / SUPER_ADMIN | same as above |
 
 ### 10.5 Namespace API
 
-| 接口 | 所需 namespace 角色 | 判定来源 |
+| Endpoint | Required namespace role | Decision source |
 |------|-------------------|---------|
-| `POST /api/v1/namespaces/{slug}/members` | 该空间 ADMIN 以上 | `namespace_member.role` |
-| `DELETE /api/v1/namespaces/{slug}/members/{userId}` | 该空间 ADMIN 以上 | `namespace_member.role` |
-| `POST /api/v1/promotions` | 该空间 ADMIN 以上 或 owner | `namespace_member.role` 或 `skill.owner_id` |
+| `POST /api/v1/namespaces/{slug}/members` | ADMIN or above in that space | `namespace_member.role` |
+| `DELETE /api/v1/namespaces/{slug}/members/{userId}` | ADMIN or above in that space | `namespace_member.role` |
+| `POST /api/v1/promotions` | ADMIN or above in that space or the owner | `namespace_member.role` or `skill.owner_id` |
 
-### 10.6 Compatibility API（Bearer Token 认证）
+### 10.6 Compatibility API (Bearer Token authentication)
 
-| 接口 | 所需凭证 | 额外判定 |
+| Endpoint | Required credential | Extra decision |
 |------|---------|---------|
-| `GET /api/v1/whoami` | 任意有效 Bearer Token | 无 |
-| `GET /api/v1/search` | 可选（匿名限 PUBLIC） | `SearchVisibilityScope` |
-| `GET /api/v1/resolve` | 可选（匿名仅限 `PUBLIC`、`ACTIVE`、非 hidden、命名空间未归档且目标版本可安装） | visibility + namespace status + `SkillInstallability` |
-| `GET /api/v1/download/{slug}/{version}` | 可选（匿名仅限 `PUBLIC`、`ACTIVE`、非 hidden、命名空间未归档且目标版本可安装） | visibility + namespace status + `SkillInstallability` |
-| `POST /api/v1/publish` | Bearer Token + `skill:submit` | 仍检查空间权限；改变现有可见性另需 manage；不因 Token 管理员直发 |
+| `GET /api/v1/whoami` | any valid Bearer Token | none |
+| `GET /api/v1/search` | optional (anonymous limited to PUBLIC) | `SearchVisibilityScope` |
+| `GET /api/v1/resolve` | optional (anonymous limited to `PUBLIC`, `ACTIVE`, non-hidden, namespace not archived and target version installable) | visibility + namespace status + `SkillInstallability` |
+| `GET /api/v1/download/{slug}/{version}` | optional (anonymous limited to `PUBLIC`, `ACTIVE`, non-hidden, namespace not archived and target version installable) | visibility + namespace status + `SkillInstallability` |
+| `POST /api/v1/publish` | Bearer Token + `skill:submit` | still checks space permission; changing existing visibility also needs manage; no direct publish because of a Token administrator |

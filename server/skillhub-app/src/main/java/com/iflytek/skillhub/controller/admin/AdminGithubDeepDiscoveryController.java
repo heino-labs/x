@@ -36,14 +36,14 @@ public class AdminGithubDeepDiscoveryController extends BaseApiController {
     }
 
     @GetMapping
-    @Operation(summary = "读取官方 GitHub 深度探索配置", description = "配置启用与采集服务在线及执行状态独立")
+    @Operation(summary = "Read the official GitHub deep discovery configuration", description = "Configuration enablement is independent of collection service availability and execution state")
     public ResponseEntity<ApiResponse<GithubDeepDiscoveryConfigurationResponse>> get() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(ok("response.success.read", configurations.get()));
     }
 
     @PutMapping
-    @Operation(summary = "按配置版本更新官方 GitHub 深度探索设置")
+    @Operation(summary = "Update official GitHub deep discovery settings by configuration version")
     public ResponseEntity<ApiResponse<GithubDeepDiscoveryConfigurationResponse>> update(
             @Valid @RequestBody GithubDeepDiscoveryConfigurationRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) {

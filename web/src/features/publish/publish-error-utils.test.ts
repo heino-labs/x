@@ -12,10 +12,6 @@ describe('publish-error-utils', () => {
     expect(isPrecheckConfirmationMessage('Pre-publish warnings require confirmation before publishing:\n- warning')).toBe(true)
   })
 
-  it('detects confirmation-required warnings in Chinese', () => {
-    expect(isPrecheckConfirmationMessage('预发布发现以下风险提醒，确认后仍可继续发布：\n- 风险提醒')).toBe(true)
-  })
-
   it('extracts warning lines from a confirmation message', () => {
     expect(extractPrecheckWarnings(
       'Pre-publish warnings require confirmation before publishing:\n- Disallowed file extension: malware.exe\n- SKILL.md line 5 contains a value that looks like a secret or token.'

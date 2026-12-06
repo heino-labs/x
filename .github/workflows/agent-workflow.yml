@@ -5,7 +5,7 @@ on:
     paths:
       - 'AGENTS.md'
       - 'CONTRIBUTING.md'
-      - '.trellis/spec/**'
+      - '.htplus/spec/**'
       - 'openspec/**'
       - 'scripts/setup-agent-workflow.py'
       - 'scripts/context_pages.py'

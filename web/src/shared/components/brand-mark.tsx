@@ -11,7 +11,7 @@ interface BrandMarkProps {
 }
 
 /**
- * 统一展示 HT PLUS 项目头像，复用 public/favicon.svg 避免首页、页脚重复绘制字母占位图标。
+ * Shows the HT PLUS project mark. Reuses public/favicon.svg so the home page and footer do not duplicate the letter placeholder icon.
  */
 export function BrandMark({ className, imageClassName, alt }: BrandMarkProps) {
   const { settings } = useSitePresentation()

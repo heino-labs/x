@@ -59,7 +59,7 @@ public class GithubTeamSourceController extends BaseApiController {
     }
 
     @PostMapping("/resolved/{sourceId}/rescan")
-    @Operation(summary = "按现有任务队列安排团队 GitHub 来源重新检查")
+    @Operation(summary = "Schedule a recheck of a team GitHub source on the existing task queue")
     public ApiResponse<GithubSourceRescanResponse> rescan(
             @PathVariable String namespaceSlug, @PathVariable long sourceId,
             @RequestAttribute("userId") String userId, HttpServletRequest request) {
@@ -68,7 +68,7 @@ public class GithubTeamSourceController extends BaseApiController {
     }
 
     @PostMapping("/resolved/{sourceId}/retry-rejected-skill")
-    @Operation(summary = "重新采集并送审一个已拒绝的团队 GitHub Skill")
+    @Operation(summary = "Re-collect and resubmit a rejected team GitHub Skill for review")
     public ApiResponse<GithubSourceRescanResponse> retryRejectedSkill(
             @PathVariable String namespaceSlug, @PathVariable long sourceId,
             @Valid @RequestBody GithubSyncRetrySkillRequest body,
@@ -78,7 +78,7 @@ public class GithubTeamSourceController extends BaseApiController {
     }
 
     @PostMapping("/conflicts/{ingestionId}/bind-skill")
-    @Operation(summary = "确认团队 GitHub 来源与既有 Skill ID 的绑定")
+    @Operation(summary = "Confirm the binding between a team GitHub source and an existing Skill ID")
     public ApiResponse<GithubSyncManualBindingResponse> bindExistingSkill(
             @PathVariable String namespaceSlug, @PathVariable UUID ingestionId,
             @Valid @RequestBody GithubSyncManualBindingRequest body,
@@ -89,14 +89,14 @@ public class GithubTeamSourceController extends BaseApiController {
     }
 
     @GetMapping
-    @Operation(summary = "查看团队 GitHub 公开仓库来源配置")
+    @Operation(summary = "View the public repository source configuration for a team GitHub source")
     public ApiResponse<List<GithubDiscoveryEntryResponse>> list(
             @PathVariable String namespaceSlug, @RequestAttribute("userId") String userId) {
         return ok("response.success.read", sources.list(namespaceSlug, userId));
     }
 
     @GetMapping("/resolved")
-    @Operation(summary = "分页查看团队已解析 GitHub 来源与摄入进度")
+    @Operation(summary = "Page through resolved team GitHub sources and ingestion progress")
     public ApiResponse<PageResponse<GithubSyncSourceSummaryResponse>> resolved(
             @PathVariable String namespaceSlug, @RequestAttribute("userId") String userId,
             @RequestParam(defaultValue = "0") int page,
@@ -105,7 +105,7 @@ public class GithubTeamSourceController extends BaseApiController {
     }
 
     @GetMapping("/runs")
-    @Operation(summary = "分页查看团队 GitHub 来源的发现与采集运行")
+    @Operation(summary = "Page through discovery and collection runs for team GitHub sources")
     public ApiResponse<PageResponse<GithubSyncRunSummaryResponse>> runs(
             @PathVariable String namespaceSlug, @RequestAttribute("userId") String userId,
             @RequestParam(defaultValue = "0") int page,
@@ -114,7 +114,7 @@ public class GithubTeamSourceController extends BaseApiController {
     }
 
     @GetMapping("/resolved/{sourceId}/skills")
-    @Operation(summary = "分页查看团队 GitHub 来源的逐 Skill 路径状态")
+    @Operation(summary = "Page through per-Skill path status for team GitHub sources")
     public ApiResponse<PageResponse<GithubSyncSkillPathResponse>> skillPaths(
             @PathVariable String namespaceSlug, @PathVariable long sourceId,
             @RequestAttribute("userId") String userId,
@@ -125,7 +125,7 @@ public class GithubTeamSourceController extends BaseApiController {
     }
 
     @GetMapping("/resolved/{sourceId}/ignore-patterns")
-    @Operation(summary = "查看团队 GitHub 来源的候选路径忽略规则")
+    @Operation(summary = "View candidate path ignore rules for a team GitHub source")
     public ApiResponse<GithubSourceIgnoreResponse> ignorePatterns(
             @PathVariable String namespaceSlug, @PathVariable long sourceId,
             @RequestAttribute("userId") String userId) {
@@ -133,7 +133,7 @@ public class GithubTeamSourceController extends BaseApiController {
     }
 
     @PutMapping("/resolved/{sourceId}/ignore-patterns")
-    @Operation(summary = "设置团队 GitHub 来源的候选路径忽略规则")
+    @Operation(summary = "Set candidate path ignore rules for a team GitHub source")
     public ApiResponse<GithubSourceIgnoreResponse> updateIgnorePatterns(
             @PathVariable String namespaceSlug, @PathVariable long sourceId,
             @Valid @RequestBody GithubSourceIgnoreRequest body,
@@ -143,7 +143,7 @@ public class GithubTeamSourceController extends BaseApiController {
     }
 
     @PostMapping
-    @Operation(summary = "为团队登记 GitHub 公开仓库")
+    @Operation(summary = "Register a public GitHub repository for a team")
     public ApiResponse<GithubDiscoveryEntryResponse> create(
             @PathVariable String namespaceSlug, @Valid @RequestBody GithubTeamRepositoryRequest body,
             @RequestAttribute("userId") String userId, HttpServletRequest request) {
@@ -152,7 +152,7 @@ public class GithubTeamSourceController extends BaseApiController {
     }
 
     @PutMapping("/{entryId}/enabled")
-    @Operation(summary = "暂停或恢复团队 GitHub 来源同步")
+    @Operation(summary = "Pause or resume team GitHub source sync")
     public ApiResponse<GithubDiscoveryEntryResponse> setEnabled(
             @PathVariable String namespaceSlug, @PathVariable UUID entryId,
             @Valid @RequestBody GithubDiscoveryEntryEnabledRequest body,
@@ -162,7 +162,7 @@ public class GithubTeamSourceController extends BaseApiController {
     }
 
     @PutMapping("/{entryId}/visibility")
-    @Operation(summary = "设置团队来源后续导入内容的可见范围")
+    @Operation(summary = "Set the visibility scope for content imported later from a team source")
     public ApiResponse<GithubDiscoveryEntryResponse> setVisibility(
             @PathVariable String namespaceSlug, @PathVariable UUID entryId,
             @Valid @RequestBody GithubTeamSourceVisibilityRequest body,

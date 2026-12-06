@@ -135,7 +135,7 @@ htplus publish ./my-skill
 htplus publish ./my-skill --namespace my-team
 ```
 
-> The ClawHub CLI publish and sync protocols are not compatible with HT PLUS. Use the HT PLUS CLI above for publishing.
+> Third-party CLI publish and sync protocols are not compatible with HT PLUS. Use the HT PLUS CLI above for publishing.
 
 ### Upload through the web
 

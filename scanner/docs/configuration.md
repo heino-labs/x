@@ -1,28 +1,28 @@
-# Scanner 配置说明
+# Scanner configuration
 
-## 概述
+## Overview
 
-本文档详细说明 HT PLUS Scanner 的所有配置项，包括基础配置、分析器配置、策略配置和运维配置。
+This document describes all configuration items for the HT PLUS Scanner. It covers the basic configuration, the analyzer configuration, the policy configuration, and the operations configuration.
 
-## 配置文件位置
+## Configuration file locations
 
-- **开发环境**：`server/skillhub-app/src/main/resources/application-local.yml`
-- **测试环境**：`server/skillhub-app/src/main/resources/application-test.yml`
-- **生产环境**：`server/skillhub-app/src/main/resources/application.yml`
+- **Development**: `server/skillhub-app/src/main/resources/application-local.yml`
+- **Test**: `server/skillhub-app/src/main/resources/application-test.yml`
+- **Production**: `server/skillhub-app/src/main/resources/application.yml`
 
-## 完整配置示例
+## Complete configuration example
 
 ```yaml
 skillhub:
   security:
     scanner:
-      # 基础配置
+      # Basic configuration
       enabled: ${SKILLHUB_SECURITY_SCANNER_ENABLED:true}
       base-url: ${SKILLHUB_SECURITY_SCANNER_URL:http://localhost:8000}
       mode: ${SKILLHUB_SECURITY_SCANNER_MODE:local}
       read-timeout-ms: ${SKILLHUB_SECURITY_SCANNER_READ_TIMEOUT:900000}
 
-      # 分析器配置
+      # Analyzer configuration
       analyzers:
         behavioral: ${SKILLHUB_SCANNER_USE_BEHAVIORAL:false}
         llm: ${SKILLHUB_SCANNER_USE_LLM:false}
@@ -34,7 +34,7 @@ skillhub:
         virus-total: ${SKILLHUB_SCANNER_USE_VIRUS_TOTAL:false}
         trigger: ${SKILLHUB_SCANNER_USE_TRIGGER:false}
 
-      # 策略配置
+      # Policy configuration
       policy:
         preset: ${SKILLHUB_SCANNER_POLICY_PRESET:balanced}
         custom-policy-path: ${SKILLHUB_SCANNER_CUSTOM_POLICY_PATH:}
@@ -45,27 +45,27 @@ skillhub:
       reclaim-min-idle: ${SKILLHUB_SCAN_STREAM_RECLAIM_MIN_IDLE:PT16M}
 ```
 
-## 配置项详解
+## Configuration item details
 
-### 1. 基础配置
+### 1. Basic configuration
 
 #### `enabled`
 
-- **类型**：Boolean
-- **默认值**：`true`
-- **环境变量**：`SKILLHUB_SECURITY_SCANNER_ENABLED`
-- **说明**：是否启用安全扫描功能
-- **影响**：
-  - `true`：技能包发布时会触发安全扫描
-  - `false`：仅允许 `PRIVATE` 技能跳过扫描；`PUBLIC` / `NAMESPACE_ONLY` 发布会失败并提示必须启用 Scanner
+- **Type**: Boolean
+- **Default**: `true`
+- **Environment variable**: `SKILLHUB_SECURITY_SCANNER_ENABLED`
+- **Purpose**: Enable or disable security scanning.
+- **Effect**:
+  - `true`: A skill package publication starts a security scan.
+  - `false`: Only `PRIVATE` skills can skip the scan. A `PUBLIC` or `NAMESPACE_ONLY` publication fails and reports that the Scanner must be enabled.
 
-**示例**：
+**Example**:
 
 ```yaml
-# 仅本地私有技能调试：禁用扫描
+# Local debugging of a private skill only: disable the scan.
 enabled: false
 
-# 公共或命名空间可见发布：启用扫描
+# Public or namespace-visible publication: enable the scan.
 enabled: true
 ```
 
@@ -73,22 +73,22 @@ enabled: true
 
 #### `base-url`
 
-- **类型**：String (URL)
-- **默认值**：`http://localhost:8000`
-- **环境变量**：`SKILLHUB_SECURITY_SCANNER_URL`
-- **说明**：Scanner 服务的基础 URL
-- **格式**：`http(s)://host:port`
+- **Type**: String (URL)
+- **Default**: `http://localhost:8000`
+- **Environment variable**: `SKILLHUB_SECURITY_SCANNER_URL`
+- **Purpose**: Base URL of the Scanner service.
+- **Format**: `http(s)://host:port`
 
-**示例**：
+**Example**:
 
 ```yaml
-# 本地开发
+# Local development
 base-url: http://localhost:8000
 
-# Compose 内部服务
+# Service inside Compose
 base-url: http://skill-scanner:8000
 
-# 外部服务
+# External service
 base-url: https://scanner.example.com
 ```
 
@@ -96,74 +96,74 @@ base-url: https://scanner.example.com
 
 #### `mode`
 
-- **类型**：String (Enum)
-- **可选值**：`local` | `upload`
-- **默认值**：`local`
-- **环境变量**：`SKILLHUB_SECURITY_SCANNER_MODE`
-- **说明**：扫描模式
-  - `local`：Scanner 直接访问本地文件系统（适用于 Scanner 和 HT PLUS 在同一主机）
-  - `upload`：通过 HTTP 上传 ZIP 文件（适用于 Scanner 和 HT PLUS 分离部署）
+- **Type**: String (Enum)
+- **Values**: `local` | `upload`
+- **Default**: `local`
+- **Environment variable**: `SKILLHUB_SECURITY_SCANNER_MODE`
+- **Purpose**: Scan mode.
+  - `local`: The Scanner reads the local file system directly. Use this when the Scanner and HT PLUS run on the same host.
+  - `upload`: The Scanner receives a ZIP file over HTTP. Use this when the Scanner and HT PLUS are deployed separately.
 
-**示例**：
+**Example**:
 
 ```yaml
-# Docker Compose 环境（Scanner 独立容器，无共享发布目录）
+# Docker Compose: the Scanner is a separate container with no shared publication directory.
 mode: upload
 ```
 
-#### 扫描超时与并发
+#### Scan timeout and concurrency
 
-- `SKILLHUB_SECURITY_SCANNER_READ_TIMEOUT`：服务端等待单次扫描的毫秒数，默认 15 分钟。
-- `SKILLHUB_SCAN_STREAM_RECLAIM_MIN_IDLE`：未确认任务允许被恢复的等待时间，应大于扫描超时，默认 16 分钟。
-- `SKILLHUB_SCANNER_MAX_CONCURRENT_SCANS`：Scanner 容器内的最大并发扫描数，默认 `1`；超出的请求返回 HTTP 503，由待处理消息稍后重试。
-- `SKILLHUB_SCANNER_HARD_TIMEOUT_SECONDS`：Scanner 单次工作的硬上限，默认 930 秒。超时后进程以状态码 `124` 退出，由 Compose 重启；默认关系为服务端等待 900 秒 < Scanner 硬上限 930 秒 < Redis 恢复等待 960 秒。进程退出会使同容器内其他扫描稍后重试，因此建议保持默认并发数 `1`。
+- `SKILLHUB_SECURITY_SCANNER_READ_TIMEOUT`: Milliseconds that the server waits for one scan. The default is 15 minutes.
+- `SKILLHUB_SCAN_STREAM_RECLAIM_MIN_IDLE`: Wait time before an unacknowledged task can be reclaimed. It must be greater than the scan timeout. The default is 16 minutes.
+- `SKILLHUB_SCANNER_MAX_CONCURRENT_SCANS`: Maximum number of concurrent scans in the Scanner container. The default is `1`. Extra requests return HTTP 503, and the pending message retries later.
+- `SKILLHUB_SCANNER_HARD_TIMEOUT_SECONDS`: Hard limit for one Scanner job. The default is 930 seconds. After the limit, the process exits with status code `124`, and Compose restarts it. The default relation is: server wait 900 seconds < Scanner hard limit 930 seconds < Redis reclaim wait 960 seconds. A process exit makes other scans in the same container retry later. Keep the default concurrency of `1`.
 
-Scanner 超时或暂时不可用（包括 429、5xx）时，版本不会进入 `SCAN_FAILED`。任务保留为待处理，版本保持 `SCANNING`，待 Scanner 恢复后自动继续。确定性的 4xx 包校验错误仍采用有限次数重试，最终可以进入 `SCAN_FAILED`。某个包若稳定触发 Scanner 内部 500，会保持 `SCANNING` 等待 Scanner 修复，而不会被误判为包本身不合格。
+When the Scanner times out or is temporarily unavailable, including 429 and 5xx, the version does not enter `SCAN_FAILED`. The task stays pending, the version stays `SCANNING`, and the scan continues automatically after the Scanner recovers. Deterministic 4xx package validation errors still use a limited number of retries and can finally enter `SCAN_FAILED`. If a package reliably causes an internal Scanner 500, the version stays `SCANNING` until the Scanner is fixed. The system does not mark the package itself as invalid.
 
 ---
 
-### 2. 分析器配置
+### 2. Analyzer configuration
 
 #### `analyzers.behavioral`
 
-- **类型**：Boolean
-- **默认值**：`false`
-- **环境变量**：`SKILLHUB_SCANNER_USE_BEHAVIORAL`
-- **说明**：是否启用行为分析引擎
-- **功能**：检测可疑的运行时行为（如文件系统访问、网络请求等）
+- **Type**: Boolean
+- **Default**: `false`
+- **Environment variable**: `SKILLHUB_SCANNER_USE_BEHAVIORAL`
+- **Purpose**: Enable or disable the behavior analysis engine.
+- **Function**: Detects suspicious runtime behavior, such as file system access and network requests.
 
 ---
 
 #### `analyzers.llm`
 
-- **类型**：Boolean
-- **默认值**：`false`
-- **环境变量**：`SKILLHUB_SCANNER_USE_LLM`
-- **说明**：是否启用 LLM 分析引擎
-- **功能**：使用大语言模型进行代码语义分析
-- **依赖**：需要配置 `llm-provider`
+- **Type**: Boolean
+- **Default**: `false`
+- **Environment variable**: `SKILLHUB_SCANNER_USE_LLM`
+- **Purpose**: Enable or disable the LLM analysis engine.
+- **Function**: Uses a large language model for code semantic analysis.
+- **Dependency**: Requires `llm-provider`.
 
 ---
 
 #### `analyzers.llm-provider`
 
-- **类型**：String (Enum)
-- **可选值**：`anthropic` | `openai` | `azure`
-- **默认值**：`anthropic`
-- **环境变量**：`SKILLHUB_SCANNER_LLM_PROVIDER`
-- **说明**：LLM 提供商
-- **依赖**：需要在 Scanner 服务中配置对应的 API Key
+- **Type**: String (Enum)
+- **Values**: `anthropic` | `openai` | `azure`
+- **Default**: `anthropic`
+- **Environment variable**: `SKILLHUB_SCANNER_LLM_PROVIDER`
+- **Purpose**: LLM provider.
+- **Dependency**: The Scanner service must have the matching API key.
 
-**示例**：
+**Example**:
 
 ```yaml
-# 使用 Anthropic Claude
+# Use Anthropic Claude
 llm-provider: anthropic
 
-# 使用 OpenAI GPT
+# Use OpenAI GPT
 llm-provider: openai
 
-# 使用 Azure OpenAI
+# Use Azure OpenAI
 llm-provider: azure
 ```
 
@@ -171,86 +171,86 @@ llm-provider: azure
 
 #### `analyzers.llm-consensus-runs`
 
-- **类型**：Integer
-- **默认值**：`3`
-- **范围**：`1-10`
-- **环境变量**：`SKILLHUB_SCANNER_LLM_CONSENSUS_RUNS`
-- **说明**：LLM 共识运行次数（多次运行取共识结果，提高准确性）
-- **性能影响**：值越大，扫描时间越长，但准确性越高
+- **Type**: Integer
+- **Default**: `3`
+- **Range**: `1-10`
+- **Environment variable**: `SKILLHUB_SCANNER_LLM_CONSENSUS_RUNS`
+- **Purpose**: Number of LLM consensus runs. The engine runs several times and takes the consensus result to improve accuracy.
+- **Performance effect**: A larger value increases scan time and accuracy.
 
 ---
 
 #### `analyzers.meta`
 
-- **类型**：Boolean
-- **默认值**：`true`
-- **环境变量**：`SKILLHUB_SCANNER_USE_META`
-- **说明**：是否启用元数据分析引擎
-- **功能**：检查 package.json、依赖版本、许可证等元数据
+- **Type**: Boolean
+- **Default**: `true`
+- **Environment variable**: `SKILLHUB_SCANNER_USE_META`
+- **Purpose**: Enable or disable the metadata analysis engine.
+- **Function**: Checks metadata such as package.json, dependency versions, and licenses.
 
 ---
 
 #### `analyzers.ai-defense`
 
-- **类型**：Boolean
-- **默认值**：`false`
-- **环境变量**：`SKILLHUB_SCANNER_USE_AI_DEFENSE`
-- **说明**：是否启用 AI Defense 引擎
-- **功能**：使用 AI Defense API 进行高级威胁检测
-- **依赖**：需要配置 `ai-defense-api-key`
+- **Type**: Boolean
+- **Default**: `false`
+- **Environment variable**: `SKILLHUB_SCANNER_USE_AI_DEFENSE`
+- **Purpose**: Enable or disable the AI Defense engine.
+- **Function**: Uses the AI Defense API for advanced threat detection.
+- **Dependency**: Requires `ai-defense-api-key`.
 
 ---
 
 #### `analyzers.ai-defense-api-key`
 
-- **类型**：String (Secret)
-- **默认值**：空字符串
-- **环境变量**：`SKILLHUB_SCANNER_AI_DEFENSE_API_KEY`
-- **说明**：AI Defense API Key
-- **安全**：应通过部署环境 Secret 或环境变量注入，不要硬编码
+- **Type**: String (Secret)
+- **Default**: Empty string
+- **Environment variable**: `SKILLHUB_SCANNER_AI_DEFENSE_API_KEY`
+- **Purpose**: AI Defense API key.
+- **Security**: Inject it from a deployment secret or an environment variable. Do not hard-code it.
 
 ---
 
 #### `analyzers.virus-total`
 
-- **类型**：Boolean
-- **默认值**：`false`
-- **环境变量**：`SKILLHUB_SCANNER_USE_VIRUS_TOTAL`
-- **说明**：是否启用 VirusTotal 引擎
-- **功能**：使用 VirusTotal API 检测已知恶意文件
+- **Type**: Boolean
+- **Default**: `false`
+- **Environment variable**: `SKILLHUB_SCANNER_USE_VIRUS_TOTAL`
+- **Purpose**: Enable or disable the VirusTotal engine.
+- **Function**: Uses the VirusTotal API to detect known malicious files.
 
 ---
 
 #### `analyzers.trigger`
 
-- **类型**：Boolean
-- **默认值**：`false`
-- **环境变量**：`SKILLHUB_SCANNER_USE_TRIGGER`
-- **说明**：是否启用触发器分析引擎
-- **功能**：检测可疑的触发器模式（如定时任务、事件监听等）
+- **Type**: Boolean
+- **Default**: `false`
+- **Environment variable**: `SKILLHUB_SCANNER_USE_TRIGGER`
+- **Purpose**: Enable or disable the trigger analysis engine.
+- **Function**: Detects suspicious trigger patterns, such as scheduled tasks and event listeners.
 
 ---
 
-### 3. 策略配置
+### 3. Policy configuration
 
 #### `policy.preset`
 
-- **类型**：String (Enum)
-- **可选值**：`strict` | `balanced` | `permissive`
-- **默认值**：`balanced`
-- **环境变量**：`SKILLHUB_SCANNER_POLICY_PRESET`
-- **说明**：安全策略预设
-  - `strict`：严格模式，任何可疑行为都会标记为不安全
-  - `balanced`：平衡模式，只标记高风险行为
-  - `permissive`：宽松模式，只标记明确的恶意行为
+- **Type**: String (Enum)
+- **Values**: `strict` | `balanced` | `permissive`
+- **Default**: `balanced`
+- **Environment variable**: `SKILLHUB_SCANNER_POLICY_PRESET`
+- **Purpose**: Security policy preset.
+  - `strict`: Marks any suspicious behavior as unsafe.
+  - `balanced`: Marks only high-risk behavior.
+  - `permissive`: Marks only clear malicious behavior.
 
-**示例**：
+**Example**:
 
 ```yaml
-# 生产环境：使用严格模式
+# Production: use the strict policy.
 preset: strict
 
-# 开发环境：使用宽松模式
+# Development: use the permissive policy.
 preset: permissive
 ```
 
@@ -258,16 +258,16 @@ preset: permissive
 
 #### `policy.custom-policy-path`
 
-- **类型**：String (File Path)
-- **默认值**：空字符串
-- **环境变量**：`SKILLHUB_SCANNER_CUSTOM_POLICY_PATH`
-- **说明**：自定义策略文件路径（覆盖 preset）
-- **格式**：YAML 文件
+- **Type**: String (File Path)
+- **Default**: Empty string
+- **Environment variable**: `SKILLHUB_SCANNER_CUSTOM_POLICY_PATH`
+- **Purpose**: Path to a custom policy file. It overrides the preset.
+- **Format**: YAML file
 
-**示例**：
+**Example**:
 
 ```yaml
-# 使用自定义策略
+# Use a custom policy.
 custom-policy-path: /etc/skillhub/scanner-policy.yaml
 ```
 
@@ -275,29 +275,29 @@ custom-policy-path: /etc/skillhub/scanner-policy.yaml
 
 #### `policy.fail-on-severity`
 
-- **类型**：String (Enum)
-- **可选值**：`critical` | `high` | `medium` | `low`
-- **默认值**：`high`
-- **环境变量**：`SKILLHUB_SCANNER_FAIL_ON_SEVERITY`
-- **说明**：扫描失败的严重级别门槛
-  - `critical`：只有发现 critical 级别的问题才标记为不安全
-  - `high`：发现 high 或 critical 级别的问题标记为不安全
-  - `medium`：发现 medium、high 或 critical 级别的问题标记为不安全
-  - `low`：发现任何级别的问题都标记为不安全
+- **Type**: String (Enum)
+- **Values**: `critical` | `high` | `medium` | `low`
+- **Default**: `high`
+- **Environment variable**: `SKILLHUB_SCANNER_FAIL_ON_SEVERITY`
+- **Purpose**: Severity threshold that makes a scan fail.
+  - `critical`: Marks the package unsafe only for critical findings.
+  - `high`: Marks the package unsafe for high or critical findings.
+  - `medium`: Marks the package unsafe for medium, high, or critical findings.
+  - `low`: Marks the package unsafe for any finding.
 
-**示例**：
+**Example**:
 
 ```yaml
-# 生产环境：high 及以上标记为不安全
+# Production: mark high and above as unsafe.
 fail-on-severity: high
 
-# 测试环境：只有 critical 标记为不安全
+# Test: mark only critical as unsafe.
 fail-on-severity: critical
 ```
 
 ---
 
-## 环境变量配置
+## Environment variable configuration
 
 ### Docker Compose
 
@@ -318,91 +318,91 @@ services:
 
 ---
 
-## 配置最佳实践
+## Configuration best practices
 
-### 1. 开发环境配置
+### 1. Development configuration
 
 ```yaml
 skillhub:
   security:
     scanner:
-      enabled: true  # 默认启用；PUBLIC/NAMESPACE_ONLY 发布依赖扫描
+      enabled: true  # Enabled by default. PUBLIC/NAMESPACE_ONLY publication depends on the scan.
       base-url: http://localhost:8000
       mode: upload
       analyzers:
-        meta: true  # 只启用元数据分析
+        meta: true  # Enable metadata analysis only.
       policy:
-        preset: permissive  # 使用宽松策略
+        preset: permissive  # Use the permissive policy.
         fail-on-severity: critical
 ```
 
-### 2. 测试环境配置
+### 2. Test configuration
 
 ```yaml
 skillhub:
   security:
     scanner:
-      enabled: true  # 测试环境启用扫描
+      enabled: true  # Enable the scan in the test environment.
       base-url: http://skill-scanner:8000
       mode: upload
       analyzers:
         behavioral: true
         meta: true
-        llm: false  # LLM 分析较慢，测试环境可选
+        llm: false  # LLM analysis is slower. It is optional in the test environment.
       policy:
         preset: balanced
         fail-on-severity: high
 ```
 
-### 3. 生产环境配置
+### 3. Production configuration
 
 ```yaml
 skillhub:
   security:
     scanner:
-      enabled: true  # 生产环境必须启用扫描
+      enabled: true  # Production must enable the scan.
       base-url: http://skill-scanner:8000
-      mode: upload  # 使用上传模式，更安全
+      mode: upload  # Upload mode is safer.
       analyzers:
         behavioral: true
-        llm: true  # 启用 LLM 分析，提高准确性
+        llm: true  # Enable LLM analysis for higher accuracy.
         llm-provider: anthropic
         llm-consensus-runs: 3
         meta: true
-        ai-defense: true  # 启用高级威胁检测
+        ai-defense: true  # Enable advanced threat detection.
         virus-total: true
         trigger: true
       policy:
-        preset: strict  # 使用严格策略
+        preset: strict  # Use the strict policy.
         fail-on-severity: high
 ```
 
 ---
 
-## 性能调优
+## Performance tuning
 
-### 扫描速度 vs 准确性
+### Scan speed compared with accuracy
 
-| 配置 | 扫描时间 | 准确性 | 适用场景 |
+| Configuration | Scan time | Accuracy | Use case |
 |-----|---------|-------|---------|
-| 只启用 meta | ~5 秒 | 低 | 开发环境 |
-| meta + behavioral | ~15 秒 | 中 | 测试环境 |
-| meta + behavioral + llm | ~60 秒 | 高 | 生产环境 |
-| 全部启用 | ~120 秒 | 最高 | 高安全要求 |
+| meta only | ~5 seconds | Low | Development |
+| meta + behavioral | ~15 seconds | Medium | Test |
+| meta + behavioral + llm | ~60 seconds | High | Production |
+| All enabled | ~120 seconds | Highest | High security requirements |
 
-### 推荐配置
+### Recommended configuration
 
 ```yaml
-# 快速扫描（开发环境）
+# Fast scan (development)
 analyzers:
   meta: true
 
-# 标准扫描（测试环境）
+# Standard scan (test)
 analyzers:
   behavioral: true
   meta: true
 
-# 深度扫描（生产环境）
+# Deep scan (production)
 analyzers:
   behavioral: true
   llm: true
@@ -412,53 +412,53 @@ analyzers:
 
 ---
 
-## 故障排查
+## Troubleshooting
 
-### 问题 1：Scanner 连接失败
+### Problem 1: The Scanner connection fails
 
-**检查配置**：
+**Check the configuration**:
 
 ```bash
-# 检查 base-url 是否正确
+# Check that base-url is correct.
 curl -f $SKILLHUB_SECURITY_SCANNER_URL/health
 
-# 检查网络连通性
+# Check network connectivity.
 ping skill-scanner
 ```
 
-### 问题 2：扫描超时
+### Problem 2: The scan times out
 
-**调整配置**：
+**Adjust the configuration**:
 
 ```yaml
-# 减少 LLM 共识运行次数
+# Reduce the number of LLM consensus runs.
 analyzers:
-  llm-consensus-runs: 1  # 从 3 降到 1
+  llm-consensus-runs: 1  # From 3 to 1
 
-# 或禁用 LLM 分析
+# Or disable LLM analysis.
 analyzers:
   llm: false
 ```
 
-### 问题 3：扫描失败率高
+### Problem 3: The scan failure rate is high
 
-**调整策略**：
+**Adjust the policy**:
 
 ```yaml
-# 降低严重级别门槛
+# Lower the severity threshold.
 policy:
-  fail-on-severity: critical  # 从 high 改为 critical
+  fail-on-severity: critical  # From high to critical
 
-# 或使用宽松策略
+# Or use the permissive policy.
 policy:
-  preset: permissive  # 从 strict 改为 permissive
+  preset: permissive  # From strict to permissive
 ```
 
 ---
 
-## 相关文档
+## Related documents
 
-- [故障影响分析](./failure-impact-analysis.md)
-- [运维监控指南](./monitoring-guide.md)
-- [改进建议](./improvement-recommendations.md)
-- [Scanner 服务文档](../README.md)
+- [Failure impact analysis](./failure-impact-analysis.md)
+- [Operations and monitoring guide](./monitoring-guide.md)
+- [Improvement recommendations](./improvement-recommendations.md)
+- [Scanner service documentation](../README.md)

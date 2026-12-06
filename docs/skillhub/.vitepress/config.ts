@@ -65,7 +65,6 @@ export default defineConfig({
         collapsed: false,
         items: [
           { text: 'Run Locally', link: '/guide/deployment' },
-          { text: 'Frontend analytics', link: '/guide/frontend-analytics' },
           { text: 'Homepage picks and collections', link: '/guide/homepage-recommendations' },
           { text: 'Configure avatar machine moderation', link: '/guide/avatar-moderation-configuration' },
         ],
@@ -75,7 +74,6 @@ export default defineConfig({
         collapsed: false,
         items: [
           { text: 'Integrate a runtime', link: '/guide/runtime-integration' },
-          { text: 'Development handbook', link: 'https://github.com/iflytek/skillhub/blob/main/docs/dev-workflow.md' },
         ],
       },
     ],

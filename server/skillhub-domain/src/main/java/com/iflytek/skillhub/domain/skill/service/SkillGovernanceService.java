@@ -231,8 +231,8 @@ public class SkillGovernanceService {
         deleteStorageAfterCommit(skill, namespaceSlug, storageKeys);
         skillFileRepository.deleteByVersionId(version.getId());
         securityScanService.softDeleteByVersionId(version.getId());
-        // FK 约束 fk_skill_latest_version 阻止删除 skill_version 当 skill.latest_version_id 还指向它。
-        // 必须先解开引用并 flush，让 PG 在 delete 时看不到引用。
+        // The FK constraint fk_skill_latest_version blocks deletion of skill_version while skill.latest_version_id still points to it.
+        // Clear the reference and flush first so PostgreSQL sees no reference during the delete.
         if (version.getId().equals(skill.getLatestVersionId())) {
             skill.setLatestVersionId(findLatestPublishedVersionId(skill.getId()));
             skill.setUpdatedBy(actorUserId);

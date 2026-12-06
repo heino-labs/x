@@ -79,7 +79,7 @@ spring:
             authorization-grant-type: authorization_code
             client-authentication-method: client_secret_post
             redirect-uri: "${OAUTH2_FEISHU_REDIRECT_URI:{baseUrl}/login/oauth2/code/{registrationId}}"
-            client-name: ${OAUTH2_FEISHU_DISPLAY_NAME:飞书}
+            client-name: ${OAUTH2_FEISHU_DISPLAY_NAME:Feishu}
           dingtalk:
             client-id: ${OAUTH2_DINGTALK_CLIENT_ID:placeholder}
             client-secret: ${OAUTH2_DINGTALK_CLIENT_SECRET:placeholder}
@@ -94,7 +94,7 @@ spring:
             # request sends no code_verifier to match the challenge.
             client-authentication-method: client_secret_post
             redirect-uri: "${OAUTH2_DINGTALK_REDIRECT_URI:{baseUrl}/login/oauth2/code/{registrationId}}"
-            client-name: ${OAUTH2_DINGTALK_DISPLAY_NAME:钉钉}
+            client-name: ${OAUTH2_DINGTALK_DISPLAY_NAME:DingTalk}
         provider:
           github:
             api-base-url: ${OAUTH2_GITHUB_API_BASE_URL:https://api.github.com}

@@ -23,13 +23,13 @@ public class AdminGithubDeepDiscoveryReadController extends BaseApiController {
     public AdminGithubDeepDiscoveryReadController(ApiResponseFactory factory,GithubDeepDiscoveryReadAppService reads) {
         super(factory);this.reads=reads;
     }
-    @GetMapping("/summary") @Operation(summary="查看官方探索近期成果与当前积压")
+    @GetMapping("/summary") @Operation(summary="View recent official discovery results and the current backlog")
     public ResponseEntity<ApiResponse<Summary>> summary(
             @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) Instant until) { return response(reads.summary(from,until)); }
-    @GetMapping("/progress") @Operation(summary="查看官方探索渠道进度与等待原因")
+    @GetMapping("/progress") @Operation(summary="View official discovery channel progress and wait reasons")
     public ResponseEntity<ApiResponse<Progress>> progress() { return response(reads.progress()); }
-    @GetMapping("/repositories") @Operation(summary="分页查询官方探索命中的仓库")
+    @GetMapping("/repositories") @Operation(summary="Page through repositories matched by official discovery")
     public ResponseEntity<ApiResponse<DiscoveryPage<RepositorySummary>>> repositories(
             @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size,
             @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) Instant asOf,
@@ -37,17 +37,17 @@ public class AdminGithubDeepDiscoveryReadController extends BaseApiController {
             @RequestParam(required=false) Channel channel,@RequestParam(required=false) Boolean paused) {
         return response(reads.repositories(page,size,asOf,q,status,channel,paused));
     }
-    @GetMapping("/repositories/{repositoryId}") @Operation(summary="按需读取仓库检查摘要")
+    @GetMapping("/repositories/{repositoryId}") @Operation(summary="Read a repository check summary on demand")
     public ResponseEntity<ApiResponse<RepositoryDetail>> repository(@PathVariable long repositoryId) {
         return response(reads.repository(repositoryId));
     }
-    @GetMapping("/repositories/{repositoryId}/provenance") @Operation(summary="分页查询仓库命中出处")
+    @GetMapping("/repositories/{repositoryId}/provenance") @Operation(summary="Page through repository match provenance")
     public ResponseEntity<ApiResponse<DiscoveryPage<Provenance>>> provenance(@PathVariable long repositoryId,
             @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size,
             @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) Instant asOf) {
         return response(reads.provenance(repositoryId,page,size,asOf));
     }
-    @GetMapping("/repositories/{repositoryId}/paths") @Operation(summary="分页查询仓库技能路径最新结果")
+    @GetMapping("/repositories/{repositoryId}/paths") @Operation(summary="Page through the latest Skill path results for a repository")
     public ResponseEntity<ApiResponse<DiscoveryPage<PathResult>>> paths(@PathVariable long repositoryId,
             @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size,
             @RequestParam(required=false) @DateTimeFormat(iso=DateTimeFormat.ISO.DATE_TIME) Instant asOf) {

@@ -289,7 +289,6 @@ This change does not change the existing visibility rules for archived and unpub
 A published skill can change its scope independently, without uploading a new ZIP and without creating a content version.
 `GET/POST /api/v1/skills/{namespace}/{slug}/visibility` (Web also supports `/api/web`) provides the current scope and application submission.
 A Token write needs `skill:manage` and still needs maintenance permission. Expanding the scope goes through unified review, and shrinking takes effect immediately.
-See the [visibility user guide](./skill-visibility.md) for the request, response, scan and conflict details.
 
 ### Skill lifecycle management
 
@@ -368,26 +367,6 @@ Device code and browser CLI login always issue read + submit, and do not accept 
 | GET | `/api/cli/v1/skills/{namespace}/{slug}/resolve` | Resolve a version |
 | GET | `/api/cli/v1/skills/{namespace}/{slug}/download` | Download the skill package |
 | DELETE | `/api/cli/v1/skills/{namespace}/{slug}` | Delete a skill that the caller has permission to delete; returns the actual scope and action performed |
-
-### ClawHub CLI protocol compatibility layer
-
-Phase one must not only provide the skillhub native CLI API, but also expose a set of registry APIs compatible with the ClawHub CLI.
-
-- Goal: let the existing ClawHub CLI connect directly to skillhub by configuring the registry base URL
-- Scope: phase one focuses on the core interfaces that the ClawHub CLI depends on: query, version resolution, download, publish, whoami
-- Requirement: the compatibility layer should first keep the existing ClawHub CLI request/response semantics. If the internal domain model differs, do the protocol conversion in an adapter layer instead of asking the client to adapt to a skillhub private protocol
-- Requirement: the compatibility layer is included in OpenAPI or a separate compatibility protocol document, and is maintained as an official external contract
-- Requirement: the compatibility layer coexists with the skillhub native `/api/v1/**`, and both share the same permission, audit, rate limiting and domain services
-- Non-goal: frontend pages do not depend directly on the compatibility layer; the compatibility layer serves the existing ClawHub CLI and related automation scripts
-
-The compatibility layer needs at least the following capability categories:
-
-- Registry metadata: skill query, skill detail, version list, tag/default version resolution
-- Artifact resolution: resolve the download address/download stream by skill coordinate or version
-- Publish workflow: package upload and publish result return
-- Integrity check: version existence check, digest/hash comparison, whoami/token context confirmation
-
-If the existing ClawHub CLI protocol differs from the skillhub native API, the document takes "compatible with the ClawHub CLI protocol" as the source of truth, and the skillhub internal API can keep its current style.
 
 ## 7.6 Admin API (needs the corresponding platform role)
 
@@ -504,112 +483,7 @@ Response:
 
 On a `hash` match, it also returns `"matched": true`. On a mismatch, it returns the latest version information + `"matched": false`.
 
-## 7.10 ClawHub CLI compatibility layer API
-
-The compatibility layer API base address is `/api/v1`, discovered through `/.well-known/clawhub.json`. This set of `/api/v1/*` serves only old clients of the ClawHub protocol, and is not the main flow of the HT PLUS CLI. The canonical CLI endpoints are `/api/cli/v1/*` in 7.5. The compatibility layer uses the canonical slug (double-hyphen mapping rule, see section 1.1 of `00-product-direction.md`).
-
-Authentication: `Authorization: Bearer <token>`. The Bearer Token can come from the CLI Device Flow or a platform API Token.
-
-### Well-known discovery
-
-```
-GET /.well-known/clawhub.json
-
-Response:
-{
-  "apiBase": "/api/v1"
-}
-```
-
-### Compatibility layer endpoints
-
-| Method | Path | Description |
-|------|------|------|
-| GET | `/api/v1/whoami` | Current user information |
-| GET | `/api/v1/search` | Search skills |
-| GET | `/api/v1/resolve` | Resolve a version by slug + version |
-| GET | `/api/v1/download/{slug}/{version}` | Download the skill zip package |
-| POST | `/api/v1/publish` | Upload a skill (multipart/form-data; see the publish status constraints for status and installation gates) |
-
-### Compatibility layer request/response formats
-
-**GET `/api/v1/whoami`**
-
-```json
-{
-  "handle": "username",
-  "displayName": "User Name",
-  "role": "user"
-}
-```
-
-**GET `/api/v1/search?q={keyword}&page={page}&limit={limit}`**
-
-```json
-{
-  "results": [
-    {
-      "slug": "my-skill",
-      "name": "My Skill",
-      "description": "...",
-      "author": { "handle": "username", "displayName": "User Name" },
-      "version": "1.2.0",
-      "downloadCount": 100,
-      "starCount": 50,
-      "createdAt": "2026-01-01T00:00:00Z",
-      "updatedAt": "2026-03-01T00:00:00Z"
-    }
-  ],
-  "total": 1,
-  "page": 1,
-  "limit": 20
-}
-```
-
-Note: the `slug` returned by the compatibility layer is in canonical slug format (the global space returns the skill slug directly, and the team space returns `namespace--skill`).
-
-**GET `/api/v1/resolve?slug={slug}&version={version}`**
-
-```json
-{
-  "slug": "my-skill",
-  "version": "1.2.0",
-  "downloadUrl": "/api/v1/download/my-skill/1.2.0"
-}
-```
-
-**GET `/api/v1/download/{slug}/{version}`**
-
-Returns the zip file stream of the specified version. The default version resolution is handled by the `resolve` endpoint.
-
-**POST `/api/v1/publish`**
-
-```
-Content-Type: multipart/form-data
-Parts:
-  - file: zip package
-```
-
-Phase one is a synchronous response that returns the publish result:
-
-```json
-{
-  "slug": "my-skill",
-  "version": "1.0.0",
-  "status": "published"
-}
-```
-
-### Compatibility layer adapter notes
-
-- The compatibility layer is an independent Controller layer. Internally it calls the same domain services as the native API.
-- On request entry, it converts the canonical slug to the `(namespace_id, skill_slug)` coordinate.
-- On response return, it converts the internal coordinate back to the canonical slug.
-- The compatibility layer does not expose the namespace concept, and is transparent to the ClawHub CLI.
-- At publish time, if the canonical slug contains `--`, it resolves to a team space publish; otherwise it publishes to the global space.
-- The compatibility layer authentication reuses the skillhub Bearer Token system. The ClawHub CLI can use it after login or token configuration.
-
-## 7.11 Rate Limiting
+## 7.10 Rate Limiting
 
 Implemented in two phases:
 
@@ -630,7 +504,7 @@ Fine-grained rate limiting based on a Redis sliding window, classified by user/e
 
 When the rate limit is triggered, return `429 Too Many Requests` + a `Retry-After` Header.
 
-## 7.12 API design principles
+## 7.11 API design principles
 
 ### Native API (`/api/v1/*`)
 
@@ -640,17 +514,10 @@ When the rate limit is triggered, return `429 Too Many Requests` + a `Retry-Afte
 - Version strategy: URL path version `/api/v1/`
 - Idempotency: write operations deduplicated through `X-Request-Id` + Redis (TTL 24h)
 
-### Compatibility API (`/api/v1/*`)
-
-- The response format fully follows the ClawHub protocol and does not use the unified response wrapper
-- Error responses follow the ClawHub format: `{ error: string, message: string }`
-- Pagination follows the ClawHub format: `{ results, total, page, limit }`
-
 ### OpenAPI document separation
 
 Generate two independent OpenAPI specs:
 - `openapi-native.json`: skillhub Native API, used for frontend SDK generation
-- `openapi-compat-clawhub.json`: ClawHub compatibility layer API, used for compatibility tests and documentation
 
 
 ### GitHub repository current-version installation plan

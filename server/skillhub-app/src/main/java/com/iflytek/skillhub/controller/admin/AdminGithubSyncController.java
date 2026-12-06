@@ -82,19 +82,19 @@ public class AdminGithubSyncController extends BaseApiController {
     }
 
     @GetMapping("/schedule-policy")
-    @Operation(summary = "读取 GitHub 同步三类任务目标周期")
+    @Operation(summary = "Read target intervals for the three GitHub sync task classes")
     public ApiResponse<GithubSyncSchedulePolicyResponse> schedulePolicy() {
         return ok("response.success.read", schedulePolicies.get());
     }
 
     @GetMapping("/worker-status")
-    @Operation(summary = "查看 GitHub 采集服务最后在线时间")
+    @Operation(summary = "View when the GitHub collection service was last online")
     public ApiResponse<GithubSyncWorkerStatusResponse> workerStatus() {
         return ok("response.success.read", workerPresence.status());
     }
 
     @PutMapping("/schedule-policy")
-    @Operation(summary = "按类别调整 GitHub 同步任务目标周期")
+    @Operation(summary = "Adjust target intervals for GitHub sync task classes")
     public ApiResponse<GithubSyncSchedulePolicyResponse> updateSchedulePolicy(
             @Valid @RequestBody GithubSyncSchedulePolicyRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) {
@@ -103,7 +103,7 @@ public class AdminGithubSyncController extends BaseApiController {
     }
 
     @PostMapping("/sources/{sourceId}/rescan")
-    @Operation(summary = "按现有任务队列安排平台 GitHub 来源重新检查")
+    @Operation(summary = "Schedule a recheck of a platform GitHub source on the existing task queue")
     public ApiResponse<GithubSourceRescanResponse> rescan(@PathVariable long sourceId,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) {
         return ok("response.success.updated", rescans.platform(sourceId, principal.userId(),
@@ -111,7 +111,7 @@ public class AdminGithubSyncController extends BaseApiController {
     }
 
     @PostMapping("/sources/{sourceId}/retry-rejected-skill")
-    @Operation(summary = "重新采集并送审一个已拒绝的 GitHub Skill")
+    @Operation(summary = "Re-collect and resubmit a rejected GitHub Skill for review")
     public ApiResponse<GithubSourceRescanResponse> retryRejectedSkill(@PathVariable long sourceId,
             @Valid @RequestBody GithubSyncRetrySkillRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) {
@@ -120,7 +120,7 @@ public class AdminGithubSyncController extends BaseApiController {
     }
 
     @PostMapping("/conflicts/{ingestionId}/bind-skill")
-    @Operation(summary = "确认平台 GitHub 来源与既有 Skill ID 的绑定")
+    @Operation(summary = "Confirm the binding between a platform GitHub source and an existing Skill ID")
     public ApiResponse<GithubSyncManualBindingResponse> bindExistingSkill(
             @PathVariable UUID ingestionId, @Valid @RequestBody GithubSyncManualBindingRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) {
@@ -130,7 +130,7 @@ public class AdminGithubSyncController extends BaseApiController {
     }
 
     @GetMapping("/sources")
-    @Operation(summary = "分页查看平台 GitHub 来源及摄入进度")
+    @Operation(summary = "Page through platform GitHub sources and ingestion progress")
     public ApiResponse<PageResponse<GithubSyncSourceSummaryResponse>> sources(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
@@ -138,7 +138,7 @@ public class AdminGithubSyncController extends BaseApiController {
     }
 
     @GetMapping("/runs")
-    @Operation(summary = "分页查看平台 GitHub 发现与仓库采集运行")
+    @Operation(summary = "Page through platform GitHub discovery and repository collection runs")
     public ApiResponse<PageResponse<GithubSyncRunSummaryResponse>> runs(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
@@ -148,13 +148,13 @@ public class AdminGithubSyncController extends BaseApiController {
     }
 
     @GetMapping("/runs/{runId}")
-    @Operation(summary = "查看平台 GitHub 同步单次运行详情")
+    @Operation(summary = "View details of one platform GitHub sync run")
     public ApiResponse<GithubSyncRunDetailResponse> runDetail(@PathVariable UUID runId) {
         return ok("response.success.read", management.runDetail(management.platformNamespaceId(), runId));
     }
 
     @GetMapping("/runs/{runId}/tasks")
-    @Operation(summary = "分页查看平台 GitHub 同步单次运行的任务")
+    @Operation(summary = "Page through tasks of one platform GitHub sync run")
     public ApiResponse<PageResponse<GithubSyncRunTaskResponse>> runTasks(
             @PathVariable UUID runId,
             @RequestParam(defaultValue = "0") int page,
@@ -164,7 +164,7 @@ public class AdminGithubSyncController extends BaseApiController {
     }
 
     @GetMapping("/runs/{runId}/paths")
-    @Operation(summary = "分页查看平台 GitHub 同步单次运行的逐 Skill 路径结果")
+    @Operation(summary = "Page through per-Skill path results of one platform GitHub sync run")
     public ApiResponse<PageResponse<GithubSyncRunPathResponse>> runPaths(
             @PathVariable UUID runId,
             @RequestParam(defaultValue = "0") int page,
@@ -174,7 +174,7 @@ public class AdminGithubSyncController extends BaseApiController {
     }
 
     @GetMapping("/sources/{sourceId}/skills")
-    @Operation(summary = "分页查看平台 GitHub 来源的逐 Skill 路径状态")
+    @Operation(summary = "Page through per-Skill path status for platform GitHub sources")
     public ApiResponse<PageResponse<GithubSyncSkillPathResponse>> skillPaths(
             @PathVariable long sourceId,
             @RequestParam(defaultValue = "0") int page,
@@ -184,13 +184,13 @@ public class AdminGithubSyncController extends BaseApiController {
     }
 
     @GetMapping("/sources/{sourceId}/ignore-patterns")
-    @Operation(summary = "查看平台 GitHub 来源的候选路径忽略规则")
+    @Operation(summary = "View candidate path ignore rules for a platform GitHub source")
     public ApiResponse<GithubSourceIgnoreResponse> ignorePatterns(@PathVariable long sourceId) {
         return ok("response.success.read", ignores.platform(sourceId));
     }
 
     @PutMapping("/sources/{sourceId}/ignore-patterns")
-    @Operation(summary = "设置平台 GitHub 来源的候选路径忽略规则")
+    @Operation(summary = "Set candidate path ignore rules for a platform GitHub source")
     public ApiResponse<GithubSourceIgnoreResponse> updateIgnorePatterns(
             @PathVariable long sourceId, @Valid @RequestBody GithubSourceIgnoreRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal, HttpServletRequest request) {
@@ -199,13 +199,13 @@ public class AdminGithubSyncController extends BaseApiController {
     }
 
     @GetMapping("/admission-policy")
-    @Operation(summary = "读取 GitHub 同步准入水位与当前积压")
+    @Operation(summary = "Read GitHub sync admission watermark and current backlog")
     public ApiResponse<GithubSyncAdmissionPolicyResponse> getAdmissionPolicy() {
         return ok("response.success.read", admissionPolicyResponse(admissionPolicies.get()));
     }
 
     @PutMapping("/admission-policy")
-    @Operation(summary = "更新 GitHub 同步准入水位与候选预算")
+    @Operation(summary = "Update GitHub sync admission watermark and candidate budget")
     public ApiResponse<GithubSyncAdmissionPolicyResponse> updateAdmissionPolicy(
             @Valid @RequestBody GithubSyncAdmissionPolicyUpdateRequest body,
             @AuthenticationPrincipal PlatformPrincipal principal,

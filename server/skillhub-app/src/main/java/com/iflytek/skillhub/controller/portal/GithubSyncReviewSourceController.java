@@ -38,7 +38,7 @@ public class GithubSyncReviewSourceController extends BaseApiController {
     }
 
     @GetMapping
-    @Operation(summary = "按审核权限查询 GitHub 同步审核队列")
+    @Operation(summary = "Query the GitHub sync review queue by review permission")
     public ApiResponse<PageResponse<GithubSyncReviewQueueItemResponse>> list(
             @RequestParam String status,
             @RequestParam(required = false) Long namespaceId,
@@ -53,7 +53,7 @@ public class GithubSyncReviewSourceController extends BaseApiController {
     }
 
     @GetMapping("/{id}/source")
-    @Operation(summary = "查看同步审核的 GitHub 来源和许可证证据")
+    @Operation(summary = "View the GitHub source and license evidence for a sync review")
     public ApiResponse<GithubSyncReviewSourceResponse> getSource(
             @PathVariable Long id,
             @RequestAttribute("userId") String userId,
@@ -63,11 +63,11 @@ public class GithubSyncReviewSourceController extends BaseApiController {
     }
 
     @GetMapping("/{id}/base-file")
-    @Operation(summary = "预览同步审核基线版本的变更文件")
+    @Operation(summary = "Preview changed files of the baseline version for a sync review")
     public ResponseEntity<InputStreamResource> getBaseFile(
             @PathVariable Long id,
             @RequestParam String path,
-            @Parameter(description = "是否按 256 KiB 上限读取预览；缺省 false 保留原读取行为")
+            @Parameter(description = "Whether to read the preview with a 256 KiB limit; default false keeps the original read behavior")
             @RequestParam(defaultValue = "false") boolean preview,
             @RequestAttribute("userId") String userId,
             @RequestAttribute(value = "userNsRoles", required = false)

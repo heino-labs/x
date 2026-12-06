@@ -1,81 +1,132 @@
 name: skillhub-full
 
 services:
-  postgres:
-    image: postgres:16-alpine
-    environment:
-      POSTGRES_DB: skillhub
-      POSTGRES_USER: skillhub
-      POSTGRES_PASSWORD: skillhub_dev
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U skillhub"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+    postgres:
+        image: postgres:16-alpine
+        environment:
+            POSTGRES_DB: skillhub
+            POSTGRES_USER: skillhub
+            POSTGRES_PASSWORD: skillhub_dev
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U skillhub"]
+            interval: 5s
+            timeout: 5s
+            retries: 10
 
-  redis:
-    image: redis:7-alpine
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+    redis:
+        image: redis:7-alpine
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            timeout: 5s
+            retries: 10
 
-  skill-scanner:
-    build: ./scanner
-    environment:
-      SKILL_SCANNER_LLM_API_KEY: ${SKILL_SCANNER_LLM_API_KEY:-}
-      SKILL_SCANNER_LLM_BASE_URL: ${SKILL_SCANNER_LLM_BASE_URL:-}
-      SKILL_SCANNER_LLM_MODEL: ${SKILL_SCANNER_LLM_MODEL:-}
-      SKILLHUB_SCANNER_MAX_UPLOAD_SIZE_BYTES: ${SKILLHUB_SCANNER_MAX_UPLOAD_SIZE_BYTES:-110100480}
+    skill-scanner:
+        build: ./scanner
+        environment:
+            SKILL_SCANNER_LLM_API_KEY: ${SKILL_SCANNER_LLM_API_KEY:-}
+            SKILL_SCANNER_LLM_BASE_URL: ${SKILL_SCANNER_LLM_BASE_URL:-}
+            SKILL_SCANNER_LLM_MODEL: ${SKILL_SCANNER_LLM_MODEL:-}
+            SKILLHUB_SCANNER_MAX_UPLOAD_SIZE_BYTES: ${SKILLHUB_SCANNER_MAX_UPLOAD_SIZE_BYTES:-110100480}
 
-  backend:
-    build:
-      context: ./server
-    environment:
-      SPRING_PROFILES_ACTIVE: local
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/skillhub
-      SPRING_DATASOURCE_USERNAME: skillhub
-      SPRING_DATASOURCE_PASSWORD: skillhub_dev
-      SPRING_DATA_REDIS_HOST: redis
-      SPRING_DATA_REDIS_PORT: "6379"
-      SKILLHUB_SECURITY_SCANNER_ENABLED: "true"
-      SKILLHUB_SECURITY_SCANNER_URL: http://skill-scanner:8000
-      SKILLHUB_SECURITY_SCANNER_MODE: upload
-      SKILLHUB_STORAGE_PROVIDER: local
-      STORAGE_BASE_PATH: /var/lib/skillhub/storage
-      BOOTSTRAP_ADMIN_ENABLED: "true"
-      BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-admin}
-      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-ChangeMe!2026}
-    ports:
-      - "8080:8080"
-    volumes:
-      - skillhub_storage:/var/lib/skillhub/storage
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      skill-scanner:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health >/dev/null || exit 1"]
-      interval: 10s
-      timeout: 5s
-      retries: 20
-      start_period: 90s
+    backend:
+        build:
+            context: ./server
+        environment:
+            SPRING_PROFILES_ACTIVE: local
+            SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/skillhub
+            SPRING_DATASOURCE_USERNAME: skillhub
+            SPRING_DATASOURCE_PASSWORD: skillhub_dev
+            SPRING_DATA_REDIS_HOST: redis
+            SPRING_DATA_REDIS_PORT: "6379"
+            SKILLHUB_SECURITY_SCANNER_ENABLED: "true"
+            SKILLHUB_SECURITY_SCANNER_URL: http://skill-scanner:8000
+            SKILLHUB_SECURITY_SCANNER_MODE: upload
+            SKILLHUB_STORAGE_PROVIDER: local
+            STORAGE_BASE_PATH: /var/lib/skillhub/storage
+            BOOTSTRAP_ADMIN_ENABLED: "true"
+            BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-admin}
+            BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-ChangeMe!2026}
+        ports:
+            - "8080:8080"
+        volumes:
+            - skillhub_storage:/var/lib/skillhub/storage
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+            skill-scanner:
+                condition: service_healthy
+        healthcheck:
+            test:
+                [
+                    "CMD-SHELL",
+                    "wget -qO- http://127.0.0.1:8080/actuator/health >/dev/null || exit 1",
+                ]
+            interval: 10s
+            timeout: 5s
+            retries: 20
+            start_period: 90s
 
-  web:
-    build:
-      context: ./web
-    ports:
-      - "3000:80"
-    depends_on:
-      backend:
-        condition: service_healthy
+    web:
+        build:
+            context: ./web
+        ports:
+            - "3000:80"
+        depends_on:
+            backend:
+                condition: service_healthy
+
+    backup:
+        image: postgres:16-alpine
+        restart: unless-stopped
+        environment:
+            PGPASSWORD: skillhub_dev
+            BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
+            BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
+        volumes:
+            - ./backups:/backup
+            - skillhub_storage:/storage:ro
+        depends_on:
+            postgres:
+                condition: service_healthy
+        entrypoint: ["/bin/sh", "-c"]
+        command:
+            - |
+                set -eu
+                while true; do
+                  stamp=$$(date +%Y%m%d-%H%M%S)
+                  pg_dump -h postgres -U skillhub -d skillhub -Fc > "/backup/postgres-$$stamp.dump"
+                  tar czf "/backup/storage-$$stamp.tar.gz" -C /storage .
+                  sha256sum "/backup/postgres-$$stamp.dump" "/backup/storage-$$stamp.tar.gz" > "/backup/sha256-$$stamp.txt"
+                  find /backup -type f -mtime +"$${BACKUP_RETENTION_DAYS}" -delete
+                  sleep "$${BACKUP_INTERVAL_SECONDS}"
+                done
+
+    prometheus:
+        profiles: ["monitoring"]
+        image: ${PROMETHEUS_IMAGE:-prom/prometheus:latest}
+        ports:
+            - "9090:9090"
+        volumes:
+            - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+        depends_on:
+            - backend
+
+    grafana:
+        profiles: ["monitoring"]
+        image: ${GRAFANA_IMAGE:-grafana/grafana:latest}
+        ports:
+            - "3001:3000"
+        environment:
+            GF_SECURITY_ADMIN_USER: admin
+            GF_SECURITY_ADMIN_PASSWORD: admin
+        depends_on:
+            - prometheus
 
 volumes:
-  postgres_data:
-  skillhub_storage:
+    postgres_data:
+    skillhub_storage:

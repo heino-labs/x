@@ -7,45 +7,45 @@
     --font-sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Monaco, Menlo, Consolas, monospace;
     /* ═══════════════════════════════════════════
-       HT PLUS — 白 + 近黑（ref: skillhub-clone, TabTin, skillhub.cn）
-       纯白底，冷灰卡片 #f2f3f5，近黑按钮 #202020
-       无品牌色，所有表达通过灰阶深度
+       HT PLUS - white base with a friendly blue brand accent
+       Cool gray surfaces keep the layout calm; interactive states share one
+       brand blue so links, focus, tabs and primary actions read as one system
        ═══════════════════════════════════════════ */
 
-    /* ── 基础层 — 纯白底，对标 skillhub-clone / skillhub.cn ── */
-    --background: 0.000000 0.000000% 100.000000%; /* design: --sh-bg-page */
-    --foreground: 0.000000 0.000000% 9.019608%; /* design: --sh-text-primary */
-    --card: 0.000000 0.000000% 100.000000%; /* design: --sh-bg-raised */
-    --card-foreground: 0.000000 0.000000% 9.019608%; /* design: --sh-text-primary */
-    --popover: 0.000000 0.000000% 100.000000%; /* design: --sh-bg-overlay */
-    --popover-foreground: 0.000000 0.000000% 9.019608%; /* design: --sh-text-primary */
+    /* ── Base layer - pure white, aligned with skillhub-clone / skillhub.cn ── */
+    --background: 0 0% 100%;
+    --foreground: 222 25% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 25% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 222 25% 12%;
 
-    /* ── 主色 — 近黑（无品牌色，对标 skillhub-clone #202020） ── */
-    --primary: 0.000000 0.000000% 12.941176%; /* design: --sh-primary-base */
-    --primary-foreground: 0.000000 0.000000% 100.000000%; /* design: --sh-primary-foreground */
+    /* ── Primary - brand blue, shared by links, focus, tabs and primary actions ── */
+    --primary: 221 83% 53%;
+    --primary-foreground: 0 0% 100%;
 
-    /* ── 表面层 — 冷灰递进 ── */
-    --secondary: 240.000000 3.225806% 93.921569%; /* design: --sh-bg-muted */
-    --secondary-foreground: 0.000000 0.000000% 9.019608%; /* design: --sh-text-primary */
-    --muted: 240.000000 3.225806% 93.921569%; /* design: --sh-bg-muted */
-    --muted-foreground: 0.000000 0.000000% 45.098039%; /* design: --sh-text-tertiary */
+    /* ── Surfaces - cool gray progression ── */
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 25% 12%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 42%;
 
-    /* ── 强调色 — 淡蓝 hover（对齐 TabTin hsl(214 70% 96%)） ── */
-    --accent: 214.285714 70.000000% 96.078431%; /* design: --sh-accent-base */
-    --accent-foreground: 0.000000 0.000000% 9.019608%; /* design: --sh-accent-foreground */
+    /* ── Accent - soft blue hover surface ── */
+    --accent: 214 95% 96%;
+    --accent-foreground: 222 25% 12%;
 
-    /* ── 功能色 ── */
+    /* ── Functional colors ── */
     --destructive: 4.230769 76.470588% 40.000000%; /* design: --sh-danger-base */
     --destructive-foreground: 0.000000 0.000000% 100.000000%; /* design: --sh-danger-foreground */
-    --border: 0.000000 0.000000% 89.803922%; /* design: --sh-border-default */
-    --input: 0.000000 0.000000% 100.000000%; /* design: --sh-bg-page */
-    --ring: 0.000000 0.000000% 9.019608%; /* design: --sh-border-focus */
+    --border: 214 32% 91%;
+    --input: 210 40% 96%;
+    --ring: 221 83% 53%;
     --radius: 0.625rem;                    /* Surface fallback; controls use their size-specific radius. */
 
-    /* ── 扩展色板 ── */
+    /* ── Extended palette ── */
     --surface-glass: 0.000000 0.000000% 100.000000%; /* design: --sh-bg-glass */
-    --glow-primary: 0 0% 13%;
-    --glow-accent: 0 0% 7%;
+    --glow-primary: 221 83% 53%;
+    --glow-accent: 213 94% 68%;
     --success: 160 60% 28%;
     --success-foreground: 0 0% 100%;
     --info: 217 75% 45%;
@@ -53,20 +53,20 @@
     --warning: 38 90% 50%;
     --warning-foreground: 26 60% 12%;
 
-    /* ── 品牌渐变 — 无（纯黑） ── */
-    --brand-start: #202020;
-    --brand-end: #111111;
-    --brand-gradient: none;
+    /* ── Brand gradient - blue, used only for the hero display text ── */
+    --brand-start: #2563eb;
+    --brand-end: #60a5fa;
+    --brand-gradient: linear-gradient(135deg, var(--brand-start), var(--brand-end));
 
-    /* ── 文字语义色 — 对标 clone 的 rgba(0,0,0,0.62) / 0.4 ── */
-    --text-secondary: 0.000000 0.000000% 34.117647%; /* design: --sh-text-secondary */
-    --text-muted: 0.000000 0.000000% 45.098039%; /* design: --sh-text-tertiary */
-    --text-placeholder: 0.000000 0.000000% 46.274510%; /* design: --sh-text-placeholder */
+    /* ── Text semantic colors - aligned with clone rgba(0,0,0,0.62) / 0.4 ── */
+    --text-secondary: 215 20% 35%;
+    --text-muted: 215 16% 42%;
+    --text-placeholder: 215 14% 47%;
 
-    /* ── 边框语义 ── */
-    --border-card: 0 0% 94%;               /* rgba(0,0,0,0.06) */
+    /* ── Border semantics ── */
+    --border-card: 214 32% 94%;
 
-    /* ── 阴影 token — 极轻，对标 clone 的 0 1px 3px rgba(0,0,0,0.04) ── */
+    /* ── Shadow token - very light, aligned with clone 0 1px 3px rgba(0,0,0,0.04) ── */
     --shadow-card: 0 1px 3px 0 rgb(0 0 0 / 0.04);
     --shadow-card-hover: 0 4px 12px 0 rgb(0 0 0 / 0.08);
     --shadow-btn-primary: 0 1px 2px 0 rgb(0 0 0 / 0.06);
@@ -100,39 +100,39 @@
   }
 
   .dark {
-    /* ── 基础层 — 暗色保持近黑风格，但提高卡片对比度以改善 hover 可见性 ── */
-    --background: 0.000000 0.000000% 6.274510%; /* design: --sh-bg-page */
-    --foreground: 0.000000 0.000000% 95.686275%; /* design: --sh-text-primary */
-    --card: 0.000000 0.000000% 9.411765%; /* design: --sh-bg-raised */
-    --card-foreground: 0.000000 0.000000% 95.686275%; /* design: --sh-text-primary */
-    --popover: 0.000000 0.000000% 13.333333%; /* design: --sh-bg-overlay */
-    --popover-foreground: 0.000000 0.000000% 95.686275%; /* design: --sh-text-primary */
+    /* ── Base layer - dark keeps the near-black style, with higher card contrast for hover visibility ── */
+    --background: 222 47% 7%;
+    --foreground: 210 40% 96%;
+    --card: 222 40% 10%;
+    --card-foreground: 210 40% 96%;
+    --popover: 222 40% 13%;
+    --popover-foreground: 210 40% 96%;
 
-    /* ── 主色 — 白（暗色下反转） ── */
-    --primary: 0.000000 0.000000% 92.941176%; /* design: --sh-primary-base */
-    --primary-foreground: 0.000000 0.000000% 6.274510%; /* design: --sh-primary-foreground */
+    /* ── Primary - lighter brand blue for dark surfaces ── */
+    --primary: 213 94% 68%;
+    --primary-foreground: 222 47% 11%;
 
-    /* ── 表面层 — 灰阶递进，提高对比度 ── */
-    --secondary: 0.000000 0.000000% 16.470588%; /* design: --sh-bg-muted */
-    --secondary-foreground: 0.000000 0.000000% 95.686275%; /* design: --sh-text-primary */
-    --muted: 0.000000 0.000000% 16.470588%; /* design: --sh-bg-muted */
-    --muted-foreground: 0.000000 0.000000% 56.470588%; /* design: --sh-text-tertiary */
+    /* ── Surfaces - gray progression with higher contrast ── */
+    --secondary: 217 33% 17%;
+    --secondary-foreground: 210 40% 96%;
+    --muted: 217 33% 17%;
+    --muted-foreground: 215 20% 62%;
 
-    /* ── 强调色 — hover 更明显 ── */
-    --accent: 240.000000 1.408451% 13.921569%; /* design: --sh-accent-base */
-    --accent-foreground: 240.000000 1.960784% 90.000000%; /* design: --sh-accent-foreground */
+    /* ── Accent - clearer hover ── */
+    --accent: 217 33% 18%;
+    --accent-foreground: 210 40% 90%;
 
-    /* ── 功能色 ── */
+    /* ── Functional colors ── */
     --destructive: 5.373134 54.471545% 75.882353%; /* design: --sh-danger-base */
     --destructive-foreground: 6.666667 17.647059% 10.000000%; /* design: --sh-danger-foreground */
-    --border: 0.000000 0.000000% 18.823529%; /* design: --sh-border-default */
-    --input: 0.000000 0.000000% 6.274510%; /* design: --sh-bg-page */
-    --ring: 0.000000 0.000000% 90.196078%; /* design: --sh-border-focus */
+    --border: 217 33% 20%;
+    --input: 217 33% 17%;
+    --ring: 213 94% 68%;
 
-    /* ── 扩展色板 ── */
+    /* ── Extended palette ── */
     --surface-glass: 0.000000 0.000000% 9.411765%; /* design: --sh-bg-glass */
-    --glow-primary: 0 0% 80%;
-    --glow-accent: 0 0% 60%;
+    --glow-primary: 213 94% 68%;
+    --glow-accent: 221 83% 53%;
     --success: 160 50% 48%;
     --success-foreground: 160 70% 8%;
     --info: 213 90% 70%;
@@ -140,24 +140,24 @@
     --warning: 38 90% 60%;
     --warning-foreground: 26 60% 12%;
 
-    /* ── 文字语义 — 提高可读性 ── */
-    --text-secondary: 0.000000 0.000000% 72.549020%; /* design: --sh-text-secondary */
-    --text-muted: 0.000000 0.000000% 56.470588%; /* design: --sh-text-tertiary */
-    --text-placeholder: 0.000000 0.000000% 54.117647%; /* design: --sh-text-placeholder */
+    /* ── Text semantics - improved readability ── */
+    --text-secondary: 215 20% 72%;
+    --text-muted: 215 20% 62%;
+    --text-placeholder: 215 18% 55%;
 
-    /* ── 边框 ── */
-    --border-card: 0 0% 18%;               /* 从 16% 提升 */
+    /* ── Borders ── */
+    --border-card: 217 33% 20%;
 
-    /* ── 阴影 ── */
+    /* ── Shadows ── */
     --shadow-card: 0 1px 2px 0 rgb(0 0 0 / 0.30);
     --shadow-card-hover: 0 4px 12px 0 rgb(0 0 0 / 0.40);
     --shadow-btn-primary: 0 1px 2px 0 rgb(0 0 0 / 0.20);
   }
 
-  /* 暗色模式 card-hover */
+  /* Dark mode card-hover */
   .dark .card-hover:hover {
-    background: hsl(0 0% 20%);
-    border-color: hsl(0 0% 25%);
+    background: hsl(217 33% 20%);
+    border-color: hsl(217 33% 26%);
     box-shadow: 0 4px 12px 0 rgb(0 0 0 / 0.30);
   }
 }
@@ -191,7 +191,7 @@
     letter-spacing: -0.02em;
   }
 
-  /* Hero 标题负 letter-spacing */
+  /* Negative letter-spacing for the hero heading */
   .hero-title {
     letter-spacing: -0.02em;
     font-weight: 500;
@@ -401,7 +401,7 @@
   color: hsl(var(--foreground));
 }
 
-/* ─── Card hover lift（已移除，由下方浅蓝灰 hover 替代） ─── */
+/* ─── Card hover lift (removed; replaced by the light blue-gray hover below) ─── */
 
 /* ─── Scrollbar ─── */
 ::-webkit-scrollbar {
@@ -452,9 +452,9 @@
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 500;
-  color: hsl(199 76% 34%);
-  background: hsl(199 89% 94%);
-  border: 1px solid hsl(199 93% 74%);
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.08);
+  border: 1px solid hsl(var(--primary) / 0.25);
   border-radius: 9999px;
 }
 
@@ -508,9 +508,9 @@
 }
 
 .dark .handle-tag {
-  color: hsl(196 80% 72%);
-  background: hsl(199 70% 15%);
-  border-color: hsl(199 60% 30%);
+  color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.15);
+  border-color: hsl(var(--primary) / 0.3);
 }
 
 .dark .badge-soft-green {
@@ -603,8 +603,8 @@
 }
 
 .upload-zone:hover {
-  border-color: #202020;
-  background: rgba(0, 0, 0, 0.02);
+  border-color: hsl(var(--primary));
+  background: hsl(var(--primary) / 0.04);
 }
 
 .upload-zone .upload-zone-icon {
@@ -613,7 +613,7 @@
 }
 
 .upload-zone:hover .upload-zone-icon {
-  color: #202020;
+  color: hsl(var(--primary));
 }
 
 /* ─── Feature icon shadow ─── */
@@ -626,7 +626,7 @@
   color: hsl(var(--text-placeholder));
 }
 
-/* 技能卡片描述固定为三行，避免长文案拉高网格；完整内容通过 title 提供。 */
+/* Skill card description is fixed to three lines so long text does not stretch the grid; the full content is in the title. */
 .skill-card-summary {
   display: -webkit-box;
   min-height: 3.75rem;
@@ -637,10 +637,10 @@
 }
 
 /* ═══════════════════════════════════════════
-   样式细节增强（不改颜色，只改交互/布局/字体）
+   Style detail polish (no color change; only interaction, layout and typography)
    ═══════════════════════════════════════════ */
 
-/* ─── 胶囊按钮（白 + 近黑风格） ─── */
+/* ─── Pill button (white + near-black style) ─── */
 .btn-pill {
   display: inline-flex;
   align-items: center;
@@ -656,19 +656,19 @@
   outline-offset: 3px;
 }
 .btn-pill-primary {
-  background: #202020;
-  color: #fff;
-  box-shadow: 0 1px 0 rgb(255 255 255 / 16%) inset, 0 4px 12px rgb(0 0 0 / 8%);
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  box-shadow: 0 1px 0 rgb(255 255 255 / 16%) inset, 0 4px 12px hsl(var(--primary) / 0.2);
 }
 .btn-pill-primary:hover {
-  background: #111111;
+  background: hsl(var(--primary) / 0.9);
   transform: translateY(-1px);
-  box-shadow: 0 1px 0 rgb(255 255 255 / 16%) inset, 0 7px 18px rgb(0 0 0 / 12%);
+  box-shadow: 0 1px 0 rgb(255 255 255 / 16%) inset, 0 7px 18px hsl(var(--primary) / 0.28);
 }
 .btn-pill-primary:active {
-  background: #000;
+  background: hsl(var(--primary) / 0.82);
   transform: translateY(0) scale(0.985);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+  box-shadow: 0 1px 3px hsl(var(--primary) / 0.2);
 }
 .btn-pill-outline {
   background: #f2f2f2;
@@ -694,7 +694,7 @@
   }
 }
 
-/* ─── 多彩标签（柔和彩色，不改品牌色） ─── */
+/* ─── Multi-color labels (soft colors, no brand color change) ─── */
 .tag-color {
   display: inline-flex;
   align-items: center;
@@ -713,7 +713,7 @@
 .dark .tag-blue   { background: hsl(215 40% 18%); color: hsl(215 50% 76%); }
 .dark .tag-green  { background: hsl(155 40% 16%); color: hsl(155 50% 68%); }
 
-/* ─── Card hover（对齐 TabTin hsl(214 70% 96%)，无位移） ─── */
+/* ─── Card hover (aligned with TabTin hsl(214 70% 96%), no movement) ─── */
 .card-hover {
   transition: background 0.15s, box-shadow 0.15s, border-color 0.15s;
 }
@@ -723,7 +723,7 @@
   border-color: hsl(214 50% 88%);
 }
 
-/* ─── Container / 选中项模型（淡蓝 tint，对齐 TabTin） ─── */
+/* ─── Container / selected item model (light blue tint, aligned with TabTin) ─── */
 .container-tray {
   background: hsl(214 70% 97%);
   border-radius: 0.5rem;
@@ -748,7 +748,7 @@
   background: rgba(0,0,0,0.03);
 }
 
-/* 暗色模式 container-tray */
+/* Dark mode container-tray */
 .dark .container-tray {
   background: hsl(0 0% 13%);
 }

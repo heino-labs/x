@@ -38,8 +38,17 @@ Use `make dev-all-reset` to clear the local dependency data.
 - Dependency services: `docker-compose.yml` and local environment variables
 - Frontend: `web/.env*` or environment variables injected at startup
 
-See the [object storage manual](object-storage.md) for object storage configuration, and
-[SMTP configuration](19-smtp-password-reset-email-setup.md) for SMTP and password reset.
+Configure object storage and email in the backend configuration and local environment variables.
+
+## Data backup
+
+The full Docker stack runs a `backup` service. It writes a PostgreSQL dump and a storage archive to `backups/` at startup and every 24 hours. It keeps 7 days by default.
+
+- `BACKUP_INTERVAL_SECONDS` changes the interval.
+- `BACKUP_RETENTION_DAYS` changes the retention.
+- `make docker-backup` runs one backup now.
+
+`backups/` is ignored by Git. Restore is a manual operation: stop the backend, restore the dump with `pg_restore`, and unpack the storage archive into the storage volume.
 
 ## Test and build
 

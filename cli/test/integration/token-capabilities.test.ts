@@ -35,7 +35,7 @@ describe('token capability CLI compatibility', () => {
         paths.push(`${req.method} ${new URL(req.url).pathname}`)
         if (req.method === 'DELETE') {
           return Response.json({
-            code: 403, msg: '缺少删除能力', errorCode: 'error.apiToken.scope.missing',
+            code: 403, msg: 'Missing delete capability', errorCode: 'error.apiToken.scope.missing',
             errorArgs: ['skill:delete'], requestId: 'capability-test'
           }, { status: 403 })
         }

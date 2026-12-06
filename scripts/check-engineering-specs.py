@@ -14,11 +14,11 @@ LINK = re.compile(r"(?<!!)\[[^\]\n]*\]\(([^)\n]+)\)")
 
 
 def check(root: Path) -> tuple[list[str], int, int]:
-    spec = root / ".trellis/spec"
+    spec = root / ".htplus/spec"
     errors = []
     files = sorted(spec.rglob("*.md"))
     if not (spec / "index.md").is_file():
-        errors.append("missing .trellis/spec/index.md")
+        errors.append("missing .htplus/spec/index.md")
     paths = files + [root / name for name in ("AGENTS.md", "CONTRIBUTING.md")]
     links = 0
     for path in paths:
@@ -44,8 +44,8 @@ def check(root: Path) -> tuple[list[str], int, int]:
                 errors.append(f"{label}: link escapes checkout: {target}")
             elif not resolved.exists():
                 errors.append(f"{label}: missing link target: {target}")
-            elif resolved.is_relative_to(root / ".trellis") and not resolved.is_relative_to(spec):
-                errors.append(f"{label}: link depends on local Trellis state: {target}")
+            elif resolved.is_relative_to(root / ".htplus") and not resolved.is_relative_to(spec):
+                errors.append(f"{label}: link depends on local workflow state: {target}")
     for name in RETIRED:
         if (root / ".agents/skills" / name).exists():
             errors.append(f"retired engineering Skill still present: {name}")

@@ -72,7 +72,6 @@ x-astron-compliance:                 # optional, platform-private compliance met
 > It currently supports publish validation, version-level `complianceSnapshot` fixation, detail display, review diff and a light search projection.
 > This information means "a compliance mapping declared by the skill author". HT PLUS validates the format and traceability of the evidence reference,
 > but it is not equal to third-party certification or platform endorsement. See
-> [24-compliance-metadata-design.md](24-compliance-metadata-design.md) for the design boundary, phased implementation and Runtime responsibility split.
 
 The stable fields of `x-astron-compliance` are as follows:
 
@@ -176,23 +175,15 @@ install @team/my-skill@beta          → beta tag (custom tag)
 install my-skill                     → same as @global/my-skill
 ```
 
-The ClawHub CLI uses the canonical slug through the compatibility layer:
+## 8.8 Coordinate mapping and local directory naming
 
-```
-clawhub install my-skill             → latest version of @global/my-skill
-clawhub install team-name--my-skill  → latest version of @team-name/my-skill
-clawhub install my-skill@1.2.0       → exact version of @global/my-skill
-```
-
-## 8.8 Coordinate mapping and ClawHub CLI compatibility
-
-Internally, skillhub uses the `@{namespace_slug}/{skill_slug}` coordinate, and the ClawHub CLI uses a single slug. See section 1.1 of `00-product-direction.md` for the mapping rules.
+Internally, skillhub uses the `@{namespace_slug}/{skill_slug}` coordinate.
 
 The installed local directory name always uses `skill.slug` (without the namespace prefix), to keep interoperability with OpenSkills/Claude compatible clients.
 
-| skillhub coordinate | ClawHub canonical slug | Local installation directory name |
-|---|---|---|
-| `@global/my-skill` | `my-skill` | `my-skill/` |
-| `@team-name/my-skill` | `team-name--my-skill` | `my-skill/` |
+| skillhub coordinate | Local installation directory name |
+|---|---|
+| `@global/my-skill` | `my-skill/` |
+| `@team-name/my-skill` | `my-skill/` |
 
 Note: skills with the same name under different namespaces cause a directory conflict when installed locally. The skillhub CLI should detect the conflict at install time and prompt the user to choose an installation directory or use an alias.

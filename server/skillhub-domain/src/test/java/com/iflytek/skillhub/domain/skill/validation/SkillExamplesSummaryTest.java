@@ -14,12 +14,12 @@ class SkillExamplesSummaryTest {
 
     @Test
     void recognizesNormativeFixturesWithoutChangingBytes() throws Exception {
-        Path root = Path.of("../../openspec/changes/add-dsh-native-plugin/contracts");
-        byte[] valid = Files.readAllBytes(root.resolve("skill-examples.valid.json"));
+        Path root = Path.of("src/test/resources/skill-examples");
+        byte[] valid = Files.readAllBytes(root.resolve("valid.json"));
         byte[] before = valid.clone();
         assertThat(SkillExamplesSummary.recognize(valid).status()).isEqualTo(SkillExamplesSummary.Status.ready);
         assertThat(valid).containsExactly(before);
-        assertThat(SkillExamplesSummary.recognize(Files.readAllBytes(root.resolve("skill-examples.empty.json"))))
+        assertThat(SkillExamplesSummary.recognize(Files.readAllBytes(root.resolve("empty.json"))))
                 .isEqualTo(new SkillExamplesSummary(SkillExamplesSummary.Status.none, 0));
     }
 

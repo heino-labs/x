@@ -19,14 +19,8 @@ import { suiteBundleProblemKind } from './suite-bundle-problem'
 const TERMINAL_STATUSES = new Set(['CANCELLED', 'REPREVIEW_REQUIRED', 'SUITE_DRAFT_CREATED'])
 const INTERNAL_FAILURE_CODE_PATTERN = /^[A-Z][A-Z0-9_]+$/
 
-function isDemoOnlyMessage(message: string): boolean {
-  return message.includes('演示数据') || message.includes('不具备真实执行计划') || message.includes('请勿点击重试')
-}
-
 function userVisibleMessages(messages: string[] | undefined): string[] {
-  return (messages ?? []).filter((message) => (
-    !INTERNAL_FAILURE_CODE_PATTERN.test(message.trim()) && !isDemoOnlyMessage(message)
-  ))
+  return (messages ?? []).filter((message) => !INTERNAL_FAILURE_CODE_PATTERN.test(message.trim()))
 }
 
 function splitCoordinate(coordinate?: string): { namespace: string; slug: string } | null {
@@ -79,9 +73,6 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
     member.redacted ? t('suite.bundle.redactedMember') : member.coordinate
   ))
   const affectedMemberPositions = new Set(affectedMembers.map((member) => member.position))
-  const demoOnlyOperation = (operation?.members ?? []).some((member) => (
-    [...(member.errors ?? []), ...(member.warnings ?? [])].some(isDemoOnlyMessage)
-  ))
 
   return (
     <div className="space-y-4" aria-live="polite">
@@ -108,7 +99,7 @@ export function SuiteBundleOperationDetail({ operationId }: { operationId: strin
               )}>
                 {t(`suite.bundle.statusLabel.${status}`)}
               </span>
-              {status === 'BLOCKED_RETRYABLE' && problemKind !== 'authorization' && !demoOnlyOperation ? (
+              {status === 'BLOCKED_RETRYABLE' && problemKind !== 'authorization' ? (
                 <Button data-analytics-id="suite.operation.retry"
                   size="sm"
                   disabled={retryMutation.isPending}

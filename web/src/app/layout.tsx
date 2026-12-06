@@ -105,7 +105,7 @@ export function Layout() {
 
   const isActive = (to: string, exact?: boolean) => {
     if (exact) return pathname === to
-    // 「控制台」按钮：仅在 /dashboard 主页或 /settings/* 时高亮
+    // "Console" button: highlighted only on the /dashboard home page or under /settings/*
     if (to === '/dashboard') {
       return pathname === '/dashboard' || pathname.startsWith('/settings/')
     }
