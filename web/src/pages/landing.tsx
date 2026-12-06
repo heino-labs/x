@@ -18,7 +18,6 @@ import { HomepageRecommendations } from '@/features/recommendation/recommendatio
 import { SkillCard } from '@/features/skill/skill-card'
 import { SkeletonList } from '@/shared/components/skeleton-loader'
 import { useSearchSkills } from '@/shared/hooks/use-skill-queries'
-import { useInView } from '@/shared/hooks/use-in-view'
 import { Button } from '@/shared/ui/button'
 import { useSitePresentation, presentationText } from '@/shared/hooks/use-site-presentation'
 import { presentationItemVisible } from '@/shared/lib/presentation-content'
@@ -29,8 +28,6 @@ interface HeroSkillItem {
   namespace: string
   summaryKey: string
   version: string
-  badgeClassName: string
-  statusClassName: string
 }
 
 const HERO_SKILLS: HeroSkillItem[] = [
@@ -39,32 +36,24 @@ const HERO_SKILLS: HeroSkillItem[] = [
     namespace: 'global',
     summaryKey: 'landing.experience.demoSkills.weather',
     version: '1.3.0',
-    badgeClassName: 'bg-indigo-50 text-indigo-600 dark:bg-indigo-500/10 dark:text-indigo-300',
-    statusClassName: 'bg-emerald-500',
   },
   {
     name: 'git-helper',
     namespace: 'devtools',
     summaryKey: 'landing.experience.demoSkills.gitHelper',
     version: '2.1.0',
-    badgeClassName: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300',
-    statusClassName: 'bg-emerald-500',
   },
   {
     name: 'diagram-maker',
     namespace: 'global',
     summaryKey: 'landing.experience.demoSkills.diagramMaker',
     version: '0.9.2',
-    badgeClassName: 'bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300',
-    statusClassName: 'bg-amber-500',
   },
   {
     name: 'code-reviewer',
     namespace: 'devtools',
     summaryKey: 'landing.experience.demoSkills.codeReviewer',
     version: '1.5.0',
-    badgeClassName: 'bg-cyan-50 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300',
-    statusClassName: 'bg-emerald-500',
   },
 ]
 
@@ -109,10 +98,10 @@ function HeroBrowserMockup({ onSearch }: { onSearch: (query: string) => void }) 
               <button data-analytics-id="discovery.suggestion.search"
                 key={skill.name}
                 type="button"
-                className="group flex w-full items-center gap-3 rounded-lg border border-border/70 bg-background p-3 text-left transition-[transform,border-color,background-color,box-shadow] duration-150 hover:-translate-y-px hover:border-border hover:bg-secondary/60 hover:shadow-sm active:translate-y-0 active:scale-[0.995] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none"
+                className="group flex w-full items-center gap-3 rounded-lg border border-border/70 bg-background p-3 text-left transition-colors duration-150 hover:bg-secondary/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 onClick={() => onSearch(skill.name)}
               >
-                <span className={`flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg text-xs font-bold ${skill.badgeClassName}`}>
+                <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-secondary text-xs font-bold text-secondary-foreground">
                   {skill.name.slice(0, 1).toUpperCase()}
                 </span>
                 <span className="min-w-0 flex-1">
@@ -123,7 +112,6 @@ function HeroBrowserMockup({ onSearch }: { onSearch: (query: string) => void }) 
                   <span className="block truncate text-xs text-muted-foreground">{t(skill.summaryKey)}</span>
                 </span>
                 <span className="flex-shrink-0 text-right">
-                  <span className={`mb-1 inline-block h-2 w-2 rounded-full ${skill.statusClassName}`} />
                   <span className="block font-mono text-xs text-muted-foreground">v{skill.version}</span>
                 </span>
               </button>
@@ -186,12 +174,6 @@ function LandingIntroduction() {
   const handleSkillClick = (namespace: string, slug: string) => {
     navigate({ to: `/space/${namespace}/${encodeURIComponent(slug)}` })
   }
-
-  const heroView = useInView()
-  const featuresView = useInView()
-  const quickStartView = useInView()
-  const popularView = useInView()
-  const latestView = useInView()
 
   const handleSearch = (query: string) => {
     const normalized = normalizeSearchQuery(query)
@@ -259,26 +241,23 @@ function LandingIntroduction() {
 
   return (
     <>
-      {settings.sections.hero.enabled && <main ref={heroView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full overflow-hidden py-16 scroll-fade-up${heroView.inView ? ' in-view' : ''} md:py-20`}>
-        <div className="absolute inset-0 -z-10">
-          <div className="absolute left-1/2 top-0 h-[400px] w-[900px] -translate-x-1/2 rounded-full bg-secondary blur-3xl" />
-        </div>
-        <div className={`${APP_FRAME_CLASS_NAME} grid grid-cols-1 items-start gap-12 ${presentationItemVisible(settings, 'hero', 'preview') ? 'lg:grid-cols-2' : ''} lg:items-center lg:gap-16`}>
+      {settings.sections.hero.enabled && <main className="[overflow-wrap:anywhere] relative z-10 w-full overflow-hidden py-12 md:py-16">
+        <div className={`${APP_FRAME_CLASS_NAME} grid grid-cols-1 items-start gap-10 ${presentationItemVisible(settings, 'hero', 'preview') ? 'lg:grid-cols-2' : ''} lg:items-center lg:gap-14`}>
           <div>
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-border/70 bg-secondary/80 px-3 py-1.5 text-xs font-medium text-muted-foreground">
-              <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-border/70 bg-secondary/80 px-3 py-1 text-xs font-medium text-muted-foreground">
+              <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground/60" />
               {text('hero', 'badge')}
             </div>
 
-            <h1 className="mb-5 max-w-2xl whitespace-pre-wrap [overflow-wrap:anywhere] text-4xl font-medium leading-[1.12] tracking-tight text-foreground md:text-5xl">
+            <h1 className="mb-4 max-w-2xl whitespace-pre-wrap [overflow-wrap:anywhere] text-3xl font-medium leading-[1.15] tracking-tight text-foreground md:text-4xl">
               {text('hero', 'title')}
             </h1>
 
-            <p className="mb-8 max-w-xl whitespace-pre-wrap [overflow-wrap:anywhere] text-lg leading-relaxed text-muted-foreground">
+            <p className="mb-6 max-w-xl whitespace-pre-wrap [overflow-wrap:anywhere] text-base leading-relaxed text-muted-foreground">
               {text('hero', 'description')}
             </p>
 
-            <div className="mb-8 flex flex-wrap gap-3">
+            <div className="mb-6 flex flex-wrap gap-3">
               {presentationItemVisible(settings, 'hero', 'primaryAction') && <Link data-analytics-id="skill.publish.open" to="/dashboard/publish" className="btn-pill btn-pill-primary">
                 {text('hero', 'primaryActionLabel')}
               </Link>}
@@ -307,25 +286,25 @@ function LandingIntroduction() {
 
       {settings.sections.hero.enabled && <div className={APP_FRAME_CLASS_NAME}><div className="h-px bg-border/70" /></div>}
 
-      {settings.sections.capabilities.enabled && <section ref={featuresView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full bg-background py-16 scroll-fade-up${featuresView.inView ? ' in-view' : ''} md:py-20`}>
+      {settings.sections.capabilities.enabled && <section className="[overflow-wrap:anywhere] relative z-10 w-full bg-background py-10 md:py-14">
         <div className={APP_FRAME_CLASS_NAME}>
-          <div className="mb-12 max-w-3xl">
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{text('capabilities', 'eyebrow')}</p>
-            <h2 className="mb-4 text-3xl font-medium tracking-tight text-foreground md:text-4xl">
+          <div className="mb-8 max-w-3xl">
+            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{text('capabilities', 'eyebrow')}</p>
+            <h2 className="mb-3 text-2xl font-medium tracking-tight text-foreground md:text-3xl">
               {text('capabilities', 'title')}
             </h2>
-            <p className="max-w-2xl text-lg leading-relaxed text-muted-foreground">
+            <p className="max-w-2xl text-base leading-relaxed text-muted-foreground">
               {text('capabilities', 'description')}
             </p>
           </div>
 
           {visibleFeatures.length > 0 && <div className={`grid grid-cols-1 overflow-hidden rounded-2xl border border-border/70 bg-border/70 ${featureColumns}`}>
             {visibleFeatures.map((feature, index) => (
-              <div key={feature.id} className={`bg-card p-7 transition-colors hover:bg-secondary/50${index === visibleFeatures.length - 1 && visibleFeatures.length === 3 ? ' md:col-span-2 lg:col-span-1' : index === visibleFeatures.length - 1 && visibleFeatures.length === 5 ? ' md:col-span-2 lg:col-span-2' : ''}`}>
-                <div className="mb-5 flex h-10 w-10 items-center justify-center rounded-lg bg-secondary text-foreground">
+              <div key={feature.id} className={`bg-card p-5${index === visibleFeatures.length - 1 && visibleFeatures.length === 3 ? ' md:col-span-2 lg:col-span-1' : index === visibleFeatures.length - 1 && visibleFeatures.length === 5 ? ' md:col-span-2 lg:col-span-2' : ''}`}>
+                <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-secondary text-foreground">
                   {feature.icon}
                 </div>
-                <h3 className="mb-2 text-base font-semibold text-foreground">{feature.title}</h3>
+                <h3 className="mb-1.5 text-sm font-semibold text-foreground">{feature.title}</h3>
                 <p className="text-sm leading-relaxed text-muted-foreground">{feature.description}</p>
               </div>
             ))}
@@ -333,18 +312,18 @@ function LandingIntroduction() {
         </div>
       </section>}
 
-      {settings.sections.quickStart.enabled && <div ref={quickStartView.ref} className={`scroll-fade-up${quickStartView.inView ? ' in-view' : ''}`}>
+      {settings.sections.quickStart.enabled && <div>
         <LandingQuickStartSection />
       </div>}
 
       {settings.sections.curated?.enabled !== false && <HomepageRecommendations />}
 
-      {settings.sections.popular.enabled && <section ref={popularView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full bg-background py-16 scroll-fade-up${popularView.inView ? ' in-view' : ''} md:py-20`}>
-        <div className={`${APP_FRAME_CLASS_NAME} space-y-6`}>
+      {settings.sections.popular.enabled && <section className="[overflow-wrap:anywhere] relative z-10 w-full bg-background py-10 md:py-14">
+        <div className={`${APP_FRAME_CLASS_NAME} space-y-5`}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{text('popular', 'eyebrow')}</p>
-              <h2 className="mb-2 text-3xl font-medium tracking-tight text-foreground">{popularTitle}</h2>
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{text('popular', 'eyebrow')}</p>
+              <h2 className="mb-2 text-2xl font-medium tracking-tight text-foreground">{popularTitle}</h2>
               <p className="text-sm text-muted-foreground">{popularDescription}</p>
             </div>
             <Button data-analytics-id="discovery.popular.open"
@@ -359,8 +338,8 @@ function LandingIntroduction() {
             <SkeletonList count={6} />
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {popularSkills?.items.map((skill, idx) => (
-                <div key={skill.id} className={`animate-fade-up delay-${Math.min(idx + 1, 6)}`}>
+              {popularSkills?.items.map((skill) => (
+                <div key={skill.id}>
                   <SkillCard analyticsId="skill.card.open" skill={skill} onClick={() => handleSkillClick(skill.namespace, skill.slug)} />
                 </div>
               ))}
@@ -369,12 +348,12 @@ function LandingIntroduction() {
         </div>
       </section>}
 
-      {settings.sections.latest.enabled && <section ref={latestView.ref} className={`[overflow-wrap:anywhere] relative z-10 w-full border-y border-border/70 bg-secondary/70 py-16 scroll-fade-up${latestView.inView ? ' in-view' : ''} md:py-20`}>
-        <div className={`${APP_FRAME_CLASS_NAME} space-y-6`}>
+      {settings.sections.latest.enabled && <section className="[overflow-wrap:anywhere] relative z-10 w-full border-y border-border/70 bg-secondary/70 py-10 md:py-14">
+        <div className={`${APP_FRAME_CLASS_NAME} space-y-5`}>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{text('latest', 'eyebrow')}</p>
-              <h2 className="mb-2 text-3xl font-medium tracking-tight text-foreground">{latestTitle}</h2>
+              <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">{text('latest', 'eyebrow')}</p>
+              <h2 className="mb-2 text-2xl font-medium tracking-tight text-foreground">{latestTitle}</h2>
               <p className="text-sm text-muted-foreground">{latestDescription}</p>
             </div>
             <Button data-analytics-id="discovery.latest.open"
@@ -389,8 +368,8 @@ function LandingIntroduction() {
             <SkeletonList count={6} />
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {latestSkills?.items.map((skill, idx) => (
-                <div key={skill.id} className={`animate-fade-up delay-${Math.min(idx + 1, 6)}`}>
+              {latestSkills?.items.map((skill) => (
+                <div key={skill.id}>
                   <SkillCard analyticsId="skill.card.open" skill={skill} onClick={() => handleSkillClick(skill.namespace, skill.slug)} />
                 </div>
               ))}

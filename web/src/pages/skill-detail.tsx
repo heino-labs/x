@@ -2,7 +2,7 @@ import { startTransition, useCallback, useEffect, useRef, useState, type MouseEv
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowUpCircle, Boxes, ChevronDown, ChevronUp, Clock, Folder, Globe, Lock, RefreshCw, ShieldCheck, Terminal, User, Users } from 'lucide-react'
+import { ArrowLeft, ArrowUpCircle, Boxes, ChevronDown, ChevronUp, Clock, Globe, Lock, RefreshCw, ShieldCheck, Terminal, User, Users } from 'lucide-react'
 import { SkillInstructions } from '@/features/skill/skill-instructions'
 import { useCrossSourceTwin } from '@/features/skill/cross-source-twin'
 import { CrossSourceTwinNotice } from '@/features/skill/cross-source-twin-notice'
@@ -171,7 +171,6 @@ export function SkillDetailPage() {
   // File preview state
   const [previewNode, setPreviewNode] = useState<FileTreeNode | null>(null)
   const [previewDialogOpen, setPreviewDialogOpen] = useState(false)
-  const [fileBrowserOpen, setFileBrowserOpen] = useState(true)
   const overviewContentRef = useRef<HTMLDivElement | null>(null)
   const overviewSectionRef = useRef<HTMLDivElement | null>(null)
   const overviewLayoutQuietRef = useRef(false)
@@ -1250,71 +1249,78 @@ export function SkillDetailPage() {
 
       {/* Sidebar */}
       <aside className="w-full lg:w-80 flex-shrink-0 space-y-5">
-        {/* File Tree Sidebar — collapsible, mirrors SecurityAuditSummary card pattern */}
-        {files && files.length > 0 && (
-          <Card className="p-5 space-y-3">
-            <button data-analytics-id="skill.browser.toggle"
-              type="button"
-              className="flex w-full items-center gap-2 text-left"
-              aria-expanded={fileBrowserOpen}
-              onClick={() => setFileBrowserOpen((v) => !v)}
+        <Card className="p-5 space-y-4">
+          <div className="flex items-center gap-2">
+            <Terminal className="w-4 h-4 text-primary" />
+            <span className="text-sm font-semibold font-heading text-foreground">{t('skillDetail.install')}</span>
+          </div>
+          {selectedVersionEntry && isVersionInstallable && canInteract && (
+            <>
+              {skill.status === 'ARCHIVED' && (
+                <p className="text-sm text-muted-foreground">{t('skillDetail.archivedInstallHint')}</p>
+              )}
+              <InstallCommand analyticsId="skill.command.copy"
+                namespace={namespace}
+                slug={slug}
+                version={selectedVersionEntry.version} skillhubAnalyticsId="skill.command.skillhub.select"
+              />
+            </>
+          )}
+          <div className="grid grid-cols-3 gap-2">
+            <Button data-analytics-id="skill.download.request"
+              className="h-full w-full flex-col gap-1 whitespace-normal rounded-xl border-border/60 bg-background px-2 py-3 text-xs leading-tight hover:bg-accent"
+              variant="outline"
+              onClick={handleDownload}
+              disabled={!selectedVersionEntry || skill.status === 'ARCHIVED' || !isVersionDownloadable}
             >
-              <Folder className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-semibold font-heading text-foreground">
-                {t('fileTree.title')}
-              </span>
-              <span className="text-xs text-muted-foreground ml-auto mr-2">
-                {files.length}
-              </span>
-              <span className={cn(
-                'text-muted-foreground transition-transform duration-200',
-                fileBrowserOpen && 'rotate-180'
-              )}>
-                <ChevronDown className="h-4 w-4" />
-              </span>
-            </button>
-            {fileBrowserOpen && (
-              <div className="max-h-[400px] overflow-y-auto -mx-5 px-5">
-                <FileTree analyticsId="skill.file.open" files={files} onFileClick={handleFileClick} bare />
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
+              </svg>
+              <span className="flex min-h-8 items-start justify-center text-center">{t('skillDetail.download')}</span>
+            </Button>
+
+            <ShareButton
+              namespace={namespace}
+              slug={slug}
+              description={skill.summary}
+            />
+
+            <InstallForAgentButton analyticsId="skill.prompt.copy"
+              namespace={namespace}
+              slug={slug}
+              version={selectedVersionEntry?.version ?? publishedVersion?.version ?? ''}
+              disabled={!selectedVersionEntry || skill.status === 'ARCHIVED' || !isVersionInstallable}
+            />
+          </div>
+        </Card>
+
+        <Card className="p-5 space-y-4">
+          <div className="grid grid-cols-2 gap-x-4 gap-y-3">
+            <div className="min-w-0">
+              <div className="text-xs text-muted-foreground">{t('skillDetail.version')}</div>
+              <div className="mt-0.5 break-all font-mono text-sm font-semibold leading-snug text-foreground">
+                {selectedVersionEntry ? selectedVersionEntry.syncRevision != null
+                  ? t('review.githubRevisionValue', { count: selectedVersionEntry.syncRevision })
+                  : `v${selectedVersionEntry.version}` : '—'}
               </div>
-            )}
-          </Card>
-        )}
-
-        <Card className="p-5 space-y-5">
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">{t('skillDetail.version')}</div>
-            <div className="max-w-[11rem] break-all text-right font-mono font-semibold leading-snug text-foreground">
-              {selectedVersionEntry ? selectedVersionEntry.syncRevision != null
-                ? t('review.githubRevisionValue', { count: selectedVersionEntry.syncRevision })
-                : `v${selectedVersionEntry.version}` : '—'}
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs text-muted-foreground">{t('skillDetail.downloads')}</div>
+              <div className="mt-0.5 text-sm font-semibold text-foreground">{formatCompactCount(skill.downloadCount)}</div>
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs text-muted-foreground">{t('skillDetail.rating')}</div>
+              <div className="mt-0.5 text-sm font-semibold text-foreground">
+                {skill.ratingCount > 0 && skill.ratingAvg !== undefined ? `${skill.ratingAvg.toFixed(1)} / 5` : t('skillDetail.ratingNone')}
+              </div>
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs text-muted-foreground">{t('skillDetail.namespaceLabel')}</div>
+              <div className="mt-1"><NamespaceBadge type="GLOBAL" name={namespace} /></div>
             </div>
           </div>
 
-          <div className="h-px bg-border/40" />
-
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">{t('skillDetail.downloads')}</div>
-            <div className="font-semibold text-foreground">{formatCompactCount(skill.downloadCount)}</div>
-          </div>
-
-          <div className="h-px bg-border/40" />
-
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">{t('skillDetail.rating')}</div>
-            <div className="font-semibold text-foreground">
-              {skill.ratingCount > 0 && skill.ratingAvg !== undefined ? `${skill.ratingAvg.toFixed(1)} / 5` : t('skillDetail.ratingNone')}
-            </div>
-          </div>
-
-          <div className="h-px bg-border/40" />
-
-          <div className="flex items-center justify-between">
-            <div className="text-sm text-muted-foreground">{t('skillDetail.namespaceLabel')}</div>
-            <NamespaceBadge type="GLOBAL" name={namespace} />
-          </div>
-
-          <div className="h-px bg-border/40" />
+          <div className="border-t border-border/40" />
 
           <div className="space-y-3">
             {canInteract ? (
@@ -1439,23 +1445,6 @@ export function SkillDetailPage() {
           )}
         </Card>
 
-        {selectedVersionEntry && isVersionInstallable && canInteract && (
-          <Card className="p-5 space-y-4">
-            <div className="flex items-center gap-2">
-              <Terminal className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-semibold font-heading text-foreground">{t('skillDetail.install')}</span>
-            </div>
-            {skill.status === 'ARCHIVED' && (
-              <p className="text-sm text-muted-foreground">{t('skillDetail.archivedInstallHint')}</p>
-            )}
-            <InstallCommand analyticsId="skill.command.copy"
-              namespace={namespace}
-              slug={slug}
-              version={selectedVersionEntry.version} skillhubAnalyticsId="skill.command.skillhub.select"
-            />
-          </Card>
-        )}
-
         {hasPublishedPendingReview && ownerPreviewVersion && (
           <Card className="border-amber-500/30 bg-amber-500/5 p-5 space-y-4">
             <div className="space-y-1">
@@ -1497,32 +1486,6 @@ export function SkillDetailPage() {
             </Button>
           </Card>
         )}
-
-        <Button data-analytics-id="skill.download.request"
-          className="w-full"
-          variant="outline"
-          size="lg"
-          onClick={handleDownload}
-          disabled={!selectedVersionEntry || skill.status === 'ARCHIVED' || !isVersionDownloadable}
-        >
-          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
-          </svg>
-          {t('skillDetail.download')}
-        </Button>
-
-        <ShareButton
-          namespace={namespace}
-          slug={slug}
-          description={skill.summary}
-        />
-
-        <InstallForAgentButton analyticsId="skill.prompt.copy"
-          namespace={namespace}
-          slug={slug}
-          version={selectedVersionEntry?.version ?? publishedVersion?.version ?? ''}
-          disabled={!selectedVersionEntry || skill.status === 'ARCHIVED' || !isVersionInstallable}
-        />
 
         {canManageSecurityScan && securityAuditVersion && (
           <SecurityAuditSummary

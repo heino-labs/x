@@ -250,10 +250,10 @@ export function Layout() {
         <div className={`${APP_FRAME_CLASS_NAME} py-12 md:py-16`}>
           <div className={`grid grid-cols-2 gap-8 ${['md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3', 'md:grid-cols-4', 'md:grid-cols-5'][['product', 'developers', 'project', 'resources'].filter(item => presentationItemVisible(presentation, 'footer', item)).length]}`}>
             <div className="col-span-2 md:col-span-1">
-              <div className="mb-4 flex items-center gap-2.5">
-                <BrandMark className="h-8 w-8 rounded-lg bg-background ring-1 ring-border/70" />
+              <Link data-analytics-id="navigation.home.open" to="/" aria-label={presentation.siteName ?? 'HT PLUS'} className="mb-4 flex w-fit items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+                <BrandMark alt="" className="h-8 w-8 rounded-lg bg-background ring-1 ring-border/70" />
                 <span className="min-w-0 font-semibold text-foreground [overflow-wrap:anywhere]">{presentation.siteName ?? 'HT PLUS'}</span>
-              </div>
+              </Link>
               <p className="text-sm text-muted-foreground">{presentationText(presentation, 'footer', 'description', i18n.resolvedLanguage, t)}</p>
             </div>
 
@@ -289,14 +289,16 @@ export function Layout() {
               <h4 className="mb-4 text-sm font-semibold text-foreground">{presentationText(presentation, 'footer', 'resourcesTitle', i18n.resolvedLanguage, t)}</h4>
               <ul className="space-y-2.5 text-sm text-muted-foreground">
                 <li><a data-analytics-id="navigation.community.open" href={presentationLinkUrl(presentation, 'community')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'communityLabel', i18n.resolvedLanguage, t)}</a></li>
-                <li><Link data-analytics-id="navigation.privacy.open" to="/privacy" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'privacyLabel', i18n.resolvedLanguage, t)}</Link></li>
-                <li><Link data-analytics-id="navigation.terms.open" to="/terms" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'termsLabel', i18n.resolvedLanguage, t)}</Link></li>
               </ul>
             </div>}
           </div>
 
-          <div className="mt-10 border-t border-border/70 pt-7 text-xs text-muted-foreground">
+          <div className="mt-10 flex flex-col gap-3 border-t border-border/70 pt-7 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
             <span>{presentationText(presentation, 'footer', 'copyright', i18n.resolvedLanguage, t)}</span>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              <Link data-analytics-id="navigation.privacy.open" to="/privacy" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'privacyLabel', i18n.resolvedLanguage, t)}</Link>
+              <Link data-analytics-id="navigation.terms.open" to="/terms" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'termsLabel', i18n.resolvedLanguage, t)}</Link>
+            </div>
           </div>
         </div>
       </footer>
