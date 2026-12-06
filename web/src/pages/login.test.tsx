@@ -1,0 +1,316 @@
+/** @vitest-environment jsdom */
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { createInstance } from 'i18next'
+import { I18nextProvider } from 'react-i18next'
+import viLocale from '@/i18n/locales/vi.json'
+import { afterEach } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+
+const authMethodsFixture = vi.hoisted(() => ({
+  localize: false,
+  reason: undefined as string | undefined,
+  enterpriseError: undefined as string | undefined,
+  methods: [] as Array<{ id: string, methodType: string }>,
+  bootstrapEnabled: false,
+  enterpriseEnabled: false,
+  directEnabled: false,
+  isError: false,
+  localCapabilitiesMissing: false,
+  localCapabilitiesError: false,
+  refetchAuthMethods: vi.fn(),
+  refetchLocalCapabilities: vi.fn(),
+  returnTo: '',
+  navigate: vi.fn(),
+  mutateAsync: vi.fn(),
+  passwordEnabled: true,
+  registrationAvailable: true,
+}))
+
+const vietnameseI18n = createInstance()
+
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
+  useNavigate: () => authMethodsFixture.navigate,
+  useSearch: () => ({
+    returnTo: authMethodsFixture.returnTo,
+    reason: authMethodsFixture.reason,
+    enterpriseError: authMethodsFixture.enterpriseError,
+  }),
+}))
+
+vi.mock('react-i18next', async () => {
+  const actual = await vi.importActual<typeof import('react-i18next')>('react-i18next')
+  return {
+    ...actual,
+    useTranslation: () => ({
+      t: (key: string) => authMethodsFixture.localize ? vietnameseI18n.t(key) : key,
+      i18n: { resolvedLanguage: 'en' },
+    }),
+  }
+})
+
+vi.mock('lucide-react', () => ({
+  ArrowRight: () => null,
+  Eye: () => null,
+  EyeOff: () => null,
+  LockKeyhole: () => null,
+  UserRound: () => null,
+}))
+
+vi.mock('@/api/client', () => ({
+  getDirectAuthRuntimeConfig: () => ({ enabled: authMethodsFixture.directEnabled, provider: 'local' }),
+  getSessionBootstrapRuntimeConfig: () => ({ enabled: authMethodsFixture.bootstrapEnabled, provider: 'proxy' }),
+  getEnterpriseOidcRuntimeConfig: () => ({ enabled: authMethodsFixture.enterpriseEnabled }),
+}))
+
+vi.mock('@/features/auth/auth-shell', () => ({
+  AuthShell: ({ children }: { children: unknown }) => children,
+}))
+
+vi.mock('@/features/auth/login-button', () => ({
+  AuthMethodButtonList: () => null,
+  LoginButton: () => null,
+}))
+
+vi.mock('@/features/auth/session-bootstrap-entry', () => ({
+  SessionBootstrapEntry: () => <p>session bootstrap</p>,
+}))
+
+vi.mock('@/features/auth/enterprise-login-entry', () => ({
+  EnterpriseLoginEntry: () => <p>organization discovery</p>,
+}))
+
+vi.mock('@/features/auth/use-auth-methods', () => ({
+  useAuthMethods: () => ({
+    data: authMethodsFixture.methods,
+    isError: authMethodsFixture.isError,
+    refetch: authMethodsFixture.refetchAuthMethods,
+  }),
+}))
+
+vi.mock('@/features/auth/use-local-auth-capabilities', () => ({
+  useLocalAuthCapabilities: () => ({
+    data: authMethodsFixture.localCapabilitiesMissing ? undefined : {
+      passwordLoginEnabled: authMethodsFixture.passwordEnabled,
+      selfRegistrationEnabled: authMethodsFixture.registrationAvailable,
+      registrationAvailable: authMethodsFixture.registrationAvailable,
+    },
+    isError: authMethodsFixture.localCapabilitiesError,
+    refetch: authMethodsFixture.refetchLocalCapabilities,
+  }),
+}))
+
+vi.mock('@/features/auth/use-password-login', () => ({
+  usePasswordLogin: () => ({
+    mutateAsync: authMethodsFixture.mutateAsync,
+    isPending: false,
+    error: null,
+  }),
+}))
+
+vi.mock('@/shared/ui/button', () => ({
+  Button: ({ children, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => <button {...props}>{children}</button>,
+}))
+
+vi.mock('@/shared/ui/input', () => ({
+  Input: (props: React.InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
+}))
+
+import { renderToStaticMarkup } from 'react-dom/server'
+import { LoginPage } from './login'
+
+describe('LoginPage', () => {
+  afterEach(() => {
+    cleanup()
+    authMethodsFixture.localize = false
+    authMethodsFixture.reason = undefined
+    authMethodsFixture.enterpriseError = undefined
+    authMethodsFixture.methods = []
+    authMethodsFixture.bootstrapEnabled = false
+    authMethodsFixture.enterpriseEnabled = false
+    authMethodsFixture.directEnabled = false
+    authMethodsFixture.isError = false
+    authMethodsFixture.localCapabilitiesMissing = false
+    authMethodsFixture.localCapabilitiesError = false
+    authMethodsFixture.refetchAuthMethods.mockClear()
+    authMethodsFixture.refetchLocalCapabilities.mockClear()
+    authMethodsFixture.passwordEnabled = true
+    authMethodsFixture.registrationAvailable = true
+    authMethodsFixture.returnTo = ''
+    authMethodsFixture.navigate.mockClear()
+    authMethodsFixture.mutateAsync.mockClear()
+  })
+
+  it('exports a named component function', () => {
+    expect(typeof LoginPage).toBe('function')
+  })
+
+  it('renders the login title and form elements', () => {
+    const html = renderToStaticMarkup(<LoginPage />)
+
+    expect(html).toContain('login.title')
+    expect(html).toContain('login.subtitle')
+    expect(html).toContain('login.submit')
+    expect(html).not.toContain('login.tabEnterprise')
+    expect(html).toContain('login.register')
+  })
+
+  it('renders a complete Vietnamese agreement with working policy links', async () => {
+    await vietnameseI18n.init({ lng: 'vi', resources: { vi: { translation: viLocale } } })
+    authMethodsFixture.localize = true
+    render(<I18nextProvider i18n={vietnameseI18n}><LoginPage /></I18nextProvider>)
+    const terms = screen.getByRole('link', { name: 'Điều khoản dịch vụ' })
+    const privacy = screen.getByRole('link', { name: 'Chính sách quyền riêng tư' })
+    expect(terms.getAttribute('href')).toBe('/terms')
+    expect(privacy.getAttribute('href')).toBe('/privacy')
+    expect(terms.parentElement?.textContent).toBe('Đăng nhập đồng nghĩa với việc bạn đồng ý với Điều khoản dịch vụ và Chính sách quyền riêng tư')
+  })
+
+  it('shows a translated disabled-account reason instead of a missing key', async () => {
+    await vietnameseI18n.init({ lng: 'vi', resources: { vi: { translation: viLocale } } })
+    authMethodsFixture.localize = true
+    authMethodsFixture.reason = 'accountDisabled'
+    render(<I18nextProvider i18n={vietnameseI18n}><LoginPage /></I18nextProvider>)
+    expect(screen.getByText('Tài khoản này đã bị vô hiệu hóa')).toBeTruthy()
+  })
+
+  it('prompts the user to retry organization login after an unavailable callback', () => {
+    authMethodsFixture.enterpriseEnabled = true
+    authMethodsFixture.enterpriseError = 'unavailable'
+    render(<LoginPage />)
+
+    expect(screen.getByRole('alert').textContent).toBe('login.enterpriseSignInUnavailable')
+    expect(screen.getByRole('button', { name: 'login.tabEnterprise' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByText('organization discovery').closest('[hidden]')).toBeNull()
+  })
+
+  it('hides password and registration entry when local authentication is disabled', () => {
+    authMethodsFixture.passwordEnabled = false
+    authMethodsFixture.registrationAvailable = false
+    const html = renderToStaticMarkup(<LoginPage />)
+    expect(html).not.toContain('login.submit')
+    expect(html).not.toContain('login.register')
+    expect(html).toContain('systemConfig.passwordDisabled')
+  })
+
+  it('does not expose password routing details when direct login is configured', () => {
+    authMethodsFixture.directEnabled = true
+    const html = renderToStaticMarkup(<LoginPage />)
+
+    expect(html).toContain('login.submit')
+    expect(html).not.toContain('login.passwordCompatHint')
+  })
+
+  it('returns to the home page after direct login without an explicit destination', async () => {
+    render(<LoginPage />)
+    fireEvent.change(screen.getByLabelText('login.username'), { target: { value: 'user1' } })
+    fireEvent.change(screen.getByLabelText('login.password'), { target: { value: 'password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'login.submit' }))
+    await waitFor(() => expect(authMethodsFixture.navigate).toHaveBeenCalledWith({ to: '/' }))
+  })
+
+  it('returns to the original local page after direct login', async () => {
+    authMethodsFixture.returnTo = '/skills?tab=mine'
+    render(<LoginPage />)
+    fireEvent.change(screen.getByLabelText('login.username'), { target: { value: 'user1' } })
+    fireEvent.change(screen.getByLabelText('login.password'), { target: { value: 'password' } })
+    fireEvent.click(screen.getByRole('button', { name: 'login.submit' }))
+    await waitFor(() => expect(authMethodsFixture.navigate).toHaveBeenCalledWith({ to: '/skills?tab=mine' }))
+  })
+
+  it('replaces the password form with configured session bootstrap and can switch back', () => {
+    authMethodsFixture.bootstrapEnabled = true
+    render(<LoginPage />)
+    const personal = screen.getByRole('button', { name: 'login.tabPersonal' })
+    const organization = screen.getByRole('button', { name: 'login.tabEnterprise' })
+
+    expect(personal.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByLabelText('login.password').closest('[hidden]')).toBeNull()
+
+    fireEvent.click(organization)
+    expect(organization.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByLabelText('login.password').closest('[hidden]')).not.toBeNull()
+    expect(screen.getByText('session bootstrap').closest('[hidden]')).toBeNull()
+
+    fireEvent.click(personal)
+    expect(screen.getByLabelText('login.password').closest('[hidden]')).toBeNull()
+    expect(screen.getByText('session bootstrap').closest('[hidden]')).not.toBeNull()
+  })
+
+  it('does not show an organization entry when bootstrap is not configured', () => {
+    render(<LoginPage />)
+
+    expect(screen.queryByRole('button', { name: 'login.tabEnterprise' })).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByLabelText('login.password').closest('[hidden]')).toBeNull()
+  })
+
+  it('keeps password login available without a warning when the method catalog fails', () => {
+    authMethodsFixture.methods = []
+    authMethodsFixture.isError = true
+    render(<LoginPage />)
+
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'login.tabEnterprise' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'login.submit' })).toBeTruthy()
+  })
+
+  it('hides an unusable session bootstrap entry when the web runtime is not configured', () => {
+    authMethodsFixture.methods = [{ id: 'proxy', methodType: 'SESSION_BOOTSTRAP' }]
+    render(<LoginPage />)
+
+    expect(screen.queryByRole('button', { name: 'login.tabEnterprise' })).toBeNull()
+    expect(screen.queryByText('session bootstrap')).toBeNull()
+  })
+
+  it('keeps the advertised password form available when registration capabilities fail', () => {
+    authMethodsFixture.localCapabilitiesMissing = true
+    authMethodsFixture.localCapabilitiesError = true
+    authMethodsFixture.methods = [{ id: 'local-password', methodType: 'PASSWORD' }]
+    render(<LoginPage />)
+
+    expect(screen.getByRole('button', { name: 'login.submit' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: 'login.register' })).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('lets the user retry unavailable sign-in configuration without showing an unconfirmed form', () => {
+    authMethodsFixture.localCapabilitiesMissing = true
+    authMethodsFixture.localCapabilitiesError = true
+    authMethodsFixture.isError = true
+    const { rerender } = render(<LoginPage />)
+
+    expect(screen.getByRole('alert').textContent).toBe('login.configUnavailable')
+    expect(screen.queryByRole('button', { name: 'login.submit' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'login.retryConfig' }))
+    expect(authMethodsFixture.refetchLocalCapabilities).toHaveBeenCalledOnce()
+    expect(authMethodsFixture.refetchAuthMethods).toHaveBeenCalledOnce()
+
+    authMethodsFixture.localCapabilitiesMissing = false
+    authMethodsFixture.localCapabilitiesError = false
+    authMethodsFixture.isError = false
+    rerender(<LoginPage />)
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'login.submit' })).toBeTruthy()
+  })
+
+  it('honors an explicitly disabled password capability even if the catalog advertises password', () => {
+    authMethodsFixture.passwordEnabled = false
+    authMethodsFixture.registrationAvailable = false
+    authMethodsFixture.methods = [{ id: 'local-password', methodType: 'PASSWORD' }]
+    render(<LoginPage />)
+
+    expect(screen.queryByRole('button', { name: 'login.submit' })).toBeNull()
+    expect(screen.getByText('systemConfig.passwordDisabled')).toBeTruthy()
+  })
+
+  it('preserves configured session bootstrap when the method catalog is unavailable', () => {
+    authMethodsFixture.methods = []
+    authMethodsFixture.bootstrapEnabled = true
+    authMethodsFixture.isError = true
+    render(<LoginPage />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'login.tabEnterprise' }))
+    expect(screen.getByText('session bootstrap').closest('[hidden]')).toBeNull()
+  })
+})

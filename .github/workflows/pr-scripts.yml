@@ -1,0 +1,46 @@
+name: PR Scripts
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/**'
+      - 'scanner/**'
+      - 'docker-compose.yml'
+      - 'docs/examples/business-event-logs/**'
+      - 'docs/business-event-logs.md'
+      - 'Makefile'
+      - '.github/workflows/pr-cli.yml'
+      - '.github/workflows/deepwiki.yml'
+      - '.github/workflows/pr-e2e.yml'
+      - '.github/workflows/pr-tests.yml'
+      - '.github/workflows/security.yml'
+      - '.github/workflows/pr-scripts.yml'
+      - '.github/workflows/migration-preflight.yml'
+      - '**/*.py'
+
+permissions:
+  contents: read
+
+jobs:
+  scripts-tests:
+    name: Script Regression Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '21'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s scanner/tests -p 'test_*.py'
+      - run: bash scripts/tests/publish-cli-test.sh
+      - run: bash scripts/tests/storage-diagnostics-test.sh
+      - run: bash scripts/tests/smoke-test-admin-mode-test.sh
+      - run: bash scripts/tests/dev-web-host-test.sh
+      - run: bash scripts/tests/workflow-security-test.sh
+      - run: python3 -m unittest discover -s scripts/tests -p 'test_deepwiki_workflow.py' -v
+      - run: python3 -m unittest discover -s scripts/tests -p 'test_migration_preflight.py' -v

@@ -1,0 +1,1031 @@
+package com.iflytek.skillhub.controller.portal;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.contains;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.iflytek.skillhub.TestRedisConfig;
+import com.iflytek.skillhub.auth.connection.oidc.EnterpriseOidcProperties;
+import com.iflytek.skillhub.auth.connection.oidc.OidcConnectionProbe;
+import com.iflytek.skillhub.auth.connection.persistence.LoginConnectionRepository;
+import com.iflytek.skillhub.auth.federation.association.EnterpriseIdentityAssociationException;
+import com.iflytek.skillhub.auth.federation.association.EnterpriseIdentityAssociationService;
+import com.iflytek.skillhub.auth.federation.association.ExternalIdentity;
+import com.iflytek.skillhub.auth.federation.association.PreProvisionedLoginSubject;
+import com.iflytek.skillhub.auth.federation.config.EnterpriseIdentityRolloutProperties;
+import com.iflytek.skillhub.auth.federation.config.IdentityCoreProperties;
+import com.iflytek.skillhub.auth.federation.core.ExternalIdentityCoordinate;
+import com.iflytek.skillhub.auth.federation.core.IdentityAssertion;
+import com.iflytek.skillhub.auth.federation.core.IdentityCoreMode;
+import com.iflytek.skillhub.auth.federation.core.IdentityCorrelationPolicySettings;
+import com.iflytek.skillhub.auth.federation.core.SubjectRef;
+import com.iflytek.skillhub.auth.federation.core.SubjectType;
+import com.iflytek.skillhub.auth.rbac.PlatformPrincipal;
+import com.iflytek.skillhub.config.DirectoryProvisioningProperties;
+import com.iflytek.skillhub.domain.audit.AuditLogService;
+import com.iflytek.skillhub.domain.organization.DirectoryConnection;
+import com.iflytek.skillhub.domain.organization.MembershipSourceType;
+import com.iflytek.skillhub.domain.organization.Organization;
+import com.iflytek.skillhub.domain.organization.OrganizationMembership;
+import com.iflytek.skillhub.domain.organization.OrganizationMembershipRepository;
+import com.iflytek.skillhub.domain.organization.OrganizationRepository;
+import com.iflytek.skillhub.domain.organization.OrganizationRole;
+import com.iflytek.skillhub.domain.organization.OrganizationRoleBinding;
+import com.iflytek.skillhub.domain.user.UserAccount;
+import com.iflytek.skillhub.domain.user.UserStatus;
+import com.iflytek.skillhub.dto.ScimUserRequest;
+import com.iflytek.skillhub.search.SearchRebuildService;
+import com.iflytek.skillhub.service.DirectoryScimAppService;
+import com.iflytek.skillhub.service.OidcPreauthorizationService;
+import com.iflytek.skillhub.storage.ObjectStorageService;
+import com.iflytek.skillhub.support.PostgresTestImage;
+import jakarta.persistence.EntityManager;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.mock.mockito.SpyBean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+@SpringBootTest(properties = {
+        "skillhub.builtin-skills.enabled=false",
+        "skillhub.bootstrap.admin.enabled=false",
+        "skillhub.enterprise.oidc.enabled=true",
+        "skillhub.enterprise.oidc-login-enabled=true",
+        "skillhub.identity.core.mode=ACTIVE",
+        "skillhub.identity.directory.enabled=true",
+        "skillhub.enterprise.secret-envelope.active-key-id=fixture"
+})
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+@Import(TestRedisConfig.class)
+@Testcontainers
+class EnterpriseConnectionControllerIntegrationTest {
+    private static final String FAKE_CREDENTIAL = "fixture-oidc-credential";
+    private static final String CONNECTION_CONFIG = """
+            {"displayName":"Company login","issuer":"https://idp.example.com","clientId":"skillhub"}
+            """;
+
+    @Container
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(PostgresTestImage.name());
+
+    @DynamicPropertySource
+    static void postgres(DynamicPropertyRegistry registry) {
+        registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        registry.add("spring.datasource.username", POSTGRES::getUsername);
+        registry.add("spring.datasource.password", POSTGRES::getPassword);
+        registry.add("spring.datasource.driver-class-name", () -> "org.postgresql.Driver");
+        registry.add("spring.jpa.database-platform", () -> "org.hibernate.dialect.PostgreSQLDialect");
+        registry.add("spring.flyway.enabled", () -> true);
+        registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
+        // Dedicated test key, deterministic and never used by a running deployment.
+        registry.add("skillhub.enterprise.secret-envelope.keys",
+                () -> "fixture:" + Base64.getEncoder().encodeToString(new byte[32]));
+    }
+
+    @Autowired MockMvc mvc;
+    @Autowired ObjectMapper mapper;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired EntityManager entities;
+    @Autowired TransactionTemplate transaction;
+    @Autowired OrganizationRepository organizations;
+    @Autowired OrganizationMembershipRepository memberships;
+    @Autowired LoginConnectionRepository connections;
+    @Autowired EnterpriseOidcProperties settings;
+    @Autowired DirectoryProvisioningProperties directory;
+    @Autowired EnterpriseIdentityRolloutProperties rollout;
+    @Autowired IdentityCoreProperties core;
+    @Autowired DirectoryScimAppService scim;
+    @Autowired EnterpriseIdentityAssociationService associations;
+    @Autowired OidcPreauthorizationService preauthorizations;
+    @MockBean ObjectStorageService storage;
+    @MockBean SearchRebuildService searchRebuild;
+    @MockBean OidcConnectionProbe probe;
+    @SpyBean AuditLogService audit;
+
+    @Test
+    void listsAuthorizedDirectoryEmployeesWithLiteralSearchAndStablePagination() throws Exception {
+        Tenant tenant = tenant();
+        Tenant other = tenant();
+        enablePreauthorization(tenant);
+        String memberAdmin = addOrganizationViewer(tenant, OrganizationRole.MEMBER_ADMIN);
+        String auditor = addOrganizationViewer(tenant, OrganizationRole.ORG_AUDITOR);
+        String employee = directoryMember(tenant, "same%name", true);
+        String feishu = directoryMember(tenant, "same%name", false);
+        String another = directoryMember(tenant, "sameXname", true);
+        String foreign = directoryMember(other, "same%name", true);
+        var connection = activeConnectionWithNewerDraft(tenant);
+        String subject = "private-oidc-subject";
+        String claim = data(submit(tenant.identity(), preauthorizationPath(tenant), registration(employee, connection, subject)))
+                .path("claimId").asText();
+        var path = directoryEmployeesPath(tenant);
+
+        mvc.perform(get(path)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path).param("page", "-1").with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(path).param("size", "101").with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(path).with(authentication(auth(other.identity())))).andExpect(status().isForbidden());
+        employee(tenant, tenant.secrets(), employee).andExpect(status().isForbidden());
+        employee(other, tenant.identity(), foreign).andExpect(status().isForbidden());
+        employee(tenant, tenant.identity(), foreign).andExpect(status().isNotFound());
+        String manual = memberships.findCurrentByOrganizationIdAndUserId(tenant.id(), tenant.owner()).orElseThrow().getId();
+        employee(tenant, tenant.identity(), manual).andExpect(status().isNotFound());
+        mvc.perform(get(path).with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(3))
+                .andExpect(jsonPath("$.data.items.length()").value(3));
+
+        var expected = List.of(employee, feishu).stream().sorted().toList();
+        for (int page = 0; page < expected.size(); page++) {
+            mvc.perform(get(path).param("q", "  SAME%NAME  ").param("page", Integer.toString(page)).param("size", "1")
+                            .with(authentication(auth(tenant.identity()))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
+                    .andExpect(jsonPath("$.data.items.length()").value(1))
+                    .andExpect(jsonPath("$.data.items[0].membershipId").value(expected.get(page)));
+        }
+        mvc.perform(get(path).param("q", "same%name").param("page", "2").param("size", "1")
+                        .with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.items.length()").value(0));
+        mvc.perform(get(path).param("q", another).with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.items[0].registrationAllowed").value(true));
+
+        var detail = data(employee(tenant, tenant.identity(), employee)
+                .andExpect(jsonPath("$.data.pendingRegistration.claimId").value(claim))
+                .andExpect(jsonPath("$.data.pendingRegistration.loginConnectionId").value(connection.id()))
+                .andExpect(jsonPath("$.data.directoryConnectionId").value(directoryId(employee))));
+        assertThat(detail.toString()).doesNotContain(subject, "same%name@example.com", "subject", "issuer",
+                "secretHash", "tokenHint", "sourceUserName", "userId");
+        for (String actor : List.of(memberAdmin, auditor, tenant.owner())) {
+            employee(tenant, actor, employee).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.displayName").value("Employee same%name"))
+                    .andExpect(jsonPath("$.data.source").value("SCIM_2_0"))
+                    .andExpect(jsonPath("$.data.oidcLinked").value(false))
+                    .andExpect(jsonPath("$.data.pendingRegistration").doesNotExist())
+                    .andExpect(jsonPath("$.data.registrationAllowed").value(false));
+            mvc.perform(get(path).param("q", employee).with(authentication(auth(actor))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.items[0].pendingRegistration").doesNotExist());
+        }
+        employee(tenant, tenant.identity(), feishu).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.source").value("FEISHU"))
+                .andExpect(jsonPath("$.data.registrationAllowed").value(false));
+        submit(memberAdmin, preauthorizationPath(tenant), registration(another, connection, "blocked"))
+                .andExpect(status().isForbidden());
+        mvc.perform(delete(preauthorizationPath(tenant) + "/" + claim)
+                        .with(authentication(auth(auditor))).with(csrf()))
+                .andExpect(status().isForbidden());
+
+        String membersPath = "/api/v1/organizations/" + tenant.id() + "/members";
+        mvc.perform(get(membersPath).with(authentication(auth(tenant.identity())))).andExpect(status().isForbidden());
+        mvc.perform(get(membersPath).with(authentication(auth(memberAdmin))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[?(@.id == '%s')].directoryManaged", employee).value(contains(true)))
+                .andExpect(jsonPath("$.data.items[?(@.id == '%s')].directoryManaged", manual).value(contains(false)));
+    }
+
+    @Test
+    void showsOnlyAnActiveTenantOidcBindingForTheEmployeeAccount() throws Exception {
+        Tenant tenant = tenant();
+        Tenant other = tenant();
+        enablePreauthorization(tenant, other);
+        String employee = directoryMember(tenant, "employee", true);
+        String userId = addOrganizationViewer(other, OrganizationRole.MEMBER_ADMIN);
+        jdbc.update("UPDATE organization_membership SET user_id = ?, status = 'ACTIVE' WHERE id = ?", userId, employee);
+        var connection = activeConnectionWithNewerDraft(other);
+        transaction.executeWithoutResult(tx -> entities.persist(ExternalIdentity.bind(
+                ExternalIdentityCoordinate.from(assertion(other, connection.id(), "foreign-binding")), userId, Instant.now())));
+        employee(tenant, tenant.identity(), employee).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.membershipStatus").value("ACTIVE"))
+                .andExpect(jsonPath("$.data.oidcLinked").value(false))
+                .andExpect(jsonPath("$.data.registrationAllowed").value(false));
+
+        var local = activeConnectionWithNewerDraft(tenant);
+        var identity = ExternalIdentity.bind(ExternalIdentityCoordinate.from(assertion(tenant, local.id(), "local-binding")),
+                userId, Instant.now());
+        transaction.executeWithoutResult(tx -> entities.persist(identity));
+        employee(tenant, tenant.identity(), employee).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.oidcLinked").value(true));
+        jdbc.update("UPDATE external_identity SET status = 'REVOKED' WHERE id = ?", identity.getId());
+        employee(tenant, tenant.identity(), employee).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.oidcLinked").value(false));
+    }
+
+    @Test
+    void registersAndRevokesOnlyEligibleScimMembersWithoutExposingTheSubject() throws Exception {
+        Tenant tenant = tenant();
+        Tenant other = tenant();
+        enablePreauthorization(tenant, other);
+        String member = directoryMember(tenant, "employee", true);
+        String second = directoryMember(tenant, "second", true);
+        String feishu = directoryMember(tenant, "other-source", false);
+        String foreign = directoryMember(other, "foreign", true);
+        String base = preauthorizationPath(tenant);
+        var connection = activeConnectionWithNewerDraft(tenant);
+        String subject = " Opaque.Employee-42 ";
+        String body = registration(member, connection, subject);
+
+        mvc.perform(get(base + "/candidates").with(authentication(auth(tenant.owner()))))
+                .andExpect(status().isForbidden());
+        submit(tenant.secrets(), base, body).andExpect(status().isForbidden());
+        submit(other.identity(), base, body).andExpect(status().isForbidden());
+        submit(tenant.identity(), base, registration(foreign, connection, subject)).andExpect(status().isNotFound());
+        submit(tenant.identity(), base, registration(feishu, connection, subject)).andExpect(status().isNotFound());
+        submit(other.identity(), preauthorizationPath(other), registration(foreign, connection, subject))
+                .andExpect(status().isNotFound());
+        mvc.perform(get(base + "/candidates?size=101").with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get(base + "/candidates?page=1&size=1").with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(2))
+                .andExpect(jsonPath("$.data.items[0].membershipId").value(second));
+
+        String claimId = data(submit(tenant.identity(), base, body)).path("claimId").asText();
+        var retry = data(submit(tenant.identity(), base, body));
+        assertThat(retry.path("claimId").asText()).isEqualTo(claimId);
+        assertThat(retry.toString()).doesNotContain(subject, "subject");
+        assertThat(jdbc.queryForMap("SELECT issuer, subject_value FROM preprovisioned_login_subject WHERE id = ?", claimId))
+                .containsEntry("issuer", "https://idp.example.com").containsEntry("subject_value", subject);
+        submit(tenant.identity(), base, registration(second, connection, subject)).andExpect(status().isConflict());
+        submit(tenant.identity(), base, registration(member, connection, subject.strip())).andExpect(status().isConflict());
+        var page = data(mvc.perform(get(base + "/candidates").with(authentication(auth(tenant.identity())))));
+        assertThat(page.path("items").get(0).path("claimId").asText()).isEqualTo(claimId);
+        assertThat(page.toString()).doesNotContain(subject, "subject");
+        removeClaim(other, claimId).andExpect(status().isNotFound());
+        removeClaim(tenant, claimId).andExpect(status().isOk());
+        removeClaim(tenant, claimId).andExpect(status().isOk());
+        submit(tenant.identity(), base, registration(second, connection, subject)).andExpect(status().isConflict());
+        assertThatThrownBy(() -> associations.associate(assertion(tenant, connection.id(), subject)))
+                .isInstanceOf(EnterpriseIdentityAssociationException.class);
+        assertThat(jdbc.queryForList("""
+                SELECT detail_json::text FROM audit_log WHERE organization_id = ? AND action LIKE 'OIDC_PREAUTHORIZATION_%'
+                """, String.class, tenant.id())).hasSize(2).allSatisfy(detail ->
+                assertThat(detail).contains(claimId, member).doesNotContain(subject, "subject"));
+    }
+
+    @Test
+    void confirmationAndRevocationSerializeAndConsumedSubjectCannotBeReassigned() throws Exception {
+        Tenant tenant = tenant();
+        enablePreauthorization(tenant);
+        String member = directoryMember(tenant, "employee", true);
+        String second = directoryMember(tenant, "another", true);
+        var connection = activeConnectionWithNewerDraft(tenant);
+        String subject = "Case-sensitive subject ";
+        String claimId = data(submit(tenant.identity(), preauthorizationPath(tenant), registration(member, connection, subject)))
+                .path("claimId").asText();
+        assertThatThrownBy(() -> associations.associate(assertion(tenant, connection.id(), subject.strip())))
+                .isInstanceOf(EnterpriseIdentityAssociationException.class);
+        var verified = assertion(tenant, connection.id(), subject);
+        var locked = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        try (var callback = Executors.newSingleThreadExecutor()) {
+            var confirmation = callback.submit(() -> associations.associateWithAuthorityCheck(verified,
+                    IdentityCorrelationPolicySettings.disabled(), () -> {
+                        organizations.findByIdForUpdate(tenant.id()).orElseThrow();
+                        connections.findByOrganizationIdAndIdForRead(tenant.id(), connection.id()).orElseThrow();
+                        locked.countDown();
+                        try {
+                            assertThat(release.await(10, TimeUnit.SECONDS)).isTrue();
+                        } catch (InterruptedException interrupted) {
+                            throw new IllegalStateException(interrupted);
+                        }
+                    }));
+            try {
+                assertThat(locked.await(5, TimeUnit.SECONDS)).isTrue();
+                assertThatThrownBy(() -> transaction.executeWithoutResult(tx -> {
+                    jdbc.execute("SET LOCAL lock_timeout = '500ms'");
+                    preauthorizations.revoke(tenant.id(), tenant.identity(), claimId);
+                })).rootCause().isInstanceOfSatisfying(SQLException.class,
+                        failure -> assertThat(failure.getSQLState()).isEqualTo("55P03"));
+            } finally {
+                release.countDown();
+            }
+            var first = confirmation.get(5, TimeUnit.SECONDS);
+            assertThat(first.membershipId()).isEqualTo(member);
+            assertThat(first.accountCreated()).isTrue();
+            var again = associations.associate(verified);
+            assertThat(again.userId()).isEqualTo(first.userId());
+            assertThat(again.externalIdentityId()).isEqualTo(first.externalIdentityId());
+        }
+        removeClaim(tenant, claimId).andExpect(status().isConflict());
+        submit(tenant.identity(), preauthorizationPath(tenant), registration(second, connection, subject))
+                .andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("SELECT status FROM preprovisioned_login_subject WHERE id = ?", String.class, claimId))
+                .isEqualTo("CONSUMED");
+        var page = data(mvc.perform(get(preauthorizationPath(tenant) + "/candidates").with(authentication(auth(tenant.identity())))));
+        assertThat(page.path("total").asInt()).isOne();
+        assertThat(page.path("items").get(0).path("membershipId").asText()).isEqualTo(second);
+    }
+
+    @Test
+    void rejectsKnownBindingsAndRollsBackRegistrationWhenAuditFails() throws Exception {
+        Tenant tenant = tenant();
+        enablePreauthorization(tenant);
+        String member = directoryMember(tenant, "employee", true);
+        var connection = activeConnectionWithNewerDraft(tenant);
+        String base = preauthorizationPath(tenant);
+        var existing = assertion(tenant, connection.id(), "existing");
+        transaction.executeWithoutResult(tx -> entities.persist(ExternalIdentity.bind(
+                ExternalIdentityCoordinate.from(existing), tenant.owner(), Instant.now())));
+        submit(tenant.identity(), base, registration(member, connection, "existing")).andExpect(status().isConflict());
+        String body = registration(member, connection, "new subject");
+        submit(tenant.identity(), tenant.base() + "/" + connection.id() + "/suspend", "{\"confirmed\":true}")
+                .andExpect(status().isOk());
+        submit(tenant.identity(), base, body).andExpect(status().isConflict());
+
+        var another = activeConnectionWithNewerDraft(tenant);
+        doThrow(new RuntimeException("audit unavailable")).when(audit).recordOrganizationLoginConnection(
+                eq(tenant.identity()), eq("OIDC_PREAUTHORIZATION_CREATED"), eq(tenant.id()), eq(another.id()),
+                any(), anyBoolean(), anyString());
+        submit(tenant.identity(), base, registration(member, another, "new subject")).andExpect(status().isInternalServerError());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM preprovisioned_login_subject WHERE organization_id = ?",
+                Long.class, tenant.id())).isZero();
+    }
+
+    @Test
+    void rejectsRegistrationWhenAnotherIssuerWasActivatedAfterSelection() throws Exception {
+        Tenant tenant = tenant();
+        enablePreauthorization(tenant);
+        String member = directoryMember(tenant, "employee", true);
+        var selected = activeConnectionWithNewerDraft(tenant);
+        String path = tenant.base() + "/" + selected.id();
+        String body = registration(member, selected, "subject-reviewed-for-original-issuer");
+        ObjectNode omittedRevision = (ObjectNode) mapper.readTree(body);
+        omittedRevision.remove("expectedActiveRevisionId");
+        submit(tenant.identity(), preauthorizationPath(tenant), omittedRevision.toString())
+                .andExpect(status().isBadRequest());
+
+        var summary = data(mvc.perform(get(path).with(authentication(auth(tenant.identity())))));
+        String next = latestId(data(submit(tenant.secrets(), revision(path, latestId(summary)) + "/secret", secretBody())));
+        submit(tenant.identity(), revision(path, next) + "/test", null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.success").value(true));
+        submit(tenant.identity(), revision(path, next) + "/activate", "{\"confirmed\":true}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.activeRevision.issuer").value("https://draft.example.com"));
+        submit(tenant.identity(), preauthorizationPath(tenant), body).andExpect(status().isConflict());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM preprovisioned_login_subject WHERE organization_id = ?",
+                Long.class, tenant.id())).isZero();
+        employee(tenant, tenant.identity(), member).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.pendingRegistration").doesNotExist())
+                .andExpect(jsonPath("$.data.registrationAllowed").value(true));
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void withdrawsPendingClaimWhileMemberIsSuspendedOrDeleted(boolean deleted) throws Exception {
+        Tenant tenant = tenant();
+        enablePreauthorization(tenant);
+        String member = directoryMember(tenant, "employee", true);
+        String directoryId = directoryId(member);
+        var connection = activeConnectionWithNewerDraft(tenant);
+        String path = preauthorizationPath(tenant);
+        String body = registration(member, connection, "pending-subject");
+        String claimId = data(submit(tenant.identity(), path, body)).path("claimId").asText();
+        if (deleted) {
+            scim.delete(tenant.id(), directoryId, member, null);
+        } else {
+            scim.replace(tenant.id(), directoryId, member, directoryProfile(false));
+        }
+        var verified = assertion(tenant, connection.id(), "pending-subject");
+        assertThatThrownBy(() -> associations.associate(verified)).isInstanceOf(EnterpriseIdentityAssociationException.class);
+        employee(tenant, tenant.identity(), member).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.membershipStatus").value(deleted ? "DEPROVISIONED" : "SUSPENDED"))
+                .andExpect(jsonPath("$.data.oidcLinked").value(false))
+                .andExpect(jsonPath("$.data.pendingRegistration.claimId").value(claimId))
+                .andExpect(jsonPath("$.data.registrationAllowed").value(false));
+        mvc.perform(get(directoryEmployeesPath(tenant)).param("q", member).with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.items[0].membershipStatus").value(deleted ? "DEPROVISIONED" : "SUSPENDED"))
+                .andExpect(jsonPath("$.data.items[0].pendingRegistration.claimId").value(claimId));
+        submit(tenant.identity(), path, body).andExpect(status().isNotFound());
+        mvc.perform(get(path + "/candidates").with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.items[0].membershipId").value(member))
+                .andExpect(jsonPath("$.data.items[0].claimId").value(claimId));
+        removeClaim(tenant, claimId).andExpect(status().isOk());
+        mvc.perform(get(path + "/candidates").with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(0));
+
+        var restored = deleted ? scim.create(tenant.id(), directoryId, directoryProfile(true))
+                : scim.replace(tenant.id(), directoryId, member, directoryProfile(true));
+        assertThat(restored.id()).isEqualTo(member);
+        assertThat(restored.active()).isTrue();
+        assertThatThrownBy(() -> associations.associate(verified)).isInstanceOf(EnterpriseIdentityAssociationException.class);
+        mvc.perform(get(path + "/candidates").with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.items[0].membershipId").value(member))
+                .andExpect(jsonPath("$.data.items[0].claimId").doesNotExist());
+        assertThat(jdbc.queryForMap("SELECT status, user_id FROM organization_membership WHERE id = ?", member))
+                .containsEntry("status", "PROVISIONED").containsEntry("user_id", null);
+        employee(tenant, tenant.identity(), member).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.membershipStatus").value("PROVISIONED"))
+                .andExpect(jsonPath("$.data.oidcLinked").value(false))
+                .andExpect(jsonPath("$.data.pendingRegistration").doesNotExist())
+                .andExpect(jsonPath("$.data.registrationAllowed").value(true));
+    }
+
+    @Test
+    void resumesExistingOidcBindingAfterScimReactivation() throws Exception {
+        Tenant tenant = tenant();
+        enablePreauthorization(tenant);
+        String member = directoryMember(tenant, "employee", true);
+        String directoryId = directoryId(member);
+        var connection = activeConnectionWithNewerDraft(tenant);
+        data(submit(tenant.identity(), preauthorizationPath(tenant), registration(member, connection, "bound-subject")));
+        var verified = assertion(tenant, connection.id(), "bound-subject");
+        var initial = associations.associate(verified);
+        assertThat(initial.membershipId()).isEqualTo(member);
+        employee(tenant, tenant.identity(), member).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.membershipStatus").value("ACTIVE"))
+                .andExpect(jsonPath("$.data.oidcLinked").value(true))
+                .andExpect(jsonPath("$.data.pendingRegistration").doesNotExist());
+        assertThat(scim.replace(tenant.id(), directoryId, member, directoryProfile(false)).active()).isFalse();
+        assertThatThrownBy(() -> associations.associate(verified)).isInstanceOf(EnterpriseIdentityAssociationException.class);
+        employee(tenant, tenant.identity(), member).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.membershipStatus").value("SUSPENDED"))
+                .andExpect(jsonPath("$.data.oidcLinked").value(true));
+        assertThat(scim.replace(tenant.id(), directoryId, member, directoryProfile(true)).active()).isTrue();
+        var restored = associations.associate(verified);
+        assertThat(restored.accountCreated()).isFalse();
+        assertThat(restored.userId()).isEqualTo(initial.userId());
+        assertThat(restored.membershipId()).isEqualTo(member);
+        assertThat(restored.externalIdentityId()).isEqualTo(initial.externalIdentityId());
+        employee(tenant, tenant.identity(), member).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.membershipStatus").value("ACTIVE"))
+                .andExpect(jsonPath("$.data.oidcLinked").value(true));
+
+        transaction.executeWithoutResult(tx -> entities.find(UserAccount.class, restored.userId()).setStatus(UserStatus.DISABLED));
+        assertThatThrownBy(() -> associations.associate(verified)).isInstanceOf(EnterpriseIdentityAssociationException.class);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"directory", "directory-allowlist", "oidc", "oidc-login", "enterprise-allowlist", "identity-core"})
+    void withdrawalRemainsAuthorizedWhenRegistrationIsDisabled(String disabledGate) throws Exception {
+        Tenant tenant = tenant();
+        enablePreauthorization(tenant);
+        String member = directoryMember(tenant, "employee", true);
+        String available = directoryMember(tenant, "another", true);
+        var connection = activeConnectionWithNewerDraft(tenant);
+        String path = preauthorizationPath(tenant);
+        String claim = data(submit(tenant.identity(), path, registration(member, connection, "withdraw-me"))).path("claimId").asText();
+        try {
+            switch (disabledGate) {
+                case "directory" -> directory.setEnabled(false);
+                case "directory-allowlist" -> directory.setOrganizationAllowlist(Set.of());
+                case "oidc" -> settings.setEnabled(false);
+                case "oidc-login" -> rollout.setOidcLoginEnabled(false);
+                case "enterprise-allowlist" -> rollout.setOrganizationAllowlist(Set.of());
+                case "identity-core" -> core.setMode(IdentityCoreMode.LEGACY);
+                default -> throw new AssertionError(disabledGate);
+            }
+            mvc.perform(get(path + "/candidates").with(authentication(auth(tenant.identity()))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                    .andExpect(jsonPath("$.data.items[0].claimId").value(claim));
+            employee(tenant, tenant.identity(), member).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.pendingRegistration.claimId").value(claim));
+            employee(tenant, tenant.identity(), available).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.registrationAllowed").value(false));
+            mvc.perform(get(path + "/candidates").with(authentication(auth(tenant.secrets()))))
+                    .andExpect(status().isForbidden());
+            mvc.perform(delete(path + "/" + claim).with(authentication(auth(tenant.secrets()))).with(csrf()))
+                    .andExpect(status().isForbidden());
+            submit(tenant.identity(), path, registration(available, connection, "new")).andExpect(status().isNotFound());
+            removeClaim(tenant, claim).andExpect(status().isOk());
+            employee(tenant, tenant.identity(), member).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.data.pendingRegistration").doesNotExist())
+                    .andExpect(jsonPath("$.data.registrationAllowed").value(false));
+            mvc.perform(get(path + "/candidates").with(authentication(auth(tenant.identity()))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(0));
+        } finally {
+            directory.setEnabled(true);
+            settings.setEnabled(true);
+            rollout.setOidcLoginEnabled(true);
+            core.setMode(IdentityCoreMode.ACTIVE);
+            enablePreauthorization(tenant);
+        }
+        assertThatThrownBy(() -> associations.associate(assertion(tenant, connection.id(), "withdraw-me")))
+                .isInstanceOf(EnterpriseIdentityAssociationException.class);
+    }
+
+    @Test
+    void legacyTrustedClaimBlocksCollisionsWithoutBecomingWithdrawable() throws Exception {
+        Tenant tenant = tenant();
+        enablePreauthorization(tenant);
+        String member = directoryMember(tenant, "employee", true);
+        String other = directoryMember(tenant, "another", true);
+        var connection = activeConnectionWithNewerDraft(tenant);
+        String path = preauthorizationPath(tenant);
+        var coordinate = ExternalIdentityCoordinate.from(assertion(tenant, connection.id(), "legacy-subject"));
+        String legacyId = transaction.execute(tx -> {
+            var legacy = PreProvisionedLoginSubject.claim(tenant.id(), member, coordinate, Instant.now());
+            entities.persist(legacy);
+            return legacy.getId();
+        });
+        mvc.perform(get(path + "/candidates").with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1))
+                .andExpect(jsonPath("$.data.items[0].membershipId").value(other));
+        employee(tenant, tenant.identity(), member).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.membershipStatus").value("PROVISIONED"))
+                .andExpect(jsonPath("$.data.oidcLinked").value(false))
+                .andExpect(jsonPath("$.data.pendingRegistration").doesNotExist())
+                .andExpect(jsonPath("$.data.registrationAllowed").value(false));
+        submit(tenant.identity(), path, registration(member, connection, "legacy-subject")).andExpect(status().isConflict());
+        submit(tenant.identity(), path, registration(member, connection, "new-subject")).andExpect(status().isConflict());
+        submit(tenant.identity(), path, registration(other, connection, "legacy-subject")).andExpect(status().isConflict());
+        removeClaim(tenant, legacyId).andExpect(status().isNotFound());
+        assertThat(jdbc.queryForObject("SELECT status FROM preprovisioned_login_subject WHERE id = ?", String.class, legacyId))
+                .isEqualTo("ACTIVE");
+    }
+
+    private String directoryId(String membershipId) {
+        return jdbc.queryForObject("SELECT split_part(source_id, ':', 1) FROM organization_membership WHERE id = ?",
+                String.class, membershipId);
+    }
+
+    private ScimUserRequest directoryProfile(boolean active) {
+        return new ScimUserRequest(List.of("urn:ietf:params:scim:schemas:core:2.0:User"), "employee", "employee",
+                "Employee", active, null, List.of(), null);
+    }
+
+    private void enablePreauthorization(Tenant... tenants) {
+        var ids = java.util.Arrays.stream(tenants).map(Tenant::id).collect(java.util.stream.Collectors.toSet());
+        directory.setOrganizationAllowlist(ids);
+        rollout.setOrganizationAllowlist(ids);
+    }
+
+    private String directoryMember(Tenant tenant, String name, boolean scim) {
+        return transaction.execute(tx -> {
+            Instant now = Instant.now();
+            var source = scim ? DirectoryConnection.create(tenant.id(), tenant.owner(), "0".repeat(64), "fixture", now)
+                    : DirectoryConnection.createFeishu(tenant.id(), tenant.owner(), now);
+            source.activate(now);
+            entities.persist(source);
+            var member = OrganizationMembership.directoryProvisioned(tenant.id(), source.getId() + ":" + name, name,
+                    "Employee " + name, name + "@example.com", null, null, now);
+            entities.persist(member);
+            return member.getId();
+        });
+    }
+
+    private record SelectedConnection(String id, String activeRevisionId) {}
+
+    private SelectedConnection activeConnectionWithNewerDraft(Tenant tenant) throws Exception {
+        var draft = data(submit(tenant.identity(), tenant.base(), CONNECTION_CONFIG));
+        String id = draft.path("id").asText();
+        String path = tenant.base() + "/" + id;
+        String revisionId = latestId(data(submit(tenant.secrets(), revision(path, latestId(draft)) + "/secret", secretBody())));
+        submit(tenant.identity(), revision(path, revisionId) + "/test", null).andExpect(status().isOk());
+        submit(tenant.identity(), revision(path, revisionId) + "/activate", "{\"confirmed\":true}").andExpect(status().isOk());
+        submit(tenant.identity(), path + "/revisions", revisionBody(revisionId, "https://draft.example.com"))
+                .andExpect(status().isOk());
+        return new SelectedConnection(id, revisionId);
+    }
+
+    private String registration(String membershipId, SelectedConnection connection, String subject) {
+        return mapper.createObjectNode().put("membershipId", membershipId).put("loginConnectionId", connection.id())
+                .put("expectedActiveRevisionId", connection.activeRevisionId())
+                .put("subject", subject).toString();
+    }
+
+    private static String directoryEmployeesPath(Tenant tenant) {
+        return "/api/v1/organizations/" + tenant.id() + "/directory-employees";
+    }
+
+    private ResultActions employee(Tenant tenant, String actor, String membershipId) throws Exception {
+        return mvc.perform(get(directoryEmployeesPath(tenant) + "/" + membershipId).with(authentication(auth(actor))));
+    }
+
+    private String addOrganizationViewer(Tenant tenant, OrganizationRole role) {
+        return transaction.execute(tx -> {
+            String userId = "viewer-" + UUID.randomUUID();
+            Instant now = Instant.now();
+            entities.persist(new UserAccount(userId, userId, userId + "@example.com", ""));
+            entities.flush();
+            var membership = OrganizationMembership.provisioned(tenant.id(), MembershipSourceType.MANUAL,
+                    "manual-" + userId, userId, null, now);
+            membership.activate(userId, now);
+            entities.persist(membership);
+            entities.persist(OrganizationRoleBinding.grant(tenant.id(), userId, role, tenant.owner(), now));
+            return userId;
+        });
+    }
+
+    private static String preauthorizationPath(Tenant tenant) {
+        return "/api/v1/organizations/" + tenant.id() + "/oidc-preauthorizations";
+    }
+
+    private ResultActions removeClaim(Tenant tenant, String claimId) throws Exception {
+        return mvc.perform(delete(preauthorizationPath(tenant) + "/" + claimId)
+                .with(authentication(auth(tenant.identity()))).with(csrf()));
+    }
+
+    private IdentityAssertion assertion(Tenant tenant, String connectionId, String subject) {
+        return new IdentityAssertion(Optional.of(tenant.id()), connectionId, URI.create("https://idp.example.com"),
+                new SubjectRef(SubjectType.OIDC, subject), Optional.empty(), Optional.empty(), Optional.of("Employee"),
+                Optional.empty(), Set.of(), Instant.now(), Map.of());
+    }
+
+    @Test
+    void separateAdminsConfigureProbeAndActivateWithoutDisclosingCredential() throws Exception {
+        Tenant tenant = tenant();
+        Tenant outsider = tenant();
+        String base = tenant.base();
+
+        submit(tenant.secrets(), base, CONNECTION_CONFIG).andExpect(status().isForbidden());
+        submit(tenant.owner(), base, CONNECTION_CONFIG).andExpect(status().isForbidden());
+        submit(tenant.identity(), base, CONNECTION_CONFIG.replace(
+                "\"clientId\":\"skillhub\"", "\"clientId\":\"skillhub\",\"clientSecret\":\"" + FAKE_CREDENTIAL + "\""))
+                .andExpect(status().isBadRequest());
+
+        JsonNode draft = data(submit(tenant.identity(), base, CONNECTION_CONFIG));
+        String connectionId = draft.path("id").asText();
+        String connection = base + "/" + connectionId;
+        String initial = latestId(draft);
+        assertThat(draft.path("latestRevision").path("secretConfigured").asBoolean()).isFalse();
+        mvc.perform(get(outsider.base() + "/" + connectionId).with(authentication(auth(outsider.identity()))))
+                .andExpect(status().isNotFound());
+        submit(tenant.identity(), revision(connection, initial) + "/test", null).andExpect(status().isConflict());
+        submit(tenant.identity(), revision(connection, initial) + "/secret", secretBody()).andExpect(status().isForbidden());
+        submit(tenant.secrets(), revision(connection, initial) + "/secret",
+                "{\"clientSecret\":\"" + FAKE_CREDENTIAL + "\",\"issuer\":\"https://other.example.com\"}")
+                .andExpect(status().isBadRequest());
+
+        JsonNode wired = data(submit(tenant.secrets(), revision(connection, initial) + "/secret", secretBody()));
+        String wiredRevision = latestId(wired);
+        assertThat(wiredRevision).isNotEqualTo(initial);
+        assertThat(wired.path("latestRevision").path("secretConfigured").asBoolean()).isTrue();
+        assertThat(wired.toString()).doesNotContain(FAKE_CREDENTIAL, "secretBindingVersion", "ciphertext");
+        submit(tenant.secrets(), revision(connection, initial) + "/secret", secretBody()).andExpect(status().isConflict());
+        submit(tenant.secrets(), revision(connection, wiredRevision) + "/test", null).andExpect(status().isForbidden());
+        submit(tenant.identity(), revision(connection, wiredRevision) + "/activate", "{\"confirmed\":true}")
+                .andExpect(status().isConflict());
+        submit(tenant.identity(), revision(connection, wiredRevision) + "/test", null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.success").value(true));
+        submit(tenant.identity(), revision(connection, wiredRevision) + "/activate", "{\"confirmed\":false}")
+                .andExpect(status().isBadRequest());
+        submit(tenant.identity(), revision(connection, wiredRevision) + "/activate", "{\"confirmed\":true}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.activeRevisionId").value(wiredRevision));
+
+        JsonNode next = data(submit(tenant.identity(), connection + "/revisions",
+                revisionBody(wiredRevision, "https://new-idp.example.com")));
+        assertThat(next.path("activeRevisionId").asText()).isEqualTo(wiredRevision);
+        assertThat(next.path("latestRevision").path("secretConfigured").asBoolean()).isFalse();
+        submit(tenant.identity(), revision(connection, wiredRevision) + "/activate", "{\"confirmed\":true}")
+                .andExpect(status().isConflict());
+        submit(tenant.secrets(), connection + "/suspend", "{\"confirmed\":true}").andExpect(status().isForbidden());
+        submit(tenant.identity(), connection + "/suspend", "{\"confirmed\":true}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("SUSPENDED"));
+        submit(tenant.identity(), connection + "/disable", "{\"confirmed\":true}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("DISABLED"));
+        submit(tenant.secrets(), revision(connection, latestId(next)) + "/secret", secretBody())
+                .andExpect(status().isConflict());
+        assertThat(jdbc.queryForList(
+                "SELECT ciphertext FROM login_connection_secret_version WHERE connection_id = ?",
+                byte[].class, connectionId)).singleElement().satisfies(ciphertext ->
+                assertThat(ciphertext).isNotEqualTo(FAKE_CREDENTIAL.getBytes(StandardCharsets.UTF_8)));
+        assertThat(jdbc.queryForList("""
+                SELECT detail_json::text FROM audit_log WHERE organization_id = ? AND target_ref = ?
+                """, String.class, tenant.id(), connectionId)).isNotEmpty().allSatisfy(detail ->
+                assertThat(detail).doesNotContain(FAKE_CREDENTIAL, "idp.example.com", "\"skillhub\""));
+    }
+
+    @Test
+    void resumesPreviouslyActivatedRevisionWhilePreservingFailedDraft() throws Exception {
+        Tenant tenant = tenant();
+        Tenant outsider = tenant();
+        String confirm = "{\"confirmed\":true}";
+        JsonNode created = data(submit(tenant.identity(), tenant.base(), CONNECTION_CONFIG));
+        String connectionId = created.path("id").asText();
+        String connection = tenant.base() + "/" + connectionId;
+        String initialRevision = latestId(created);
+        assertThat(created.path("activeRevision").isNull()).isTrue();
+        submit(tenant.identity(), revision(connection, initialRevision) + "/resume", confirm)
+                .andExpect(status().isConflict());
+
+        String active = latestId(data(submit(tenant.secrets(),
+                revision(connection, initialRevision) + "/secret", secretBody())));
+        submit(tenant.identity(), revision(connection, active) + "/test", null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.success").value(true));
+        submit(tenant.identity(), revision(connection, active) + "/activate", confirm)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.activeRevision.revision").value(2));
+
+        JsonNode draft = data(submit(tenant.identity(), connection + "/revisions",
+                revisionBody(active, "https://new-idp.example.com")));
+        String failed = latestId(data(submit(tenant.secrets(),
+                revision(connection, latestId(draft)) + "/secret", secretBody())));
+        doThrow(new OidcConnectionProbe.Failure(OidcConnectionProbe.Reason.INVALID_METADATA)).when(probe).verify(any());
+        submit(tenant.identity(), revision(connection, failed) + "/test", null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.success").value(false));
+
+        submit(tenant.identity(), connection + "/suspend", confirm)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("SUSPENDED"));
+        String resume = revision(connection, active) + "/resume";
+        submit(tenant.secrets(), resume, confirm).andExpect(status().isForbidden());
+        submit(outsider.identity(), revision(outsider.base() + "/" + connectionId, active) + "/resume", confirm)
+                .andExpect(status().isNotFound());
+        submit(tenant.identity(), resume, "{\"confirmed\":false}").andExpect(status().isBadRequest());
+        submit(tenant.identity(), revision(connection, failed) + "/resume", confirm)
+                .andExpect(status().isConflict());
+        submit(tenant.identity(), revision(connection, failed) + "/activate", confirm)
+                .andExpect(status().isConflict());
+
+        JsonNode resumed = data(submit(tenant.identity(), resume, confirm));
+        assertThat(resumed.path("status").asText()).isEqualTo("ACTIVE");
+        assertThat(resumed.path("activeRevisionId").asText()).isEqualTo(active);
+        assertThat(resumed.path("activeRevision").path("id").asText()).isEqualTo(active);
+        assertThat(resumed.path("activeRevision").path("issuer").asText()).isEqualTo("https://idp.example.com");
+        assertThat(resumed.path("activeRevision").path("secretConfigured").asBoolean()).isTrue();
+        assertThat(resumed.path("latestRevision").path("issuer").asText()).isEqualTo("https://new-idp.example.com");
+        assertThat(latestId(resumed)).isEqualTo(failed);
+        assertThat(resumed.path("health").path("status").asText()).isEqualTo("FAILED");
+        assertThat(resumed.toString()).doesNotContain(FAKE_CREDENTIAL, "secretBindingVersion", "ciphertext");
+        submit(tenant.identity(), resume, confirm).andExpect(status().isOk());
+        assertThat(jdbc.queryForList("""
+                SELECT detail_json::text FROM audit_log
+                WHERE organization_id = ? AND target_ref = ? AND action = 'LOGIN_CONNECTION_RESUMED'
+                """, String.class, tenant.id(), connectionId)).singleElement()
+                .satisfies(detail -> assertThat(detail).contains(active, "SUSPENDED", "ACTIVE"));
+
+        submit(tenant.identity(), connection + "/disable", confirm).andExpect(status().isOk());
+        submit(tenant.identity(), resume, confirm).andExpect(status().isConflict());
+    }
+
+    @Test
+    void failedRetestClearsSuccessAndDisabledSwitchKeepsSummaryReadable() throws Exception {
+        Tenant tenant = tenant();
+        JsonNode draft = data(submit(tenant.identity(), tenant.base(), CONNECTION_CONFIG));
+        String connection = tenant.base() + "/" + draft.path("id").asText();
+        String withSecret = latestId(data(submit(tenant.secrets(),
+                revision(connection, latestId(draft)) + "/secret", secretBody())));
+        String test = revision(connection, withSecret) + "/test";
+        submit(tenant.identity(), test, null).andExpect(status().isOk()).andExpect(jsonPath("$.data.success").value(true));
+        doThrow(new OidcConnectionProbe.Failure(OidcConnectionProbe.Reason.INVALID_METADATA)).when(probe).verify(any());
+        submit(tenant.identity(), test, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.success").value(false))
+                .andExpect(jsonPath("$.data.failureReason").value("INVALID_METADATA"));
+        mvc.perform(get(connection).with(authentication(auth(tenant.identity()))))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.health.status").value("FAILED"));
+        submit(tenant.identity(), revision(connection, withSecret) + "/activate", "{\"confirmed\":true}")
+                .andExpect(status().isConflict());
+
+        settings.setEnabled(false);
+        try {
+            mvc.perform(get(tenant.base() + "/management").with(authentication(auth(tenant.identity()))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.enabled").value(false));
+            mvc.perform(get(tenant.base()).with(authentication(auth(tenant.identity()))))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.data.total").value(1));
+            submit(tenant.identity(), test, null).andExpect(status().isNotFound());
+        } finally {
+            settings.setEnabled(true);
+        }
+    }
+
+    @Test
+    void successfulProbeCannotMarkAReplacedRevisionAsCurrent() throws Exception {
+        Tenant tenant = tenant();
+        JsonNode draft = data(submit(tenant.identity(), tenant.base(), CONNECTION_CONFIG));
+        String connectionId = draft.path("id").asText();
+        String connection = tenant.base() + "/" + connectionId;
+        String tested = latestId(data(submit(tenant.secrets(),
+                revision(connection, latestId(draft)) + "/secret", secretBody())));
+        var entered = new CountDownLatch(1);
+        var allowProbeToFinish = new CountDownLatch(1);
+        doAnswer(call -> {
+            assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
+            entered.countDown();
+            assertThat(allowProbeToFinish.await(10, TimeUnit.SECONDS)).isTrue();
+            return null;
+        }).when(probe).verify(any());
+
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var result = executor.submit(() -> submit(tenant.identity(), revision(connection, tested) + "/test", null)
+                    .andReturn().getResponse().getStatus());
+            try {
+                assertThat(entered.await(10, TimeUnit.SECONDS)).isTrue();
+                submit(tenant.identity(), connection + "/revisions", revisionBody(tested, "https://other.example.com"))
+                        .andExpect(status().isOk());
+            } finally {
+                allowProbeToFinish.countDown();
+            }
+            assertThat(result.get(15, TimeUnit.SECONDS)).isEqualTo(409);
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM identity_operation WHERE connection_id = ?",
+                Integer.class, connectionId)).isZero();
+    }
+
+    @Test
+    void auditFailureRollsBackSecretAndRevision() throws Exception {
+        Tenant tenant = tenant();
+        JsonNode draft = data(submit(tenant.identity(), tenant.base(), CONNECTION_CONFIG));
+        String id = draft.path("id").asText();
+        String connection = tenant.base() + "/" + id;
+        doThrow(new RuntimeException("test audit failure")).when(audit).recordOrganizationLoginConnection(
+                eq(tenant.secrets()), eq("LOGIN_CONNECTION_SECRET_WRITTEN"), eq(tenant.id()), eq(id),
+                any(), anyBoolean(), anyString());
+        submit(tenant.secrets(), revision(connection, latestId(draft)) + "/secret", secretBody())
+                .andExpect(status().isInternalServerError());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM login_connection_secret_version WHERE connection_id = ?",
+                Integer.class, id)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM login_connection_revision WHERE connection_id = ?",
+                Integer.class, id)).isEqualTo(1);
+    }
+
+    @Test
+    void confirmationAuthorityReadLocksBlockAConcurrentConnectionWriteUntilCommit() throws Exception {
+        Tenant tenant = tenant();
+        String connectionId = data(submit(tenant.identity(), tenant.base(), CONNECTION_CONFIG)).path("id").asText();
+        try (var writer = Executors.newSingleThreadExecutor()) {
+            transaction.executeWithoutResult(ignored -> {
+                assertThat(organizations.findByIdForUpdate(tenant.id())).isPresent();
+                assertThat(connections.findByOrganizationIdAndIdForRead(tenant.id(), connectionId)).isPresent();
+
+                var blocked = writer.submit(() -> transaction.execute(status -> {
+                    jdbc.execute("SET LOCAL lock_timeout = '500ms'");
+                    return jdbc.update("UPDATE login_connection SET status = 'DISABLED' WHERE id = ?", connectionId);
+                }));
+                assertThatThrownBy(() -> blocked.get(5, TimeUnit.SECONDS))
+                        .rootCause().isInstanceOfSatisfying(SQLException.class,
+                                failure -> assertThat(failure.getSQLState()).isEqualTo("55P03"));
+            });
+        }
+
+        assertThat(jdbc.update("UPDATE login_connection SET status = 'DISABLED' WHERE id = ?", connectionId))
+                .isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT status FROM login_connection WHERE id = ?", String.class, connectionId))
+                .isEqualTo("DISABLED");
+    }
+
+    @Test
+    void selfLinkAuthorityReadLockBlocksConcurrentDeprovisionUntilCommit() {
+        Tenant tenant = tenant();
+        var membership = memberships.findCurrentByOrganizationIdAndUserId(tenant.id(), tenant.owner())
+                .orElseThrow();
+        try (var writer = Executors.newSingleThreadExecutor()) {
+            transaction.executeWithoutResult(ignored -> {
+                assertThat(memberships.lockActiveAuthorityForRead(
+                        tenant.id(), membership.getId(), tenant.owner(), membership.getAuthorityVersion()))
+                        .isTrue();
+                assertThat(memberships.lockActiveAuthorityForRead(
+                        tenant.id(), membership.getId(), tenant.secrets(), membership.getAuthorityVersion()))
+                        .isFalse();
+
+                var blocked = writer.submit(() -> transaction.execute(status -> {
+                    jdbc.execute("SET LOCAL lock_timeout = '500ms'");
+                    return deprovisionMembership(membership.getId());
+                }));
+                assertThatThrownBy(() -> blocked.get(5, TimeUnit.SECONDS))
+                        .rootCause().isInstanceOfSatisfying(SQLException.class,
+                                failure -> assertThat(failure.getSQLState()).isEqualTo("55P03"));
+            });
+        }
+
+        assertThat(deprovisionMembership(membership.getId())).isEqualTo(1);
+        boolean deprovisionedAuthority = transaction.execute(ignored -> memberships.lockActiveAuthorityForRead(
+                tenant.id(), membership.getId(), tenant.owner(), membership.getAuthorityVersion() + 1));
+        assertThat(deprovisionedAuthority).isFalse();
+    }
+
+    @Test
+    void selfLinkAuthorityChecksDatabaseVersionEvenAfterMembershipWasLoaded() {
+        Tenant tenant = tenant();
+        try (var writer = Executors.newSingleThreadExecutor()) {
+            transaction.executeWithoutResult(ignored -> {
+                var membership = memberships.findCurrentByOrganizationIdAndUserId(tenant.id(), tenant.owner())
+                        .orElseThrow();
+                var version = membership.getAuthorityVersion();
+                var changed = writer.submit(() -> jdbc.update("""
+                        UPDATE organization_membership SET authority_version = authority_version + 1, version = version + 1
+                        WHERE id = ?
+                        """, membership.getId()));
+                assertThat(changed).succeedsWithin(java.time.Duration.ofSeconds(5)).isEqualTo(1);
+
+                // The entity in the transaction still carries the version of the initial proof.
+                assertThat(membership.getAuthorityVersion()).isEqualTo(version);
+                assertThat(memberships.lockActiveAuthorityForRead(
+                        tenant.id(), membership.getId(), tenant.owner(), version)).isFalse();
+            });
+        }
+    }
+
+    private int deprovisionMembership(String id) {
+        return jdbc.update("""
+                UPDATE organization_membership SET status = 'DEPROVISIONED', deprovisioned_at = CURRENT_TIMESTAMP,
+                    authority_version = authority_version + 1, version = version + 1
+                WHERE id = ?
+                """, id);
+    }
+
+    private Tenant tenant() {
+        return transaction.execute(ignored -> {
+            String suffix = UUID.randomUUID().toString();
+            String owner = "owner-" + suffix;
+            String identity = "identity-" + suffix;
+            String secrets = "secrets-" + suffix;
+            Instant now = Instant.now();
+            for (String userId : List.of(owner, identity, secrets)) {
+                entities.persist(new UserAccount(userId, userId, userId + "@example.com", ""));
+            }
+            entities.flush();
+            var organization = Organization.create("team-" + suffix, "Company", owner, now);
+            entities.persist(organization);
+            entities.flush();
+            for (String userId : List.of(owner, identity, secrets)) {
+                var membership = OrganizationMembership.provisioned(organization.getId(), MembershipSourceType.MANUAL,
+                        "manual-" + userId, userId, userId + "@example.com", now);
+                membership.activate(userId, now);
+                entities.persist(membership);
+            }
+            entities.flush();
+            entities.persist(OrganizationRoleBinding.grant(
+                    organization.getId(), owner, OrganizationRole.ORG_OWNER, owner, now));
+            entities.persist(OrganizationRoleBinding.grant(
+                    organization.getId(), identity, OrganizationRole.IDENTITY_ADMIN, owner, now));
+            entities.persist(OrganizationRoleBinding.grant(
+                    organization.getId(), secrets, OrganizationRole.LOGIN_SECRET_ADMIN, owner, now));
+            return new Tenant(organization.getId(), owner, identity, secrets);
+        });
+    }
+
+    private ResultActions submit(String userId, String path, String body) throws Exception {
+        var request = post(path).with(authentication(auth(userId))).with(csrf());
+        if (body != null) {
+            request.contentType(MediaType.APPLICATION_JSON).content(body);
+        }
+        return mvc.perform(request);
+    }
+
+    private JsonNode data(ResultActions response) throws Exception {
+        return mapper.readTree(response.andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray())
+                .path("data");
+    }
+
+    private String secretBody() {
+        return "{\"clientSecret\":\"" + FAKE_CREDENTIAL + "\"}";
+    }
+
+    private static String latestId(JsonNode response) {
+        return response.path("latestRevision").path("id").asText();
+    }
+
+    private static String revision(String connection, String revisionId) {
+        return connection + "/revisions/" + revisionId;
+    }
+
+    private static String revisionBody(String revisionId, String issuer) {
+        return "{\"expectedRevisionId\":\"" + revisionId + "\",\"issuer\":\"" + issuer
+                + "\",\"clientId\":\"skillhub\"}";
+    }
+
+    private static UsernamePasswordAuthenticationToken auth(String userId) {
+        var principal = new PlatformPrincipal(userId, userId, userId + "@example.com", "", "github", Set.of());
+        return new UsernamePasswordAuthenticationToken(principal, null, List.of());
+    }
+
+    private record Tenant(String id, String owner, String identity, String secrets) {
+        private String base() {
+            return "/api/v1/organizations/" + id + "/login-connections";
+        }
+    }
+}
