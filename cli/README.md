@@ -58,7 +58,7 @@ The active registry is resolved in the following priority order:
 1. `--registry <url>` command-line argument
 2. `SKILLHUB_REGISTRY` environment variable
 3. `registry` in `~/.skillhub/config.json`
-4. Default value `https://skill.xfyun.cn`
+4. Built-in default: `HTPLUS_DEFAULT_REGISTRY` at CLI build time, otherwise `http://localhost:3000`
 
 ```bash
 # Temporarily use another registry
@@ -286,7 +286,7 @@ DeepSeek Harness resolves project skills from the nearest Git repository root, w
 ```json
 {
   "schemaVersion": 1,
-  "registry": "https://skill.xfyun.cn",
+  "registry": "http://skillhub.example.local:3000",
   "namespace": "global",
   "slug": "pdf-parser",
   "version": "1.0.0",
@@ -713,7 +713,7 @@ request ID when asking a registry operator to investigate.
 
 ```bash
 # Check if registry is accessible
-curl 'https://skill.xfyun.cn/api/cli/v1/skills/search?q=test&limit=1'
+curl 'http://skillhub.example.local:3000/api/cli/v1/skills/search?q=test&limit=1'
 
 # Use alternative registry
 htplus search test --registry https://skillhub.example.com
@@ -742,10 +742,10 @@ htplus doctor
 
 ## 📚 Documentation
 
-- [HT PLUS Homepage](https://skill.xfyun.cn)
-- [GitHub Repository](https://github.com/iflytek/skillhub)
-- [CLI Documentation](https://github.com/iflytek/skillhub/blob/main/docs/skillhub/guide/cli.md)
-- [Issue Tracker](https://github.com/iflytek/skillhub/issues)
+- HT PLUS Homepage: your registry address
+- [GitHub Repository](https://github.com/heino-labs/x)
+- [CLI Documentation](https://github.com/heino-labs/x/blob/main/docs/skillhub/guide/cli.md)
+- [Issue Tracker](https://github.com/heino-labs/x/issues)
 
 ## 📄 License
 
@@ -765,7 +765,7 @@ upgrade/sync integrity checks. No separate Web configuration is required.
   "schemaVersion": 1,
   "defaultLocale": "zh-CN",
   "examples": {
-    "zh-CN": [{ "id": "summary", "title": "整理纪要", "prompt": "请用 {{skill}} 整理会议记录。" }],
+    "zh-CN": [{ "id": "summary", "title": "Meeting summary", "prompt": "Use {{skill}} to summarize meeting notes." }],
     "en": [{ "id": "summary", "title": "Summarize notes", "prompt": "Use {{skill}} to summarize meeting notes." }]
   }
 }

@@ -28,7 +28,7 @@ test.describe('Landing access methods (Real API)', () => {
     await expect(page.getByText(/npx -y @astron-team\/skillhub@0\.1\.12 install @global\/weather/)).toBeVisible()
     await expect(page.getByRole('link', { name: 'CLI docs' })).toHaveAttribute(
       'href',
-      'https://github.com/iflytek/skillhub/tree/main/cli',
+      'https://github.com/heino-labs/x/tree/main/cli',
     )
   })
 

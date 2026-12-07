@@ -18,8 +18,8 @@ make docker-up
 make docker-down
 ```
 
-- Web UI: `http://localhost:3000`
-- Backend API: `http://localhost:8080`
+- Web UI: `http://localhost:3000` (`WEB_PORT`)
+- Backend API: `http://localhost:8888` (`BACKEND_PORT`)
 - Default administrator: `admin` / `ChangeMe!2026`; you can override it with `BOOTSTRAP_ADMIN_PASSWORD`
 - The data volume is managed by `docker-compose.full.yml`; use `make docker-reset` to clear the data
 
@@ -39,6 +39,8 @@ Use `make dev-all-reset` to clear the local dependency data.
 - Frontend: `web/.env*` or environment variables injected at startup
 
 Configure object storage and email in the backend configuration and local environment variables.
+
+The backend publishes the company skills in `builtin-skills/` to `@global` and attaches their labels at startup (`SKILLHUB_COMPANY_SKILLS_DIR`); see [builtin-skills/README.md](../builtin-skills/README.md).
 
 ## Data backup
 

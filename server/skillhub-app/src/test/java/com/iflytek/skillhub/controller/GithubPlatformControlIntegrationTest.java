@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.*;
 @ActiveProfiles("test")
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
-@TestPropertySource(properties = {"skillhub.builtin-skills.enabled=false",
+@TestPropertySource(properties = {
         "skillhub.github-sync.service-tokens=platform-control-test-only-service-token-32"})
 class GithubPlatformControlIntegrationTest {
     @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(PostgresTestImage.name());

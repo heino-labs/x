@@ -269,7 +269,7 @@ export function Layout() {
             {presentationItemVisible(presentation, 'footer', 'developers') && <div>
               <h4 className="mb-4 text-sm font-semibold text-foreground">{presentationText(presentation, 'footer', 'developersTitle', i18n.resolvedLanguage, t)}</h4>
               <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><a data-analytics-id="navigation.documentation.open" href={presentationLinkUrl(presentation, 'documentation', 'https://github.com/iflytek/skillhub/tree/main/docs/skillhub')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'documentationLabel', i18n.resolvedLanguage, t)}</a></li>
+                <li><a data-analytics-id="navigation.documentation.open" href={presentationLinkUrl(presentation, 'documentation', 'https://github.com/heino-labs/x/tree/main/docs/skillhub')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'documentationLabel', i18n.resolvedLanguage, t)}</a></li>
                 <li><a data-analytics-id="navigation.cli.open" href={presentationLinkUrl(presentation, 'cliPackage')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'cliPackageLabel', i18n.resolvedLanguage, t)}</a></li>
                 <li><a data-analytics-id="navigation.repository.open" href={presentationLinkUrl(presentation, 'repository')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'repositoryLabel', i18n.resolvedLanguage, t)}</a></li>
               </ul>

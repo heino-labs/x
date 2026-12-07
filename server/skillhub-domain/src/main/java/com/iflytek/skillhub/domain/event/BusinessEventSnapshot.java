@@ -15,8 +15,8 @@ public record BusinessEventSnapshot(Long namespaceId, SkillVisibility visibility
     }
 
     public static BusinessEventSnapshot capture(Skill skill, String actorId, String actorType, String source) {
-        // BuiltinSkillInitializer reserves this identity and verifies isSystemAccount before publishing.
-        // It uses the ordinary privileged publish path; never mislabel that service account as human.
+        // System account created by migration V43; skills it published earlier must never be
+        // attributed to a human actor.
         if ("builtin-skill-publisher".equals(actorId)) { actorType = "system"; }
         return new BusinessEventSnapshot(skill.getNamespaceId(), skill.getVisibility(), actorId,
                 actorType, source, Instant.now());

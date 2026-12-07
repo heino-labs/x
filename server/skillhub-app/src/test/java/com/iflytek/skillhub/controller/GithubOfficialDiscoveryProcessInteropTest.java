@@ -37,7 +37,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Import(GithubOfficialDiscoveryProcessInteropTest.RedisFixtureConfig.class)
 @TestPropertySource(properties = {
         "skillhub.github-sync.service-tokens=fixture-official-process-service-token-32-chars",
-        "skillhub.builtin-skills.enabled=false"
 })
 class GithubOfficialDiscoveryProcessInteropTest {
     private static final String SERVICE_TOKEN = "fixture-official-process-service-token-32-chars";

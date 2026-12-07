@@ -80,10 +80,10 @@ export default defineConfig({
     outline: { label: 'On this page', level: [2, 3] },
     lastUpdated: { text: 'Last updated' },
     docFooter: { prev: 'Previous', next: 'Next' },
-    footer: { message: 'Copyright © iFlytek Co., Ltd.' },
+    footer: { message: 'Copyright © HT PLUS' },
 
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/iflytek/skillhub' },
+      { icon: 'github', link: 'https://github.com/heino-labs/x' },
     ],
 
     search: {

@@ -66,7 +66,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
-        "skillhub.builtin-skills.enabled=false",
         "skillhub.bootstrap.admin.enabled=false",
         "skillhub.identity.directory.enabled=true",
         "skillhub.identity.directory.groups-enabled=true",

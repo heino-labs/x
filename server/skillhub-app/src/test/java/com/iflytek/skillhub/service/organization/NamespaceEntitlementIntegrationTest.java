@@ -82,7 +82,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest(properties = {
-        "skillhub.builtin-skills.enabled=false",
         "skillhub.bootstrap.admin.enabled=false"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)

@@ -1,0 +1,29 @@
+{
+  "id": "typescript",
+  "version": "1.0.0",
+  "aidlc_agents": ["aidlc-developer-agent"],
+  "language": "TypeScript",
+  "license": "MIT",
+  "abstract": "Strict TypeScript coding rules covering type safety, compiler configuration, generics, narrowing, utility types, async patterns, module structure, and error handling. Designed for production-grade TypeScript projects. Rule files use descriptive names (ts-compiler-strict, ts-type-declarations, etc.) for easy discovery and extension.",
+  "tags": ["typescript", "types", "generics", "strict", "patterns", "best-practices"],
+  "sections": [
+    { "id": "ts-compiler-strict", "title": "Compiler Configuration", "impact": "CRITICAL" },
+    { "id": "ts-type-declarations", "title": "Type Declarations", "impact": "CRITICAL" },
+    { "id": "ts-narrowing-guards", "title": "Type Narrowing & Guards", "impact": "CRITICAL" },
+    { "id": "ts-async-errors", "title": "Async & Error Handling", "impact": "CRITICAL" },
+    { "id": "ts-generics", "title": "Generics", "impact": "MAJOR" },
+    { "id": "ts-utility-types", "title": "Utility Types", "impact": "MAJOR" },
+    { "id": "ts-modules-imports", "title": "Module & Import Structure", "impact": "MAJOR" },
+    { "id": "ts-patterns-anti-patterns", "title": "Patterns & Anti-Patterns", "impact": "MAJOR" },
+    { "id": "ts-project-references", "title": "Project References", "impact": "MAJOR" },
+    { "id": "ts-module-resolution", "title": "Module Resolution & ESM/CJS Alignment", "impact": "MAJOR" },
+    { "id": "ts-runtime-validation", "title": "Runtime Validation at Boundaries", "impact": "CRITICAL" },
+    { "id": "ts-env-config", "title": "Environment Configuration", "impact": "CRITICAL" },
+    { "id": "ts-error-handling", "title": "Error Handling Model", "impact": "MAJOR" },
+    { "id": "ts-immutable-updates", "title": "Immutable Updates", "impact": "MAJOR" },
+    { "id": "ts-public-api-surface", "title": "Public API Surface", "impact": "MAJOR" },
+    { "id": "ts-testing-types", "title": "Types in Tests", "impact": "MAJOR" },
+    { "id": "ts-declaration-files", "title": "Declaration Files (.d.ts)", "impact": "MAJOR" },
+    { "id": "ts-performance-types", "title": "Type System Performance", "impact": "MAJOR" }
+  ]
+}

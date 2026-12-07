@@ -1,6 +1,6 @@
-import { PKG_NAME, PKG_VERSION } from '../generated/pkg-info.js'
+import { BUILD_DEFAULT_REGISTRY, PKG_NAME, PKG_VERSION } from '../generated/pkg-info.js'
 
-export const DEFAULT_REGISTRY = 'https://skill.xfyun.cn'
+export const DEFAULT_REGISTRY: string = BUILD_DEFAULT_REGISTRY
 export const CLI_VERSION: string = PKG_VERSION
 export const CLI_PACKAGE_NAME: string = PKG_NAME
 export const EXIT = {

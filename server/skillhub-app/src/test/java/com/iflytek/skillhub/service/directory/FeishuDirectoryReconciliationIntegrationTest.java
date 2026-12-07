@@ -54,7 +54,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest(properties = {
-        "skillhub.builtin-skills.enabled=false",
         "skillhub.bootstrap.admin.enabled=false",
         "skillhub.identity.feishu-directory.enabled=true",
         "skillhub.identity.feishu-directory.app-id=cli_fixture",

@@ -17,7 +17,7 @@ hero:
       link: /guide/
     - theme: alt
       text: GitHub
-      link: https://github.com/iflytek/skillhub
+      link: https://github.com/heino-labs/x
 
 features:
   - icon: 🚀

@@ -18,7 +18,7 @@ Run the complete stack in Docker:
 make docker-up
 ```
 
-Open `http://localhost:3000`. The backend API listens on `http://localhost:8080`.
+Open `http://localhost:3000`. The backend API listens on `http://localhost:8888` (set `BACKEND_PORT` in `.env` to change it).
 The bootstrap admin is `admin` / `ChangeMe!2026`; override it with
 `BOOTSTRAP_ADMIN_PASSWORD`.
 

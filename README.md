@@ -33,19 +33,10 @@ firewall, with the same polish you'd expect from a public registry.
 
 > ⭐ If HT PLUS fits your team, **star** the repo to help other teams find it, and **Watch → Custom → Releases** to get notified when a new version ships.
 
-## Share Great Skills
+## Company Skills
 
-Great Skills become more valuable when they are shared. If you have a Skill that has
-proved useful in real work or everyday life, share it with the HT PLUS community and
-help grow an open, practical Skill ecosystem. We welcome Skills for daily life, office
-work, learning and research, travel and events, content creation, data analysis, and
-software development—not only engineering workflows.
-
-High-quality community contributions may join the curated starter collection, making new
-HT PLUS deployments useful from day one. You do not need to finish the full adaptation
-before joining in: [open an issue](https://github.com/heino-labs/x/issues/new/choose)
-with the Skill's source and the problem it solves, or submit a PR by following the
-[Skill sharing guide](./builtin-skills/README.md).
+Shared skills for the whole company live in [`builtin-skills/skills/`](./builtin-skills/README.md).
+Add a folder with a `SKILL.md` and restart the backend: the skills are published to `@global` automatically.
 
 ## Documentation
 
@@ -55,13 +46,6 @@ with the Skill's source and the problem it solves, or submit a PR by following t
 - **[Local deployment](docs/skillhub/guide/deployment.md)** — Run the registry locally with Docker Compose
 - **[Engineering specs](.htplus/spec/index.md)** — Source development, checks, and documentation maintenance; [local run reference](docs/09-deployment.md) for local configuration
 - **[Python Examples](./examples/python)** — Search, download, and publish skills via the REST API
-
-## Governance and Safety
-
-- **[Content Safety](docs/CONTENT_SAFETY.md)** — Package safety expectations,
-  review and reporting controls, appeals, and child-safety responsibilities
-- **[Security Policy](https://github.com/heino-labs/x/security/advisories/new)** —
-  Private vulnerability reporting and coordinated disclosure
 
 ## Highlights
 

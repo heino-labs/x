@@ -153,15 +153,15 @@ export const PRESENTATION_ITEMS = {
   ]
 } as const
 export const PRESENTATION_LINKS = {
-  "repository": "https://github.com/iflytek/skillhub",
+  "repository": "https://github.com/heino-labs/x",
   "documentation": "https://github.com/heino-labs/x/tree/main/docs/skillhub",
-  "cliDocumentation": "https://github.com/iflytek/skillhub/tree/main/cli",
+  "cliDocumentation": "https://github.com/heino-labs/x/tree/main/cli",
   "cliPackage": "https://www.npmjs.com/package/@htplus/skillhub",
-  "license": "https://github.com/iflytek/skillhub/blob/main/LICENSE",
-  "contributing": "https://github.com/iflytek/skillhub/blob/main/CONTRIBUTING.md",
-  "changelog": "https://github.com/iflytek/skillhub/releases",
-  "codeOfConduct": "https://github.com/iflytek/skillhub/blob/main/CODE_OF_CONDUCT.md",
-  "community": "https://github.com/iflytek/skillhub/discussions"
+  "license": "https://github.com/heino-labs/x/blob/main/LICENSE",
+  "contributing": "https://github.com/heino-labs/x/blob/main/CONTRIBUTING.md",
+  "changelog": "https://github.com/heino-labs/x/releases",
+  "codeOfConduct": "https://github.com/heino-labs/x/blob/main/CODE_OF_CONDUCT.md",
+  "community": "https://github.com/heino-labs/x/discussions"
 } as const
 export type PresentationLink = keyof typeof PRESENTATION_LINKS
 

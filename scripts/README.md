@@ -9,15 +9,12 @@ service explains its inputs first.
 | Script | Purpose |
 |---|---|
 | `dev-process.sh` | Start, stop and check a local process with a PID file. Used by the Makefile. |
-| `business-logs-demo.sh` | Run the local business-event log collector demo. |
 
 ## Build and packaging
 
 | Script | Purpose |
 |---|---|
-| `build-builtin-skills.py` | Validate and package the builtin skills. |
 | `publish-cli.sh` | Build and publish the CLI package. |
-| `verify-scanner.sh` | Check the scanner package and its pinned version. |
 
 ## Smoke and integration tests
 
@@ -42,7 +39,6 @@ before you run one.
 | `check-openapi-generated.sh` | Check that generated OpenAPI types are current. |
 | `migration-preflight.py` | Check a database migration before you apply it. |
 | `storage-diagnostics.sh` | Check S3-compatible storage. Requires an endpoint and a prepared private bucket. |
-| `scim-user-lifecycle-fixture.sh` | Manual SCIM user lifecycle fixture. Requires `SCIM_BASE_URL` and `SCIM_TOKEN`. |
 
 ## Agent context
 

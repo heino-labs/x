@@ -1,147 +1,114 @@
-.PHONY: build build-backend build-backend-app build-builtin-skills build-cli build-frontend build-web check clean cli-install db-reset dev dev-all dev-all-down dev-all-reset dev-down dev-github-sync dev-logs dev-server dev-server-restart dev-status dev-web docs-build docs-dev docs-preview generate-api help lint-cli lint-web namespace-smoke suite-smoke suite-bundle-smoke pr publish-cli publish-cli-major publish-cli-minor test test-backend test-backend-app test-builtin-skills test-cli test-e2e-frontend test-e2e-smoke-frontend test-frontend test-redis-cluster test-web typecheck-cli typecheck-web web-deps web-install web-install-ci docker-up docker-down docker-logs docker-reset docker-status docker-monitoring-up docker-monitoring-down docker-backup
-
 .DEFAULT_GOAL := help
-DEV_DIR := .dev
+-include .env
+export $(shell sed -n 's/^\([A-Za-z_][A-Za-z0-9_]*\)=.*/\1/p' .env 2>/dev/null)
+.PHONY: $(shell sed -n 's/^\([a-z0-9-]*\):.*/\1/p' $(MAKEFILE_LIST))
+
+DEV_DIR        := .dev
 DEV_SERVER_PID := $(DEV_DIR)/server.pid
-DEV_WEB_PID := $(DEV_DIR)/web.pid
 DEV_SERVER_LOG := $(DEV_DIR)/server.log
-DEV_WEB_LOG := $(DEV_DIR)/web.log
-DEV_WEB_URL := http://localhost:3000
-DEV_WEB_HOST ?= 127.0.0.1
-DEV_API_URL := http://localhost:8080
+DEV_WEB_PID    := $(DEV_DIR)/web.pid
+DEV_WEB_LOG    := $(DEV_DIR)/web.log
+
+DEV_WEB_HOST    ?= 127.0.0.1
+DEV_WEB_URL     := http://localhost:3000
+DEV_API_URL     := http://localhost:8080
 DEV_SCANNER_URL := http://localhost:8000
-DEV_PROCESS := bash scripts/dev-process.sh
-DEV_SERVER_PREPARE := true
-DEV_SERVER_CMD := bash ../scripts/business-logs-demo.sh run-host ./scripts/run-dev-app.sh
-DEV_HANDOVER_ENABLED ?= true
+
+DEV_HANDOVER_ENABLED             ?= true
 DEV_OWNERSHIP_CONVERSION_ENABLED ?= true
-DEV_SERVER_SCANNER_ENV := SKILLHUB_SECURITY_SCANNER_ENABLED=true SKILLHUB_SECURITY_SCANNER_URL=$(DEV_SCANNER_URL) SKILLHUB_SECURITY_SCANNER_MODE=upload SKILLHUB_HANDOVER_ENABLED=$(DEV_HANDOVER_ENABLED) SKILLHUB_OWNERSHIP_CONVERSION_ENABLED=$(DEV_OWNERSHIP_CONVERSION_ENABLED)
-BACKEND_TEST_JAVA_OPTIONS ?= -XX:+EnableDynamicAgentLoading
-DEV_COMPOSE_PROJECT_NAME ?= skillhub
-DEV_COMPOSE := docker compose -p $(DEV_COMPOSE_PROJECT_NAME)
+BACKEND_TEST_JAVA_OPTIONS        ?= -XX:+EnableDynamicAgentLoading
+DEV_COMPOSE_PROJECT_NAME         ?= skillhub
+
+DEV_SERVER_PREPARE     := true
+DEV_SERVER_CMD         := ./scripts/run-dev-app.sh
+DEV_SERVER_SCANNER_ENV := \
+	SKILLHUB_SECURITY_SCANNER_ENABLED=true \
+	SKILLHUB_SECURITY_SCANNER_URL=$(DEV_SCANNER_URL) \
+	SKILLHUB_SECURITY_SCANNER_MODE=upload \
+	SKILLHUB_HANDOVER_ENABLED=$(DEV_HANDOVER_ENABLED) \
+	SKILLHUB_OWNERSHIP_CONVERSION_ENABLED=$(DEV_OWNERSHIP_CONVERSION_ENABLED)
+DEV_SERVER_RUN := bash -lc '$(DEV_SERVER_PREPARE) && exec env $(DEV_SERVER_SCANNER_ENV) $(DEV_SERVER_CMD)'
+DEV_WEB_RUN    := pnpm exec vite --host $(DEV_WEB_HOST) --strictPort
+
+DEV_COMPOSE  := docker compose -p $(DEV_COMPOSE_PROJECT_NAME)
 FULL_COMPOSE := docker compose -f docker-compose.full.yml
+DEV_PROCESS  := bash scripts/dev-process.sh
+MVNW         := cd server && ./mvnw
+MVNW_TEST    := cd server && JDK_JAVA_OPTIONS="$(BACKEND_TEST_JAVA_OPTIONS)" ./mvnw
 
-.PHONY: business-logs-demo-up business-logs-demo-status business-logs-demo-records business-logs-demo-verify business-logs-demo-down
-business-logs-demo-up: ## 启动本地业务日志 Collector（host 后端）
-	sh scripts/business-logs-demo.sh up
+# start_bg,<name>,<pid>,<log>,<cwd>,<cmd>
+start_bg = if $(DEV_PROCESS) status --pid-file $(2) >/dev/null 2>&1; then \
+		echo "$(1) already running (PID $$(cat $(2)))."; \
+	else \
+		echo "Starting $(1)..."; \
+		$(DEV_PROCESS) start --pid-file $(2) --log-file $(3) --cwd $(4) -- $(5) >/dev/null; \
+	fi
 
-business-logs-demo-status: ## 查看本地业务日志 Collector
-	sh scripts/business-logs-demo.sh status
+# wait_for,<name>,<url>,<attempts>,<hint>[,<pid>]
+wait_for = echo "Waiting for $(1) on $(2) ..."; \
+	for i in $$(seq 1 $(3)); do \
+		if curl -sf $(2) >/dev/null; then echo "$(1) ready."; exit 0; fi; \
+		$(if $(5),$(DEV_PROCESS) status --pid-file $(5) >/dev/null 2>&1 || break;) \
+		sleep 2; \
+	done; \
+	echo "$(1) did not become ready. $(4)" >&2; exit 1
 
-business-logs-demo-records: ## 输出 Collector 实收 JSON 行
-	sh scripts/business-logs-demo.sh records
+help: ## Show this help
+	@awk 'BEGIN {FS = ":.*## "} \
+		/^##@/ {printf "\n\033[1m%s\033[0m\n", substr($$0, 5)} \
+		/^[a-z0-9-]+:.*## / {printf "  \033[36m%-24s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
-business-logs-demo-verify: ## 验证实收事件（默认 skill.download.prepared）
-	sh scripts/business-logs-demo.sh verify
+##@ Local development
 
-business-logs-demo-down: ## 停止本地 Collector，保留记录与网络
-	sh scripts/business-logs-demo.sh down
-
-help: ## 显示帮助
-	@grep -E '^[a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-15s\033[0m %s\n", $$1, $$2}'
-
-dev: ## 启动本地开发环境（依赖服务，含 skill-scanner）
+dev: ## Start dependency services
 	$(DEV_COMPOSE) up -d --wait --remove-orphans
-	@echo "Services ready."
-	@echo "Start backend with: make dev-server"
-	@echo "Start frontend with: make dev-web"
 
-dev-all: ## 一键启动本地开发环境（依赖 + scanner + 后端 + 前端）
+dev-all: ## Start dependencies, backend and web
 	@mkdir -p $(DEV_DIR)
-	@$(MAKE) dev
-	@$(MAKE) web-deps
-	@if $(DEV_PROCESS) status --pid-file $(DEV_SERVER_PID) >/dev/null 2>&1; then \
-		echo "Backend already running with PID $$(cat $(DEV_SERVER_PID))"; \
-	else \
-		echo "Starting backend..."; \
-		$(DEV_PROCESS) start --pid-file $(DEV_SERVER_PID) --log-file $(DEV_SERVER_LOG) --cwd server -- bash -lc '$(DEV_SERVER_PREPARE) && exec env $(DEV_SERVER_SCANNER_ENV) $(DEV_SERVER_CMD)' >/dev/null; \
-	fi
-	@if $(DEV_PROCESS) status --pid-file $(DEV_WEB_PID) >/dev/null 2>&1; then \
-		echo "Frontend already running with PID $$(cat $(DEV_WEB_PID))"; \
-	else \
-		echo "Starting frontend..."; \
-		$(DEV_PROCESS) start --pid-file $(DEV_WEB_PID) --log-file $(DEV_WEB_LOG) --cwd web -- pnpm exec vite --host $(DEV_WEB_HOST) --strictPort >/dev/null; \
-	fi
-	@echo "Waiting for backend on $(DEV_API_URL) ..."
-	@backend_ready=0; \
-	for attempt in 1 2; do \
-		for i in $$(seq 1 60); do \
-			if curl -sf $(DEV_API_URL)/actuator/health >/dev/null; then \
-				echo "Backend ready."; \
-				backend_ready=1; \
-				break 2; \
-			fi; \
-			if ! $(DEV_PROCESS) status --pid-file $(DEV_SERVER_PID) >/dev/null 2>&1; then \
-				break; \
-			fi; \
-			sleep 2; \
-		done; \
-		if [ "$$attempt" -lt 2 ]; then \
-			echo "Backend did not become ready on attempt $$attempt. Restarting..."; \
-			$(DEV_PROCESS) stop --pid-file $(DEV_SERVER_PID); \
-			sleep 2; \
-			$(DEV_PROCESS) start --pid-file $(DEV_SERVER_PID) --log-file $(DEV_SERVER_LOG) --cwd server -- bash -lc '$(DEV_SERVER_PREPARE) && exec env $(DEV_SERVER_SCANNER_ENV) $(DEV_SERVER_CMD)' >/dev/null; \
-		fi; \
-	done; \
-		if [ "$$backend_ready" -ne 1 ]; then \
-			echo ""; \
-			echo "Backend failed to become ready. Check $(DEV_SERVER_LOG)"; \
-			echo ""; \
-			echo "Common issues:"; \
-			echo "  1. Maven dependency download failed (network timeout)"; \
-			echo "     -> Configure mirror in ~/.m2/settings.xml"; \
-			echo "     -> See: https://maven.aliyun.com/mvn/guide"; \
-			echo "  2. Java version mismatch (requires Java 21+)"; \
-			echo "     -> Run: java -version"; \
-			echo "  3. Port 8080 already in use"; \
-			echo "     -> Run: lsof -i :8080"; \
-			echo ""; \
-			exit 1; \
-		fi
-	@echo "Waiting for scanner on $(DEV_SCANNER_URL) ..."
-	@scanner_ready=0; \
-	for i in $$(seq 1 30); do \
-		if curl -sf $(DEV_SCANNER_URL)/health >/dev/null; then \
-			echo "Scanner ready."; \
-			scanner_ready=1; \
-			break; \
-		fi; \
-		sleep 2; \
-	done; \
-	if [ "$$scanner_ready" -ne 1 ]; then \
-		echo "Scanner failed to become ready. Check docker compose logs."; \
-		exit 1; \
-	fi
-	@echo "Waiting for frontend on $(DEV_WEB_URL) ..."
-	@frontend_ready=0; \
-	for i in $$(seq 1 60); do \
-		if curl -sf $(DEV_WEB_URL) >/dev/null; then \
-			echo "Frontend ready."; \
-			frontend_ready=1; \
-			break; \
-		fi; \
-		sleep 2; \
-	done; \
-	if [ "$$frontend_ready" -ne 1 ]; then \
-		echo "Frontend failed to become ready. Check $(DEV_WEB_LOG)"; \
-		exit 1; \
-	fi
-	@echo "Local environment is ready:"
-	@echo "  Web UI:  $(DEV_WEB_URL)"
-	@echo "  Backend: $(DEV_API_URL)"
-	@echo "  Scanner: $(DEV_SCANNER_URL)"
-	@echo "Mock auth users:"
-	@echo "  local-user  -> X-Mock-User-Id: local-user"
-	@echo "  local-admin -> X-Mock-User-Id: local-admin"
-	@echo "Logs:"
-	@echo "  Backend: $(DEV_SERVER_LOG)"
-	@echo "  Frontend: $(DEV_WEB_LOG)"
+	@$(MAKE) --no-print-directory dev web-deps
+	@$(call start_bg,Backend,$(DEV_SERVER_PID),$(DEV_SERVER_LOG),server,$(DEV_SERVER_RUN))
+	@$(call start_bg,Frontend,$(DEV_WEB_PID),$(DEV_WEB_LOG),web,$(DEV_WEB_RUN))
+	@$(call wait_for,Backend,$(DEV_API_URL)/actuator/health,120,Check $(DEV_SERVER_LOG),$(DEV_SERVER_PID))
+	@$(call wait_for,Scanner,$(DEV_SCANNER_URL)/health,30,Check: $(DEV_COMPOSE) logs)
+	@$(call wait_for,Frontend,$(DEV_WEB_URL),60,Check $(DEV_WEB_LOG),$(DEV_WEB_PID))
+	@echo "Web $(DEV_WEB_URL) | API $(DEV_API_URL) | Scanner $(DEV_SCANNER_URL)"
+	@echo "Mock users (X-Mock-User-Id): local-user, local-admin"
 
-dev-server: ## 启动后端开发服务器
+dev-down: ## Stop dependency services
+	$(DEV_COMPOSE) down --remove-orphans
+
+dev-all-down: ## Stop backend, web and dependencies
+	@$(DEV_PROCESS) stop --pid-file $(DEV_SERVER_PID)
+	@$(DEV_PROCESS) stop --pid-file $(DEV_WEB_PID)
+	@$(MAKE) --no-print-directory dev-down
+
+dev-all-reset: ## Wipe dev data volumes and restart everything
+	@$(DEV_PROCESS) stop --pid-file $(DEV_SERVER_PID)
+	@$(DEV_PROCESS) stop --pid-file $(DEV_WEB_PID)
+	$(DEV_COMPOSE) down -v --remove-orphans
+	rm -rf $(DEV_DIR)
+	@$(MAKE) --no-print-directory dev-all
+
+dev-server: ## Run backend in foreground
 	cd server && bash -lc '$(DEV_SERVER_PREPARE) && exec env $(DEV_SERVER_SCANNER_ENV) $(DEV_SERVER_CMD)'
 
-dev-github-sync: ## 前台运行可选的本地 GitHub 采集服务（需先给 Java 和 Go 配置同一服务密钥）
+dev-server-restart: ## Restart background backend
+	@mkdir -p $(DEV_DIR)
+	@$(DEV_PROCESS) stop --pid-file $(DEV_SERVER_PID)
+	@$(call start_bg,Backend,$(DEV_SERVER_PID),$(DEV_SERVER_LOG),server,$(DEV_SERVER_RUN))
+	@$(call wait_for,Backend,$(DEV_API_URL)/actuator/health,60,Check $(DEV_SERVER_LOG),$(DEV_SERVER_PID))
+
+dev-web: ## Run web in foreground
+	cd web && pnpm exec vite --host $(DEV_WEB_HOST)
+
+dev-logs: ## Follow logs (SERVICE=backend|frontend)
+	@case "$${SERVICE:-backend}" in \
+		backend)  tail -f $(DEV_SERVER_LOG) ;; \
+		frontend) tail -f $(DEV_WEB_LOG) ;; \
+		*) echo "Use SERVICE=backend or SERVICE=frontend" >&2; exit 1 ;; \
+	esac
+
+dev-github-sync: ## Run GitHub sync worker (needs SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN)
 	@test -n "$${SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN:-}" || { echo "SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN is required" >&2; exit 1; }
 	@mkdir -p $(DEV_DIR)/github-sync-tmp
 	cd github-sync-go && go build -o ../$(DEV_DIR)/github-sync ./cmd/github-sync
@@ -152,254 +119,84 @@ dev-github-sync: ## 前台运行可选的本地 GitHub 采集服务（需先给 
 	SKILLHUB_GITHUB_SYNC_MIN_FREE_BYTES=$${SKILLHUB_GITHUB_SYNC_MIN_FREE_BYTES:-134217728} \
 	$(DEV_DIR)/github-sync
 
-dev-server-restart: ## 重启后端开发服务器
-	@mkdir -p $(DEV_DIR)
-	@$(DEV_PROCESS) stop --pid-file $(DEV_SERVER_PID)
-	@$(DEV_PROCESS) start --pid-file $(DEV_SERVER_PID) --log-file $(DEV_SERVER_LOG) --cwd server -- bash -lc '$(DEV_SERVER_PREPARE) && exec env $(DEV_SERVER_SCANNER_ENV) $(DEV_SERVER_CMD)' >/dev/null
-	@echo "Waiting for backend on $(DEV_API_URL) ..."
-	@for i in $$(seq 1 30); do \
-		if curl -sf $(DEV_API_URL)/actuator/health >/dev/null; then \
-			echo "Backend ready."; \
-			exit 0; \
-		fi; \
-		sleep 2; \
-	done; \
-	echo "Backend failed to become ready. Check $(DEV_SERVER_LOG)"; \
-	exit 1
-
-namespace-smoke: ## 运行命名空间工作流 smoke test
-	./scripts/namespace-smoke-test.sh $(DEV_API_URL)
-
-suite-smoke: ## 运行 Skill Suite 生命周期 smoke test
-	./scripts/suite-smoke-test.sh $(DEV_API_URL)
-
-suite-bundle-smoke: ## 运行带真实认证的 Suite Bundle 创建/更新 smoke test
-	./scripts/suite-bundle-smoke-test.sh $(DEV_API_URL)
-
-dev-down: ## 停止本地开发环境（含 skill-scanner）
-	$(DEV_COMPOSE) down --remove-orphans
-
-dev-all-down: ## 停止本地开发环境（依赖 + scanner + 后端 + 前端）
-	@$(DEV_PROCESS) stop --pid-file $(DEV_SERVER_PID)
-	@$(DEV_PROCESS) stop --pid-file $(DEV_WEB_PID)
-	@$(MAKE) dev-down
-
-dev-all-reset: ## 重置本地开发环境（清理依赖数据卷后重新启动）
-	@$(DEV_PROCESS) stop --pid-file $(DEV_SERVER_PID)
-	@$(DEV_PROCESS) stop --pid-file $(DEV_WEB_PID)
+db-reset: ## Wipe dev database and re-run migrations
 	$(DEV_COMPOSE) down -v --remove-orphans
-	rm -rf $(DEV_DIR)
-	@$(MAKE) dev-all
+	$(DEV_COMPOSE) up -d --wait --remove-orphans postgres
+	$(MVNW) flyway:migrate -pl skillhub-app
 
-docker-up: ## 构建并启动完整本地 Docker 栈（Web + 后端 + 依赖）
+##@ Docker stack
+
+docker-up: ## Build and start full stack
 	$(FULL_COMPOSE) up -d --build
-
-docker-down: ## 停止完整本地 Docker 栈
+docker-down: ## Stop full stack
 	$(FULL_COMPOSE) down --remove-orphans
-
-docker-reset: ## 停止完整 Docker 栈并删除数据卷
+docker-reset: ## Stop full stack and wipe volumes
 	$(FULL_COMPOSE) down -v --remove-orphans
-
-docker-logs: ## 查看完整 Docker 栈日志
-	$(FULL_COMPOSE) logs -f
-
-docker-status: ## 查看完整 Docker 栈状态
-	$(FULL_COMPOSE) ps
-
-docker-backup:
+docker-backup: ## Run a backup now
 	./scripts/docker-backup.sh
-
-docker-monitoring-up: ## 启动 Prometheus + Grafana（monitoring profile）
+docker-monitoring-up: ## Start Prometheus + Grafana
 	$(FULL_COMPOSE) --profile monitoring up -d prometheus grafana
-
-docker-monitoring-down: ## 停止 Prometheus + Grafana
+docker-monitoring-down: ## Stop Prometheus + Grafana
 	$(FULL_COMPOSE) --profile monitoring stop prometheus grafana
 
+##@ Build and test
 
-dev-status: ## 查看本地开发服务状态
-	@echo "=== Dependency Services ==="
-	@$(DEV_COMPOSE) ps
-	@echo ""
-	@echo "=== Backend ==="
-	@if $(DEV_PROCESS) status --pid-file $(DEV_SERVER_PID) >/dev/null 2>&1; then \
-		echo "  Running (PID $$(cat $(DEV_SERVER_PID)))"; \
-	else \
-		echo "  Not running"; \
-	fi
-	@echo "=== Frontend ==="
-	@if $(DEV_PROCESS) status --pid-file $(DEV_WEB_PID) >/dev/null 2>&1; then \
-		echo "  Running (PID $$(cat $(DEV_WEB_PID)))"; \
-	else \
-		echo "  Not running"; \
-	fi
-
-dev-logs: ## 实时查看开发服务日志（backend/frontend，默认 backend）
-	@SERVICE=$${SERVICE:-backend}; \
-	if [ "$$SERVICE" = "backend" ]; then \
-		tail -f $(DEV_SERVER_LOG); \
-	elif [ "$$SERVICE" = "frontend" ]; then \
-		tail -f $(DEV_WEB_LOG); \
-	else \
-		echo "Unknown service: $$SERVICE. Use SERVICE=backend or SERVICE=frontend"; \
-		exit 1; \
-	fi
-
-build-backend: ## 构建后端
-	cd server && ./mvnw clean package -DskipTests
-
-test-backend: ## 运行后端单元测试
-	cd server && JDK_JAVA_OPTIONS="$(BACKEND_TEST_JAVA_OPTIONS)" ./mvnw test
-
-build-backend-app: ## 构建 skillhub-app 及其依赖模块
-	cd server && ./mvnw -pl skillhub-app -am clean package -DskipTests
-
-test-backend-app: ## 运行 skillhub-app 及其依赖模块测试
-	cd server && JDK_JAVA_OPTIONS="$(BACKEND_TEST_JAVA_OPTIONS)" ./mvnw -pl skillhub-app -am test
-
-build: build-backend build-frontend ## 完整构建前后端
-
-build-builtin-skills: ## 校验并确定性打包官方内置 Skills
-	python3 scripts/build-builtin-skills.py
-
-test: test-backend test-frontend ## 运行前后端完整单元测试
-
-test-builtin-skills: ## 验证内置 Skills 清单、打包结果和安全边界
-	bash scripts/tests/build-builtin-skills-test.sh
-
-check: build test ## 执行前后端完整构建和完整单元测试
-
-clean: ## 清理构建产物
-	cd server && ./mvnw clean
+build: build-backend build-frontend ## Build backend and web
+test: test-backend test-frontend ## Run backend and web tests
+clean: ## Remove build output, dev volumes and .dev/
+	$(MVNW) clean
 	$(DEV_COMPOSE) down -v
 	rm -rf $(DEV_DIR)
 
-generate-api: ## 生成 OpenAPI 类型（前端用）
-	@echo "Generating OpenAPI types..."
+generate-api: ## Regenerate OpenAPI types
 	cd web && pnpm run generate-api
 
-web-install: ## 安装前端依赖
-	cd web && pnpm install
+##@ Backend
 
-web-deps: ## 确保前端依赖可用（本地开发优先复用现有 node_modules）
-	@if [ ! -d web/node_modules ]; then \
-		echo "Installing frontend dependencies (node_modules missing)..."; \
-		$(MAKE) web-install-ci; \
-	elif [ ! -f web/node_modules/.modules.yaml ]; then \
-		echo "Installing frontend dependencies (.modules.yaml missing)..."; \
-		$(MAKE) web-install-ci; \
-	elif [ web/pnpm-lock.yaml -nt web/node_modules/.modules.yaml ]; then \
-		echo "Installing frontend dependencies (lockfile changed)..."; \
-		$(MAKE) web-install-ci; \
-	else \
-		echo "Using existing frontend dependencies."; \
-	fi
+build-backend: ## Build all modules
+	$(MVNW) clean package -DskipTests
+build-backend-app: ## Build skillhub-app with dependencies
+	$(MVNW) -pl skillhub-app -am clean package -DskipTests
+test-backend: ## Run all backend tests
+	$(MVNW_TEST) test
+test-backend-app: ## Run skillhub-app tests with dependencies
+	$(MVNW_TEST) -pl skillhub-app -am test
+##@ Web
 
-web-install-ci: ## 以 CI 方式安装前端依赖
-	cd web && CI=true pnpm install --frozen-lockfile
-
-dev-web: ## 启动前端开发服务器
-	cd web && pnpm exec vite --host $(DEV_WEB_HOST)
-
-build-frontend: web-deps ## 构建前端
+web-deps: ## Install dependencies if missing or outdated
+	@[ -f web/node_modules/.modules.yaml ] && [ ! web/pnpm-lock.yaml -nt web/node_modules/.modules.yaml ] \
+		|| (cd web && CI=true pnpm install --frozen-lockfile)
+build-frontend: web-deps ## Build web
 	cd web && pnpm run build
-
-test-frontend: web-deps ## 运行前端单元测试
+test-frontend: web-deps ## Run unit tests
 	cd web && pnpm run test
-
-test-e2e-frontend: web-deps ## 运行前端 E2E 测试（Playwright）
+test-e2e-frontend: web-deps ## Run E2E tests
 	cd web && pnpm run test:e2e
-
-test-e2e-smoke-frontend: web-deps ## 运行前端 E2E smoke 测试（Playwright）
+test-e2e-smoke-frontend: web-deps ## Run E2E smoke tests
 	cd web && pnpm run test:e2e:smoke
-
-build-web: build-frontend ## 构建前端
-
-test-web: test-frontend ## 运行前端测试
-
-typecheck-web: ## 前端类型检查
+typecheck-web: ## Type-check
 	cd web && pnpm run typecheck
-
-lint-web: ## 前端代码检查
+lint-web: ## Lint
 	cd web && pnpm run lint
 
-# CLI 相关目标
+##@ CLI
 
-cli-install: ## 安装 CLI 依赖
-	cd cli && bun install --frozen-lockfile
-
-build-cli: ## 构建 CLI
+build-cli: ## Build
 	cd cli && bun run build
-
-test-cli: ## 运行 CLI 单元测试
+test-cli: ## Test
 	cd cli && bun test
-
-lint-cli: ## CLI 代码检查
+lint-cli: ## Lint
 	cd cli && bun run lint
-
-typecheck-cli: ## CLI 类型检查
+typecheck-cli: ## Type-check
 	cd cli && bun run typecheck
-
-publish-cli: ## 发布 CLI（patch 版本）- 本地 build+test → 推 release 分支 → 开 PR，合并后手动 tag 触发 CI
+publish-cli: ## Release patch version
 	./scripts/publish-cli.sh patch
-
-publish-cli-minor: ## 发布 CLI（minor 版本）- 本地 build+test → 推 release 分支 → 开 PR，合并后手动 tag 触发 CI
+publish-cli-minor: ## Release minor version
 	./scripts/publish-cli.sh minor
-
-publish-cli-major: ## 发布 CLI（major 版本）- 本地 build+test → 推 release 分支 → 开 PR，合并后手动 tag 触发 CI
+publish-cli-major: ## Release major version
 	./scripts/publish-cli.sh major
 
-db-reset: ## 重置数据库
-	$(DEV_COMPOSE) down -v --remove-orphans
-	$(DEV_COMPOSE) up -d --wait --remove-orphans postgres
-	cd server && ./mvnw flyway:migrate -pl skillhub-app
+##@ Smoke tests
 
-pr: ## 推送当前分支并创建 Pull Request（需要 gh CLI，仅限交互式终端）
-	@if ! command -v gh >/dev/null 2>&1; then \
-		echo "Error: gh CLI not found. Install from https://cli.github.com/"; \
-		exit 1; \
-	fi
-	@if ! gh auth status >/dev/null 2>&1; then \
-		echo "Error: gh CLI not authenticated. Run: gh auth login"; \
-		exit 1; \
-	fi
-	@BRANCH=$$(git rev-parse --abbrev-ref HEAD); \
-	if [ "$$BRANCH" = "main" ] || [ "$$BRANCH" = "master" ]; then \
-		echo "Error: Cannot create PR from main/master branch."; \
-		exit 1; \
-	fi
-	@if ! git diff --quiet || ! git diff --cached --quiet; then \
-		echo "You have uncommitted changes:"; \
-		git status --short; \
-		echo ""; \
-		printf "Commit all changes before creating PR? [y/N] "; \
-		read -r answer; \
-		if [ "$$answer" = "y" ] || [ "$$answer" = "Y" ]; then \
-			git add -A; \
-			git commit -m "chore: pre-PR commit"; \
-		else \
-			echo "Aborted. Commit or stash your changes first."; \
-			exit 1; \
-		fi; \
-	fi
-	@BRANCH=$$(git rev-parse --abbrev-ref HEAD); \
-	echo "Pushing branch $$BRANCH to origin..."; \
-	git push -u origin "$$BRANCH"
-	@echo "Creating pull request..."
-	@if gh pr view >/dev/null 2>&1; then \
-		echo "A pull request already exists for this branch:"; \
-		gh pr view --json url -q '.url'; \
-		exit 0; \
-	fi
-	@gh pr create --fill --web || gh pr create --fill
-
-docs-dev: ## 启动文档开发服务器
-	cd docs/skillhub && npm run dev
-
-docs-build: ## 构建文档站点
-	cd docs/skillhub && npm run build
-
-docs-preview: ## 预览构建后的文档站点
-	cd docs/skillhub && npm run preview
-
-test-redis-cluster: ## 使用真实 Redis Cluster 验证 Spring Data、Session 和 Redisson Stream
-	./scripts/redis-cluster-integration-test.sh
+suite-smoke: ## Skill Suite lifecycle
+	./scripts/suite-smoke-test.sh $(DEV_API_URL)

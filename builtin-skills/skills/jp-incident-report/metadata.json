@@ -1,0 +1,11 @@
+{
+    "id": "jp-incident-report",
+    "version": "1.0.0",
+    "aidlc_agents": ["aidlc-operations-agent"],
+    "license": "MIT",
+    "abstract": "Incident reports for Japanese clients: first/follow-up/final report, なぜなぜ分析 on occurrence and escape causes, mechanism-level countermeasures.",
+    "tags": ["incident", "japanese-client", "root-cause", "5-whys"],
+    "references": [
+        { "file": "references/example.md", "loadWhen": "need a worked example" }
+    ]
+}

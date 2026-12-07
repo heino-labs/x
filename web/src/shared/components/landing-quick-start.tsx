@@ -27,7 +27,7 @@ const ACCESS_MODES: AccessModeOption[] = [
 
 function getRegistryUrl(): string {
   if (typeof window === 'undefined') {
-    return 'https://skill.xfyun.cn'
+    return 'http://localhost:3000'
   }
 
   return resolvePublicRegistryUrl(

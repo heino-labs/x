@@ -122,7 +122,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(GithubSyncHttpIngestionInteropTest.RedisFixtureConfig.class)
 @TestPropertySource(properties = {
         "skillhub.github-sync.service-tokens=fixture-service-token-for-http-interop-32-chars",
-        "skillhub.builtin-skills.enabled=false",
         "skillhub.security.scanner.enabled=true",
         "skillhub.publish.max-package-size=65536",
         "skillhub.github-sync.staging-capacity-limit-bytes=1024",
@@ -601,7 +600,6 @@ class GithubSyncHttpIngestionInteropTest {
         environment.put("SKILLHUB_GITHUB_SYNC_CANDIDATE_SCHEDULER_INTERVAL_MS", "3600000");
         environment.put("SKILLHUB_GITHUB_SYNC_SOURCE_SCHEDULER_INTERVAL_MS", "3600000");
         environment.put("SKILLHUB_GITHUB_SYNC_UPLOAD_CLEANUP_INTERVAL_MS", "3600000");
-        environment.put("SKILLHUB_BUILTIN_SKILLS_ENABLED", "false");
         environment.put("SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET",
                 "fixture-download-cookie-secret-for-java-restart");
         environment.put("SKILLHUB_SECURITY_SCANNER_URL", scannerBaseUrl);

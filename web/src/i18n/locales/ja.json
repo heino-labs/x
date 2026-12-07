@@ -403,7 +403,7 @@
     "viewAll": "View All →",
     "quickStart": {
       "title": "Quick Start",
-      "subtitle": "快速开始",
+      "subtitle": "クイックスタート",
       "description": "Get started with HT PLUS in just a few simple steps",
       "tip": "💡 Tip: Visit the skill detail page for one-click install commands with environment variables",
       "steps": {

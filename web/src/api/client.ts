@@ -685,7 +685,7 @@ export async function fetchJson<T>(input: RequestInfo | URL, init?: RequestWithT
     cleanup()
   }
 
-  let json: ApiEnvelope<T> | null = null
+  let json: ApiEnvelope<T>
 
   try {
     json = (await response.json()) as ApiEnvelope<T>

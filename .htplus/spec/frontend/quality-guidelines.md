@@ -25,7 +25,7 @@ This page defines acceptance behavior. For test design, isolation and execution 
 - To locate a request failure, select only fields confirmed safe, such as the operation name and HTTP status code. Do not directly print the login request body, the token creation result or full URL query parameters. Example: `console.error('Token creation failed', { status: 500 })`. Counter-example: `console.error('Token creation failed', response)`, which can contain a newly generated token.
 - Acceptance of a log change: check the actual arguments of all success/failure branches. When masking logic is involved, drive the error branch with an obvious fake credential marker, spy on the log output and assert that the marker does not appear. Do not use a real credential as a fixture.
 
-The current [ESLint configuration](../../../web/.eslintrc.cjs) has no `no-console` rule. A lint pass does not mean the checks above are done.
+The current [ESLint configuration](../../../web/eslint.config.js) has no `no-console` rule. A lint pass does not mean the checks above are done.
 Review the log level and field limits in the change diff. This page does not claim that automatic masking or a frontend log platform exists.
 
 ## Motion Acceptance

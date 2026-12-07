@@ -1,0 +1,11 @@
+{
+    "id": "jp-quality-report",
+    "version": "1.0.0",
+    "aidlc_agents": ["aidlc-quality-agent"],
+    "license": "MIT",
+    "abstract": "Quality report for Japanese clients: execution results, test/bug density vs agreed targets, bug convergence, bug analysis, defended quality judgement.",
+    "tags": ["quality", "metrics", "japanese-client", "qa"],
+    "references": [
+        { "file": "references/example.md", "loadWhen": "need a worked example" }
+    ]
+}

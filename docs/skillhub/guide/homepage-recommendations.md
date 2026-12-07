@@ -24,11 +24,11 @@ The background around a custom cover uses the selected editorial style, with a c
 
 Covers reuse the existing PNG/JPEG upload pipeline: up to 2 MiB, decoded, validated and normalized by the server. Uploaded assets are publicly addressable immediately. An unpublished draft keeps recommendation configuration private, not the asset URL itself.
 
-## Starter content and unavailable skills
+## Default content and unavailable skills
 
-Until the first configuration publication, defaults resolve installed `@global` skills owned by the builtin publisher. Missing or ineligible skills are omitted. Saving a draft does not replace these public defaults. After first publication, an explicit snapshot is authoritative; publishing empty lists clears recommendations and never resurrects defaults.
+There is no built-in starter content. Until the first configuration publication the homepage shows no picks or collections; a super administrator creates them in the admin UI. Saving a draft does not change the public homepage. After publication, the published snapshot is authoritative; publishing empty lists clears recommendations.
 
-The upgrade initializes one ordinary category label for selected previously unlabeled builtin skills, preserving existing labels and translations. New builtin imports also receive their initial label. Restarting or upgrading a skill version does not restore a manually removed label.
+Migration `V123` creates six ordinary category labels (Productivity, Development, Learning, Writing, Research, Security) that administrators can use or remove.
 
 Every public read rechecks current eligibility. Private, hidden, non-downloadable skills and archived namespaces are excluded. Collections with no eligible skills expose no title or count. Drafts retain unavailable references for repair; configurations containing such references cannot be published.
 

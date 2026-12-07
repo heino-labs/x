@@ -34,7 +34,7 @@ import static org.assertj.core.api.Assertions.*;
 @Testcontainers
 @Transactional
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
-@TestPropertySource(properties = {"skillhub.builtin-skills.enabled=false",
+@TestPropertySource(properties = {
         "skillhub.security.scanner.enabled=true", "skillhub.security.scanner.mode=upload"})
 class GithubOfficialOwnerOutcomeIntegrationTest {
     @org.junit.jupiter.api.io.TempDir static java.nio.file.Path storageDirectory;

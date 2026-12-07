@@ -93,7 +93,6 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest(properties = {
-        "skillhub.builtin-skills.enabled=false",
         "skillhub.bootstrap.admin.enabled=false",
         "skillhub.enterprise.oidc.enabled=true",
         "skillhub.enterprise.oidc-login-enabled=true",

@@ -65,7 +65,6 @@ class AccountMergeFlowIntegrationTest {
         registry.add("spring.jpa.database-platform", () -> "org.hibernate.dialect.PostgreSQLDialect");
         registry.add("spring.flyway.enabled", () -> true);
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "validate");
-        registry.add("skillhub.builtin-skills.enabled", () -> false);
     }
 
     @Autowired private MockMvc mockMvc;
