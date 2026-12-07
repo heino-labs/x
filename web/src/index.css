@@ -431,6 +431,208 @@
     animation-delay: 0.6s;
 }
 
+/* ─── Landing motion ───
+   Colors come only from theme tokens so light and dark both follow the palette.
+   The global reduced-motion rule above collapses every animation to its end state. */
+.landing-grid {
+    background-image:
+        linear-gradient(to right, hsl(var(--border) / 0.7) 1px, transparent 1px),
+        linear-gradient(to bottom, hsl(var(--border) / 0.7) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse 90% 100% at 50% 0%, #000 30%, transparent 85%);
+    mask-image: radial-gradient(ellipse 90% 100% at 50% 0%, #000 30%, transparent 85%);
+}
+.dark .landing-grid {
+    background-image:
+        linear-gradient(to right, hsl(var(--border) / 0.4) 1px, transparent 1px),
+        linear-gradient(to bottom, hsl(var(--border) / 0.4) 1px, transparent 1px);
+}
+
+.landing-blob {
+    animation: landing-drift 16s ease-in-out infinite alternate;
+}
+@keyframes landing-drift {
+    from {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+        transform: translate3d(48px, -32px, 0) scale(1.18);
+    }
+}
+
+.landing-sheen {
+    background-image: linear-gradient(
+        110deg,
+        hsl(var(--foreground)) 0%,
+        hsl(var(--foreground)) 38%,
+        hsl(var(--primary)) 50%,
+        hsl(var(--foreground)) 62%,
+        hsl(var(--foreground)) 100%
+    );
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: landing-sheen 7s ease-in-out infinite;
+}
+@keyframes landing-sheen {
+    0% {
+        background-position: 100% 0;
+    }
+    55%,
+    100% {
+        background-position: 0 0;
+    }
+}
+
+.landing-btn-shine {
+    background: linear-gradient(110deg, transparent 30%, hsl(0 0% 100% / 0.35) 50%, transparent 70%);
+    transform: translateX(-120%);
+    transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.group:hover .landing-btn-shine {
+    transform: translateX(120%);
+}
+
+/* SVG connectors: draw in once, then keep a dashed current flowing outwards. */
+.landing-draw {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: landing-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@keyframes landing-draw {
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+.landing-flow-line {
+    stroke-dasharray: 3 9;
+    animation: landing-dash 0.9s linear infinite;
+}
+@keyframes landing-dash {
+    to {
+        stroke-dashoffset: -12;
+    }
+}
+
+.landing-pop {
+    animation: landing-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes landing-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.85);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.landing-pulse {
+    animation: landing-pulse 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes landing-pulse {
+    0% {
+        opacity: 0.55;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(1.45);
+    }
+}
+
+.landing-spin {
+    animation: landing-spin 40s linear infinite;
+}
+@keyframes landing-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Scroll reveal: the section gets .in-view, children stagger with --reveal-delay. */
+.landing-reveal {
+    opacity: 0;
+    transform: translateY(24px);
+    transition:
+        opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1),
+        transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+}
+.in-view .landing-reveal {
+    opacity: 1;
+    transform: none;
+}
+.landing-scale-x {
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 1.1s cubic-bezier(0.65, 0, 0.35, 1) 0.35s;
+}
+.in-view .landing-scale-x {
+    transform: scaleX(1);
+}
+
+/* Cursor-following highlight; --mx/--my are set on pointer move. */
+.landing-spotlight {
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), hsl(var(--primary) / 0.12), transparent 70%);
+}
+.dark .landing-spotlight {
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), hsl(var(--primary) / 0.16), transparent 70%);
+}
+
+.landing-progress {
+    animation: landing-progress var(--landing-step-ms, 2600ms) linear both;
+}
+@keyframes landing-progress {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
+.landing-caret {
+    animation: landing-caret 1.1s steps(1) infinite;
+}
+@keyframes landing-caret {
+    50% {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .landing-reveal,
+    .landing-scale-x {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+    .landing-packet {
+        display: none;
+    }
+}
+
+/* Read-only previews (site presentation settings) render the final, still frame. */
+.landing-static .landing-reveal,
+.landing-static .landing-scale-x {
+    opacity: 1;
+    transform: none;
+    transition: none;
+}
+.landing-static [class*='landing-'],
+.landing-static .animate-float {
+    animation: none !important;
+}
+.landing-static .landing-draw {
+    stroke-dashoffset: 0;
+}
+.landing-static .landing-packet {
+    display: none;
+}
+
 /* ─── Gradient text ─── */
 .text-gradient-primary {
     background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)));

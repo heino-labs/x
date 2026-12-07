@@ -1,0 +1,49 @@
+:80 {
+	request_body {
+		max_size 100MB
+	}
+
+	root * /usr/share/caddy
+	encode zstd gzip
+
+	# Vite fingerprints assets, so they can be cached forever.
+	@immutable path /assets/* /fonts/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	handle /api/* {
+		reverse_proxy backend:8080 {
+			header_up X-Real-IP {remote_host}
+
+			transport http {
+				read_timeout 900s
+			}
+		}
+	}
+
+	handle /oauth2/* {
+		reverse_proxy backend:8080
+	}
+
+	handle /login/oauth2/* {
+		reverse_proxy backend:8080
+	}
+
+	handle /actuator/* {
+		reverse_proxy backend:8080
+	}
+
+	handle /runtime-config.js {
+		header Cache-Control "no-store"
+		file_server
+	}
+
+	# SPA. route giữ đúng thứ tự để header thấy path sau khi try_files rewrite.
+	handle {
+		route {
+			try_files {path} /index.html
+			@spaShell path / /index.html
+			header @spaShell Cache-Control "no-store"
+			file_server
+		}
+	}
+}

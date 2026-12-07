@@ -66,7 +66,7 @@ function PreviewPage({ settings }: { settings: SitePresentationSettings }) {
                 onAuxClickCapture={preventNavigation}
                 onKeyDownCapture={preventActivation}
                 onSubmitCapture={event => event.preventDefault()}
-                className="[&_.scroll-fade-up]:!translate-y-0 [&_.scroll-fade-up]:!opacity-100 [&_.animate-fade-up]:animate-none [&_.animate-pulse]:animate-none"
+                className="landing-static [&_.scroll-fade-up]:!translate-y-0 [&_.scroll-fade-up]:!opacity-100 [&_.animate-fade-up]:animate-none [&_.animate-pulse]:animate-none"
             >
                 <header className="flex items-center justify-between gap-4 border-b px-5 py-4 sm:px-8">
                     <div className="flex min-w-0 items-center gap-2">

@@ -5280,11 +5280,49 @@
     },
     "portal": {
         "description": "Kho skill AI agent của công ty. Kết nối agent một lần, rồi cài các skill được chia sẻ trong công ty: quy chuẩn code, checklist review, tài liệu tiếng Nhật và nhiều hơn nữa.",
+        "heroTitle": "Skill Hub",
         "start": "Bắt đầu",
         "workflow": {
             "caption": "GitHub Copilot, Claude, ChatGPT, Codex và các trợ lý khác kết nối tới registry của công ty.",
-            "registry": "HT PLUS",
+            "registry": "Skill Hub",
             "registryRole": "Registry"
+        },
+        "anatomy": {
+            "eyebrow": "Cấu trúc skill",
+            "title": "Một skill gồm những gì và AI đọc nó thế nào",
+            "subtitle": "Skill là một thư mục nhỏ gồm các file văn bản. Registry lưu trữ, CLI cài xuống máy, và agent chỉ nạp phần nó cần cho tác vụ hiện tại.",
+            "tree": {
+                "label": "Gói skill",
+                "entry": "SKILL.md",
+                "references": "references/",
+                "scripts": "scripts/",
+                "assets": "assets/",
+                "frontmatter": "SKILL.md",
+                "nameHint": "mã định danh của skill; thư mục cài đặt trùng tên này",
+                "descriptionHint": "một hai câu cho model biết khi nào nên dùng skill"
+            },
+            "flow": {
+                "label": "Bước",
+                "steps": {
+                    "install": {
+                        "title": "Cài đặt",
+                        "description": "CLI copy gói từ registry vào .agents/skills/<name>/ (hoặc .claude/skills/<name>/) và đánh index trong AGENTS.md."
+                    },
+                    "discover": {
+                        "title": "Phát hiện",
+                        "description": "Đầu phiên làm việc, model chỉ thấy tên và mô tả của từng skill, chưa thấy toàn bộ hướng dẫn."
+                    },
+                    "match": {
+                        "title": "Khớp",
+                        "description": "Khi yêu cầu của bạn khớp với mô tả, model chọn đúng skill thay vì đoán bằng kiến thức chung."
+                    },
+                    "load": {
+                        "title": "Nạp",
+                        "description": "Phần thân SKILL.md được đưa vào context; references, scripts và assets chỉ mở khi hướng dẫn cần tới (progressive disclosure)."
+                    }
+                },
+                "note": "Tất cả đều là file, nên cùng một gói dùng được ở Claude Code, Codex, Cursor, OpenCode và mọi host đọc SKILL.md."
+            }
         },
         "howTitle": "Cách sử dụng",
         "howEyebrow": "Quy trình",

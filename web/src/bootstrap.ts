@@ -5,6 +5,7 @@
  * that config or a safe fallback object before importing the main entry.
  */
 import './legacy-polyfills'
+import i18n, { loadLocale } from './i18n/config'
 import { initializeTheme } from './shared/lib/theme'
 import { afterAppMount, installAnalyticsLoader } from './features/analytics/loader'
 import { currentPageType } from './app/analytics-page-type'
@@ -52,6 +53,7 @@ void (async () => {
         ensureRuntimeConfigFallback()
     }
 
+    await loadLocale(i18n.language)
     await import('./main')
     const { router } = await import('./app/router')
     const root = document.getElementById('root')

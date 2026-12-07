@@ -5280,11 +5280,49 @@
     },
     "portal": {
         "description": "The company registry of AI agent skills. Connect your agent once, then install the skills your team shares: coding standards, review checklists, Japanese documents and more.",
+        "heroTitle": "Skill Hub",
         "start": "Get started",
         "workflow": {
             "caption": "GitHub Copilot, Claude, ChatGPT, Codex and other assistants connect to the company registry.",
-            "registry": "HT PLUS",
+            "registry": "Skill Hub",
             "registryRole": "Registry"
+        },
+        "anatomy": {
+            "eyebrow": "Skill anatomy",
+            "title": "What a skill is, and how the model reads it",
+            "subtitle": "A skill is a small folder of plain files. The registry stores it, the CLI installs it, and the agent loads only what the current task needs.",
+            "tree": {
+                "label": "Package",
+                "entry": "SKILL.md",
+                "references": "references/",
+                "scripts": "scripts/",
+                "assets": "assets/",
+                "frontmatter": "SKILL.md",
+                "nameHint": "the skill's id; the install folder uses the same name",
+                "descriptionHint": "one or two sentences that tell the model when to use it"
+            },
+            "flow": {
+                "label": "Step",
+                "steps": {
+                    "install": {
+                        "title": "Install",
+                        "description": "The CLI copies the package from the registry into .agents/skills/<name>/ (or .claude/skills/<name>/) and indexes it in AGENTS.md."
+                    },
+                    "discover": {
+                        "title": "Discover",
+                        "description": "At the start of a session the model sees only each skill's name and description, not the full instructions."
+                    },
+                    "match": {
+                        "title": "Match",
+                        "description": "When your request fits a description, the model picks that skill instead of guessing from general knowledge."
+                    },
+                    "load": {
+                        "title": "Load",
+                        "description": "The SKILL.md body enters the context; references, scripts and assets are opened only if the instructions call for them (progressive disclosure)."
+                    }
+                },
+                "note": "Everything is a file, so the same package works in Claude Code, Codex, Cursor, OpenCode and any host that reads SKILL.md."
+            }
         },
         "howTitle": "How to use it",
         "howEyebrow": "Workflow",

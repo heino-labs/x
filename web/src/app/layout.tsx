@@ -47,6 +47,8 @@ export function Layout() {
     const mainContentLayout = getAppMainContentLayout(contentLayoutPathname)
     const isAuthEntryRoute = AUTH_ENTRY_PATHS.includes(contentLayoutPathname as (typeof AUTH_ENTRY_PATHS)[number])
     const isSplitAuthRoute = SPLIT_AUTH_PATHS.includes(contentLayoutPathname as (typeof SPLIT_AUTH_PATHS)[number])
+    // Landing hero runs under the header; it stays borderless until the page scrolls.
+    const isHeaderOverlay = contentLayoutPathname === '/' && !isHeaderElevated && !mobileMenuOpen
     const showSidebar = mainContentLayout.sidebarRowClassName !== undefined
     const governanceVisible = canViewGovernanceCenter(user?.platformRoles)
     const { data: managedNamespaces } = useMyNamespaces(Boolean(user) && showSidebar)
@@ -115,7 +117,6 @@ export function Layout() {
 
     return (
         <div className="min-h-screen flex flex-col relative" style={{ background: 'var(--bg-page, hsl(var(--background)))' }}>
-            {/* Clip only the decorative layer so in-tree Select/Dropdown are not cropped. */}
             <div className="pointer-events-none absolute inset-0 z-0 overflow-x-clip" aria-hidden>
                 <div
                     className="absolute top-0 right-0 w-[600px] h-[500px] rounded-full opacity-90"
@@ -127,12 +128,13 @@ export function Layout() {
                 />
             </div>
 
-            {/* Header */}
             <header
                 className={
-                    isSplitAuthRoute ? 'absolute right-5 top-4 z-50 flex items-center sm:right-10' : getAppHeaderClassName(isHeaderElevated)
+                    isSplitAuthRoute
+                        ? 'absolute right-5 top-4 z-50 flex items-center sm:right-10'
+                        : getAppHeaderClassName(isHeaderElevated, isHeaderOverlay)
                 }
-                style={isSplitAuthRoute ? undefined : { borderColor: 'hsl(var(--border))' }}
+                style={isSplitAuthRoute || isHeaderOverlay ? undefined : { borderColor: 'hsl(var(--border))' }}
             >
                 <div className={isSplitAuthRoute ? 'flex items-center' : APP_HEADER_CONTENT_CLASS_NAME}>
                     {!isSplitAuthRoute ? (
@@ -149,7 +151,6 @@ export function Layout() {
                         </Link>
                     ) : null}
 
-                    {/* Desktop nav — xl+ leaves room for localized labels and account controls. */}
                     {!isAuthEntryRoute ? (
                         <nav
                             className="hidden xl:flex items-center gap-5 text-[15px] font-normal"
@@ -179,7 +180,6 @@ export function Layout() {
                     ) : null}
 
                     <div className="flex items-center gap-1 sm:gap-2 flex-shrink-0" style={{ color: 'hsl(var(--text-secondary))' }}>
-                        {/* Hamburger — visible below xl */}
                         {!isAuthEntryRoute ? (
                             <button
                                 data-analytics-id="navigation.menu.toggle"
@@ -214,7 +214,6 @@ export function Layout() {
                 </div>
             </header>
 
-            {/* Mobile nav dropdown */}
             {mobileMenuOpen && !isAuthEntryRoute ? (
                 <div className="xl:hidden sticky top-[57px] z-40 border-b border-border bg-background/95 backdrop-blur-xl">
                     <nav className={`${APP_FRAME_CLASS_NAME} flex flex-col gap-1 py-3`}>
@@ -239,7 +238,6 @@ export function Layout() {
                 </div>
             ) : null}
 
-            {/* Main content */}
             <main className={mainContentLayout.mainClassName}>
                 <Suspense
                     fallback={

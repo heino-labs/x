@@ -5280,11 +5280,49 @@
     },
     "portal": {
         "description": "社内の AI エージェント用スキルのレジストリです。エージェントを一度接続すれば、コーディング規約、レビューチェックリスト、日本語ドキュメントなど社内で共有されたスキルをインストールできます。",
+        "heroTitle": "Skill Hub",
         "start": "始める",
         "workflow": {
             "caption": "GitHub Copilot、Claude、ChatGPT、Codex などのアシスタントを社内レジストリに接続します。",
-            "registry": "HT PLUS",
+            "registry": "Skill Hub",
             "registryRole": "レジストリ"
+        },
+        "anatomy": {
+            "eyebrow": "スキルの構造",
+            "title": "スキルの中身と、モデルが読む流れ",
+            "subtitle": "スキルは小さなテキストファイルのセットです。レジストリが保管し、CLI がインストールし、エージェントは今のタスクに必要な部分だけを読み込みます。",
+            "tree": {
+                "label": "パッケージ",
+                "entry": "SKILL.md",
+                "references": "references/",
+                "scripts": "scripts/",
+                "assets": "assets/",
+                "frontmatter": "SKILL.md",
+                "nameHint": "スキルの識別子。インストール先のフォルダー名も同じです",
+                "descriptionHint": "モデルが「いつ使うか」判断できる 1〜2 文"
+            },
+            "flow": {
+                "label": "ステップ",
+                "steps": {
+                    "install": {
+                        "title": "インストール",
+                        "description": "CLI がレジストリから .agents/skills/<name>/（または .claude/skills/<name>/）へコピーし、AGENTS.md に登録します。"
+                    },
+                    "discover": {
+                        "title": "発見",
+                        "description": "セッション開始時、モデルが見えるのは各スキルの名前と説明だけで、本文はまだ見えません。"
+                    },
+                    "match": {
+                        "title": "照合",
+                        "description": "依頼が説明に合うとき、モデルは一般知識で推測せず、そのスキルを選びます。"
+                    },
+                    "load": {
+                        "title": "読み込み",
+                        "description": "SKILL.md の本文がコンテキストに入り、references・scripts・assets は手順が必要としたときだけ開かれます（段階的開示）。"
+                    }
+                },
+                "note": "すべてファイルなので、同じパッケージが Claude Code、Codex、Cursor、OpenCode など SKILL.md を読むホストで動きます。"
+            }
         },
         "howTitle": "使い方",
         "howEyebrow": "ワークフロー",

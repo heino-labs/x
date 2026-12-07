@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
+import { loadLocale } from '@/i18n/config'
 import { ChevronDown, Globe } from 'lucide-react'
 
 interface LanguageSwitcherProps {
@@ -49,8 +50,9 @@ export function LanguageSwitcher({ className }: LanguageSwitcherProps) {
         }
     }, [open])
 
-    const changeLanguage = (langCode: string) => {
-        void i18n.changeLanguage(langCode)
+    const changeLanguage = async (langCode: string) => {
+        await loadLocale(langCode)
+        await i18n.changeLanguage(langCode)
         setOpen(false)
     }
 

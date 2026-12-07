@@ -22,9 +22,12 @@ export function AuthShell({ children, className }: AuthShellProps) {
             <a
                 data-analytics-id="navigation.home.open"
                 href={withBasePath('/')}
-                className="absolute left-5 top-5 z-20 inline-flex items-center gap-2 text-sm font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 xl:hidden"
+                className="group absolute left-5 top-5 z-20 inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/80 px-3.5 py-2 text-sm font-medium text-foreground shadow-sm backdrop-blur transition-[background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:bg-background hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-0 motion-reduce:transform-none xl:hidden"
             >
-                <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                <ArrowLeft
+                    aria-hidden="true"
+                    className="h-4 w-4 text-muted-foreground transition-[transform,color] duration-150 group-hover:-translate-x-0.5 group-hover:text-foreground motion-reduce:transform-none"
+                />
                 {t('authShell.backHome')}
             </a>
             <div className="grid min-h-svh w-full bg-background xl:grid-cols-[53fr_47fr]">
@@ -41,9 +44,12 @@ export function AuthShell({ children, className }: AuthShellProps) {
                     <a
                         data-analytics-id="navigation.home.open"
                         href={withBasePath('/')}
-                        className="absolute left-12 top-10 z-20 inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring 2xl:left-16"
+                        className="group absolute left-12 top-10 z-20 inline-flex items-center gap-2 rounded-full border border-border/70 bg-background/70 px-3.5 py-2 text-sm font-medium text-muted-foreground shadow-sm backdrop-blur transition-[background-color,color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:bg-background hover:text-foreground hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring active:translate-y-0 motion-reduce:transform-none 2xl:left-16"
                     >
-                        <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+                        <ArrowLeft
+                            aria-hidden="true"
+                            className="h-4 w-4 transition-transform duration-150 group-hover:-translate-x-0.5 motion-reduce:transform-none"
+                        />
                         {t('authShell.backHome')}
                     </a>
 

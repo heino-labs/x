@@ -1017,7 +1017,6 @@ export function SkillDetailPage() {
 
     return (
         <div data-analytics-id="skill.detail.render" className="flex min-w-0 flex-col lg:flex-row gap-8 animate-fade-up">
-            {/* Main Content */}
             <div className="flex-1 min-w-0 space-y-8">
                 {skill.ownerReadOnly && (
                     <p role="status" className="rounded-lg border bg-muted/20 p-3 text-sm text-muted-foreground">
@@ -1027,12 +1026,15 @@ export function SkillDetailPage() {
                 <div className="space-y-3">
                     <Button
                         data-analytics-id="skill.detail.back"
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
-                        className="gap-2 px-0 text-muted-foreground hover:text-foreground"
+                        className="group gap-2 rounded-full border-border/70 bg-background/80 px-3.5 shadow-sm transition-[background-color,box-shadow,transform] duration-150 hover:-translate-y-0.5 hover:shadow-md motion-reduce:transform-none"
                         onClick={handleBack}
                     >
-                        <ArrowLeft className="h-4 w-4" />
+                        <ArrowLeft
+                            aria-hidden="true"
+                            className="h-4 w-4 text-muted-foreground transition-[transform,color] duration-150 group-hover:-translate-x-0.5 group-hover:text-foreground motion-reduce:transform-none"
+                        />
                         {t('skillDetail.back')}
                     </Button>
                     <div className="flex items-center gap-3 mb-1">

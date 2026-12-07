@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { Code2, Gem, Github, MessageSquare, MousePointer2, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
@@ -42,10 +43,16 @@ const EDGES: Array<[number, number]> = [
     [388, 296],
 ]
 
-function ClientCard({ icon: Icon, name, tone }: { icon: LucideIcon; name: string; tone: Tone }) {
+function ClientCard({ icon: Icon, name, tone, active }: { icon: LucideIcon; name: string; tone: Tone; active: boolean }) {
     const style = TONES[tone]
     return (
-        <div className={cn('flex items-center gap-2 rounded-xl border px-2.5 py-1.5 shadow-sm', style.card)}>
+        <div
+            className={cn(
+                'flex items-center gap-2 rounded-xl border bg-card/80 px-2.5 py-1.5 shadow-sm backdrop-blur transition-[transform,box-shadow] duration-300',
+                style.card,
+                active && 'scale-110 shadow-[0_10px_28px_-12px_hsl(var(--primary)/0.6)]',
+            )}
+        >
             <span className={cn('flex h-6 w-6 items-center justify-center rounded-md', style.icon)}>
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
             </span>
@@ -56,10 +63,11 @@ function ClientCard({ icon: Icon, name, tone }: { icon: LucideIcon; name: string
 
 /**
  * Decorative hub of AI assistants connected to the company registry.
- * Connectors are static so the diagram reads as a calm map.
+ * Packets flow from the registry to each client; hovering a client traces its connector.
  */
 export function LandingWorkflow({ className }: { className?: string }) {
     const { t } = useTranslation()
+    const [active, setActive] = useState<number | null>(null)
 
     return (
         <div
@@ -68,41 +76,87 @@ export function LandingWorkflow({ className }: { className?: string }) {
             aria-label={t('portal.workflow.caption')}
         >
             <div
-                className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/10 blur-3xl"
+                className="landing-blob pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/15 blur-3xl"
                 aria-hidden="true"
             />
 
-            <svg className="absolute inset-0 h-full w-full" viewBox="0 0 480 360" fill="none" aria-hidden="true">
-                {EDGES.map(([x, y]) => (
-                    <line
-                        key={`${x}-${y}`}
-                        x1={x}
-                        y1={y}
-                        x2={240}
-                        y2={180}
-                        strokeWidth={1.5}
-                        strokeLinecap="round"
-                        className="stroke-border"
-                    />
-                ))}
+            <svg className="absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 480 360" fill="none" aria-hidden="true">
+                <circle
+                    cx={240}
+                    cy={180}
+                    r={92}
+                    strokeWidth={1}
+                    strokeDasharray="2 6"
+                    className="landing-spin stroke-primary/30"
+                    style={{ transformOrigin: '240px 180px' }}
+                />
+                {EDGES.map(([x, y], index) => {
+                    const path = `M240 180 L${x} ${y}`
+                    const highlighted = active === index
+                    const dimmed = active !== null && !highlighted
+                    return (
+                        <g key={path} className={cn('transition-opacity duration-300', dimmed && 'opacity-20')}>
+                            <path
+                                d={path}
+                                pathLength={1}
+                                strokeWidth={1.5}
+                                strokeLinecap="round"
+                                className="landing-draw stroke-border"
+                                style={{ animationDelay: `${150 + index * 90}ms` }}
+                            />
+                            <path
+                                d={path}
+                                strokeWidth={highlighted ? 2.25 : 1.5}
+                                strokeLinecap="round"
+                                className={cn(
+                                    'landing-flow-line transition-[stroke-width,opacity] duration-300',
+                                    highlighted ? 'stroke-primary' : 'stroke-primary/40',
+                                )}
+                            />
+                            {/* Negative begin offsets stagger packets without a frame parked at the SVG origin. */}
+                            <g className="landing-packet">
+                                <circle r={6} className="fill-primary/20">
+                                    <animateMotion dur="2.6s" begin={`-${index * 0.43}s`} repeatCount="indefinite" path={path} />
+                                </circle>
+                                <circle r={2.75} className="fill-primary">
+                                    <animateMotion dur="2.6s" begin={`-${index * 0.43}s`} repeatCount="indefinite" path={path} />
+                                </circle>
+                            </g>
+                        </g>
+                    )
+                })}
             </svg>
 
-            {CLIENTS.map(client => (
+            {CLIENTS.map((client, index) => (
                 <div
                     key={client.name}
                     className="absolute w-max -translate-x-1/2 -translate-y-1/2"
                     style={{ left: client.left, top: client.top }}
+                    onMouseEnter={() => setActive(index)}
+                    onMouseLeave={() => setActive(null)}
                 >
-                    <ClientCard icon={client.icon} name={client.name} tone={client.tone} />
+                    <div className="landing-pop" style={{ animationDelay: `${450 + index * 80}ms` }}>
+                        <div className="animate-float" style={{ animationDelay: `-${index * 0.9}s` }}>
+                            <ClientCard icon={client.icon} name={client.name} tone={client.tone} active={active === index} />
+                        </div>
+                    </div>
                 </div>
             ))}
 
             <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: REGISTRY.left, top: REGISTRY.top }}>
-                <div className="flex w-[118px] flex-col items-center gap-1 rounded-xl bg-foreground px-3 py-3 text-background shadow-[0_16px_36px_-18px_hsl(var(--foreground)/0.55)] dark:bg-secondary dark:text-foreground dark:ring-1 dark:ring-border">
-                    <span className="font-mono text-sm font-bold leading-tight tracking-tight">{t('portal.workflow.registry')}</span>
-                    <span className="rounded-full bg-background/15 px-2.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.18em] opacity-70 dark:bg-foreground/10">
-                        {t('portal.workflow.registryRole')}
-                    </span>
+                <div className="landing-pop relative">
+                    <span aria-hidden="true" className="landing-pulse absolute inset-0 rounded-xl ring-2 ring-primary/50" />
+                    <span
+                        aria-hidden="true"
+                        className="landing-pulse absolute inset-0 rounded-xl ring-2 ring-primary/50"
+                        style={{ animationDelay: '1.2s' }}
+                    />
+                    <div className="relative flex w-[118px] flex-col items-center gap-1 rounded-xl bg-foreground px-3 py-3 text-background shadow-[0_16px_36px_-18px_hsl(var(--foreground)/0.55)] dark:bg-secondary dark:text-foreground dark:shadow-[0_0_40px_-8px_hsl(var(--primary)/0.45)] dark:ring-1 dark:ring-primary/40">
+                        <span className="font-mono text-sm font-bold leading-tight tracking-tight">{t('portal.workflow.registry')}</span>
+                        <span className="rounded-full bg-background/15 px-2.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.18em] opacity-70 dark:bg-foreground/10">
+                            {t('portal.workflow.registryRole')}
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>

@@ -56,7 +56,6 @@ export function NotificationBell() {
                 onClick={() => setOpen(v => !v)}
                 className="relative flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-muted"
             >
-                {/* Bell SVG */}
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
                     width="20"
@@ -73,7 +72,6 @@ export function NotificationBell() {
                     <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                 </svg>
 
-                {/* Unread badge */}
                 {unreadCount > 0 && (
                     <span
                         className="absolute -top-1 -right-1 min-w-[16px] h-4 px-0.5 flex items-center justify-center rounded-full bg-red-500 text-white text-[10px] font-semibold leading-none"
