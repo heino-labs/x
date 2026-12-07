@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next'
 import { Menu, X } from 'lucide-react'
 import { useAuth } from '@/features/auth/use-auth'
 import { useSitePresentation } from '@/shared/hooks/use-site-presentation'
-import { presentationItemVisible, presentationLinkUrl } from '@/shared/lib/presentation-content'
 import { presentationText } from '@/shared/hooks/use-site-presentation'
 import { BrandMark } from '@/shared/components/brand-mark'
+import { buttonVariants } from '@/shared/ui/button'
 import { LanguageSwitcher } from '@/shared/components/language-switcher'
 import { ThemeToggle } from '@/shared/components/theme-toggle'
 import { UserMenu } from '@/shared/components/user-menu'
@@ -185,7 +185,7 @@ export function Layout() {
           ) : !isAuthEntryRoute ? (
             <Link data-analytics-id="auth.login.open"
               to="/login"
-              className="hover:opacity-80 transition-opacity"
+              className={buttonVariants({ variant: 'soft', size: 'sm', className: 'rounded-full border-primary/30 bg-primary/10 px-3.5 text-primary hover:bg-primary/15' })}
             >
               {t('nav.login')}
             </Link>
@@ -244,62 +244,24 @@ export function Layout() {
         </Suspense>
       </main>
 
-      {/* Footer */}
       {!isAuthEntryRoute && presentation.sections.footer.enabled ? (
-      <footer className="relative z-10 mt-auto border-t bg-secondary/70 [overflow-wrap:anywhere]" style={{ borderColor: 'hsl(var(--border))' }}>
-        <div className={`${APP_FRAME_CLASS_NAME} py-12 md:py-16`}>
-          <div className={`grid grid-cols-2 gap-8 ${['md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3', 'md:grid-cols-4', 'md:grid-cols-5'][['product', 'developers', 'project', 'resources'].filter(item => presentationItemVisible(presentation, 'footer', item)).length]}`}>
-            <div className="col-span-2 md:col-span-1">
-              <Link data-analytics-id="navigation.home.open" to="/" aria-label={presentation.siteName ?? 'HT PLUS'} className="mb-4 flex w-fit items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
-                <BrandMark alt="" className="h-8 w-8 rounded-lg bg-background ring-1 ring-border/70" />
-                <span className="min-w-0 font-semibold text-foreground [overflow-wrap:anywhere]">{presentation.siteName ?? 'HT PLUS'}</span>
-              </Link>
-              <p className="text-sm text-muted-foreground">{presentationText(presentation, 'footer', 'description', i18n.resolvedLanguage, t)}</p>
-            </div>
-
-            {presentationItemVisible(presentation, 'footer', 'product') && <div>
-              <h4 className="mb-4 text-sm font-semibold text-foreground">{presentationText(presentation, 'footer', 'productTitle', i18n.resolvedLanguage, t)}</h4>
-              <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><Link data-analytics-id="navigation.skills.open" to="/search" search={{ q: '', sort: 'relevance', page: 0, starredOnly: false }} className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'marketLabel', i18n.resolvedLanguage, t)}</Link></li>
-                <li><Link data-analytics-id="skill.publish.open" to="/dashboard/publish" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'publishLabel', i18n.resolvedLanguage, t)}</Link></li>
-                <li><Link data-analytics-id="navigation.dashboard.open" to="/dashboard" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'consoleLabel', i18n.resolvedLanguage, t)}</Link></li>
-              </ul>
-            </div>}
-
-            {presentationItemVisible(presentation, 'footer', 'developers') && <div>
-              <h4 className="mb-4 text-sm font-semibold text-foreground">{presentationText(presentation, 'footer', 'developersTitle', i18n.resolvedLanguage, t)}</h4>
-              <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><a data-analytics-id="navigation.documentation.open" href={presentationLinkUrl(presentation, 'documentation', 'https://github.com/iflytek/skillhub/tree/main/docs/skillhub')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'documentationLabel', i18n.resolvedLanguage, t)}</a></li>
-                <li><a data-analytics-id="navigation.cli.open" href={presentationLinkUrl(presentation, 'cliPackage')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'cliPackageLabel', i18n.resolvedLanguage, t)}</a></li>
-                <li><a data-analytics-id="navigation.repository.open" href={presentationLinkUrl(presentation, 'repository')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'repositoryLabel', i18n.resolvedLanguage, t)}</a></li>
-              </ul>
-            </div>}
-
-            {presentationItemVisible(presentation, 'footer', 'project') && <div>
-              <h4 className="mb-4 text-sm font-semibold text-foreground">{presentationText(presentation, 'footer', 'projectTitle', i18n.resolvedLanguage, t)}</h4>
-              <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><a data-analytics-id="navigation.license.open" href={presentationLinkUrl(presentation, 'license')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'licenseLabel', i18n.resolvedLanguage, t)}</a></li>
-                <li><a data-analytics-id="navigation.contributing.open" href={presentationLinkUrl(presentation, 'contributing')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'contributingLabel', i18n.resolvedLanguage, t)}</a></li>
-                <li><a data-analytics-id="navigation.changelog.open" href={presentationLinkUrl(presentation, 'changelog')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'changelogLabel', i18n.resolvedLanguage, t)}</a></li>
-                <li><a data-analytics-id="navigation.conduct.open" href={presentationLinkUrl(presentation, 'codeOfConduct')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'codeOfConductLabel', i18n.resolvedLanguage, t)}</a></li>
-              </ul>
-            </div>}
-
-            {presentationItemVisible(presentation, 'footer', 'resources') && <div>
-              <h4 className="mb-4 text-sm font-semibold text-foreground">{presentationText(presentation, 'footer', 'resourcesTitle', i18n.resolvedLanguage, t)}</h4>
-              <ul className="space-y-2.5 text-sm text-muted-foreground">
-                <li><a data-analytics-id="navigation.community.open" href={presentationLinkUrl(presentation, 'community')} target="_blank" rel="noreferrer" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'communityLabel', i18n.resolvedLanguage, t)}</a></li>
-              </ul>
-            </div>}
+      <footer className="relative z-10 mt-auto border-t bg-secondary/50 [overflow-wrap:anywhere]" style={{ borderColor: 'hsl(var(--border))' }}>
+        <div className={`${APP_FRAME_CLASS_NAME} flex flex-col gap-4 py-6 text-sm text-muted-foreground md:flex-row md:items-center md:justify-between`}>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link data-analytics-id="navigation.home.open" to="/" aria-label={presentation.siteName ?? 'HT PLUS'} className="flex w-fit items-center gap-2 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+              <BrandMark alt="" className="h-6 w-6 rounded-md bg-background ring-1 ring-border/70" />
+              <span className="font-semibold text-foreground">{presentation.siteName ?? 'HT PLUS'}</span>
+            </Link>
+            <span className="text-xs">{presentationText(presentation, 'footer', 'copyright', i18n.resolvedLanguage, t)}</span>
           </div>
-
-          <div className="mt-10 flex flex-col gap-3 border-t border-border/70 pt-7 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <span>{presentationText(presentation, 'footer', 'copyright', i18n.resolvedLanguage, t)}</span>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-              <Link data-analytics-id="navigation.privacy.open" to="/privacy" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'privacyLabel', i18n.resolvedLanguage, t)}</Link>
-              <Link data-analytics-id="navigation.terms.open" to="/terms" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'termsLabel', i18n.resolvedLanguage, t)}</Link>
-            </div>
-          </div>
+          <nav aria-label={t('portal.footer.label')} className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link data-analytics-id="navigation.skills.open" to="/search" search={{ q: '', sort: 'relevance', page: 0, starredOnly: false }} className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'marketLabel', i18n.resolvedLanguage, t)}</Link>
+            <Link data-analytics-id="skill.publish.open" to="/dashboard/publish" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'publishLabel', i18n.resolvedLanguage, t)}</Link>
+            <Link data-analytics-id="navigation.dashboard.open" to="/dashboard" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'consoleLabel', i18n.resolvedLanguage, t)}</Link>
+            <Link data-analytics-id="guide.quickstart.open" to="/" hash="quickstart" className={FOOTER_LINK_CLASS_NAME}>{t('portal.footer.guide')}</Link>
+            <Link data-analytics-id="navigation.privacy.open" to="/privacy" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'privacyLabel', i18n.resolvedLanguage, t)}</Link>
+            <Link data-analytics-id="navigation.terms.open" to="/terms" className={FOOTER_LINK_CLASS_NAME}>{presentationText(presentation, 'footer', 'termsLabel', i18n.resolvedLanguage, t)}</Link>
+          </nav>
         </div>
       </footer>
       ) : null}

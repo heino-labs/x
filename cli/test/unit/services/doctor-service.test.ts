@@ -26,7 +26,7 @@ describe('doctor-service', () => {
     const home = await mkdtemp(join(tmpdir(), 'doctor-home-'))
 
     await setupSkillDir(cwd, '.codex', 'pdf-parser', {
-      registry: 'https://skill.xfyun.cn',
+      registry: 'http://localhost:3000',
       namespace: 'global',
       slug: 'pdf-parser',
       version: '1.2.0',
@@ -58,11 +58,11 @@ describe('doctor-service', () => {
     const home = await mkdtemp(join(tmpdir(), 'doctor-home-'))
 
     await setupSkillDir(cwd, '.codex', 'pdf-parser', {
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'http://localhost:3000', namespace: 'global', slug: 'pdf-parser',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     })
     await setupSkillDir(cwd, '.claude', 'pdf-parser', {
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'http://localhost:3000', namespace: 'global', slug: 'pdf-parser',
       version: '2.0.0', agent: 'claude-code', installedAt: '2026-04-20T12:00:00Z'
     })
 
@@ -78,7 +78,7 @@ describe('doctor-service', () => {
     const home = await mkdtemp(join(tmpdir(), 'doctor-home-'))
 
     await setupSkillDir(cwd, '.codex', 'real-skill', {
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'real-skill',
+      registry: 'http://localhost:3000', namespace: 'global', slug: 'real-skill',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     })
 
@@ -96,7 +96,7 @@ describe('doctor-service', () => {
     const home = await mkdtemp(join(tmpdir(), 'doctor-home-'))
 
     await setupSkillDir(cwd, '.codex', 'pdf-parser', {
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'http://localhost:3000', namespace: 'global', slug: 'pdf-parser',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     })
 
@@ -116,7 +116,7 @@ describe('doctor-service', () => {
 
     const realMetaDir = await mkdtemp(join(tmpdir(), 'real-meta-'))
     await writeFile(join(realMetaDir, 'metadata.json'), JSON.stringify({
-      registry: 'https://skill.xfyun.cn',
+      registry: 'http://localhost:3000',
       namespace: 'global',
       slug: 'evil-skill',
       version: '1.0.0',
@@ -140,7 +140,7 @@ describe('doctor-service', () => {
     await writeFile(inventoryPath, JSON.stringify({
       items: [
         {
-          registry: 'https://skill.xfyun.cn',
+          registry: 'http://localhost:3000',
           namespace: 'global',
           slug: 'external-skill',
           version: '1.0.0',
@@ -158,7 +158,7 @@ describe('doctor-service', () => {
 
     // Scan cwd finds one new item
     await setupSkillDir(cwd, '.claude', 'local-skill', {
-      registry: 'https://skill.xfyun.cn',
+      registry: 'http://localhost:3000',
       namespace: 'global',
       slug: 'local-skill',
       version: '2.0.0',
@@ -201,7 +201,7 @@ describe('doctor-service', () => {
     await writeFile(inventoryPath, JSON.stringify({
       items: [
         {
-          registry: 'https://skill.xfyun.cn',
+          registry: 'http://localhost:3000',
           namespace: 'global',
           slug: 'pdf-parser',
           version: '1.0.0',
@@ -219,7 +219,7 @@ describe('doctor-service', () => {
 
     // Place metadata for pdf-parser v2.0.0 at the SAME installDir
     await setupSkillDir(cwd, '.codex', 'pdf-parser', {
-      registry: 'https://skill.xfyun.cn',
+      registry: 'http://localhost:3000',
       namespace: 'global',
       slug: 'pdf-parser',
       version: '2.0.0',
@@ -251,7 +251,7 @@ describe('doctor-service', () => {
     await writeFile(inventoryPath, JSON.stringify({
       items: [
         {
-          registry: 'https://skill.xfyun.cn',
+          registry: 'http://localhost:3000',
           namespace: 'global',
           slug: 'image-resizer',
           version: '3.0.0',
@@ -269,7 +269,7 @@ describe('doctor-service', () => {
 
     // In cwd, create conflict: pdf-parser v1.0.0 in .codex, pdf-parser v2.0.0 in .claude
     await setupSkillDir(cwd, '.codex', 'pdf-parser', {
-      registry: 'https://skill.xfyun.cn',
+      registry: 'http://localhost:3000',
       namespace: 'global',
       slug: 'pdf-parser',
       version: '1.0.0',
@@ -277,7 +277,7 @@ describe('doctor-service', () => {
       installedAt: '2026-04-20T12:00:00Z'
     })
     await setupSkillDir(cwd, '.claude', 'pdf-parser', {
-      registry: 'https://skill.xfyun.cn',
+      registry: 'http://localhost:3000',
       namespace: 'global',
       slug: 'pdf-parser',
       version: '2.0.0',

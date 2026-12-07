@@ -201,7 +201,7 @@ export function OrganizationNamespaceEntitlements({ viewerId, organizationId, ta
     queryClient.invalidateQueries({ queryKey: mappingId ? [...key, 'runs', mappingId] : [...key, 'runs'] }),
     queryClient.invalidateQueries({
       queryKey: directoryEmployeeAccessKey(scope),
-      predicate: mappingId ? (query) => query.queryKey.at(-1) === employeeMembershipId
+      predicate: mappingId ? (query) => query.queryKey[query.queryKey.length - 1] === employeeMembershipId
         || (queryClient.getQueryData<OrganizationDirectoryEmployeeAccess>(query.queryKey)?.namespaces?.some((namespace) =>
           namespace.directory?.some((source) => source.mappingId === mappingId)) ?? false) : undefined,
     }),

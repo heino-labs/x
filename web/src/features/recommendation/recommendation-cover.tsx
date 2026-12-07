@@ -7,15 +7,10 @@ import './recommendations.css'
 
 export const RECOMMENDATION_COVER_STYLES = ['office', 'design', 'learning', 'content', 'research', 'security'] as const
 export type RecommendationCoverStyle = typeof RECOMMENDATION_COVER_STYLES[number]
-const presetStyles: Record<string, RecommendationCoverStyle> = {
-  'daily-work': 'office', 'design-docs': 'design', learning: 'learning', writing: 'content', research: 'research', 'safe-tools': 'security',
-}
-
-/** Old saved topics keep a stable cover; an explicit editorial choice always wins. */
+/** An explicit editorial choice wins; otherwise the topic ID picks a stable style. */
 export function recommendationCoverStyle(topicId: string, coverStyle?: string | null): RecommendationCoverStyle {
   const selected = RECOMMENDATION_COVER_STYLES.find(style => style === coverStyle)
   if (selected) return selected
-  if (Object.hasOwn(presetStyles, topicId)) return presetStyles[topicId]
   let hash = 0
   for (const char of topicId) hash = (Math.imul(hash, 31) + char.codePointAt(0)!) | 0
   return RECOMMENDATION_COVER_STYLES[(hash >>> 0) % RECOMMENDATION_COVER_STYLES.length]

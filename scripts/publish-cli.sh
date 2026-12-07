@@ -270,7 +270,7 @@ git tag $TAG origin/main
 git push origin $TAG
 \`\`\`
 
-Watch the release: https://github.com/iflytek/skillhub/actions/workflows/release-cli.yml"
+Watch the release: https://github.com/heino-labs/x/actions/workflows/release-cli.yml"
 
 gh pr create \
     --base main \

@@ -403,7 +403,7 @@
     "viewAll": "View All →",
     "quickStart": {
       "title": "Quick Start",
-      "subtitle": "快速开始",
+      "subtitle": "クイックスタート",
       "description": "Get started with HT PLUS in just a few simple steps",
       "tip": "💡 Tip: Visit the skill detail page for one-click install commands with environment variables",
       "steps": {
@@ -3267,7 +3267,7 @@
     "community": "コミュニティ",
     "privacy": "プライバシーポリシー",
     "terms": "利用規約",
-    "copyright": "© 2026 HT PLUS. Apache-2.0."
+    "copyright": "© 2026 HT PLUS · 社内利用限定"
   },
   "publish": {
     "packageFormatHint": "The ZIP root must contain SKILL.md",
@@ -5277,5 +5277,39 @@
     "viewAllRequests": "View all handover requests",
     "fromPrefix": "From",
     "toPrefix": "To"
+  },
+  "portal": {
+    "description": "社内の AI エージェント用スキルのレジストリです。エージェントを一度接続すれば、コーディング規約、レビューチェックリスト、日本語ドキュメントなど社内で共有されたスキルをインストールできます。",
+    "start": "始める",
+    "workflow": {
+      "caption": "GitHub Copilot、Claude、ChatGPT、Codex などのアシスタントを社内レジストリに接続します。",
+      "registry": "HT PLUS",
+      "registryRole": "レジストリ"
+    },
+    "howTitle": "使い方",
+    "howEyebrow": "ワークフロー",
+    "howSubtitle": "アシスタントの接続から必要なスキルのインストールまで、3 ステップです。",
+    "stepLabel": "ステップ",
+    "steps": {
+      "connect": {
+        "title": "エージェントを接続",
+        "description": "レジストリの設定手順をエージェントに送るか、htplus CLI をインストールします。最初の一度だけです。",
+        "action": "設定ガイド"
+      },
+      "find": {
+        "title": "スキルを探してインストール",
+        "description": "カタログを検索するかラベルを選び、スキルを開いてインストールコマンドをコピーします。",
+        "action": "スキルを見る"
+      },
+      "contribute": {
+        "title": "スキルを共有",
+        "description": "全社共通のスキルは builtin-skills/skills にフォルダーを追加してプルリクエストを作成します。チームのスキルはダッシュボードから公開します。",
+        "action": "チームのスキルを公開"
+      }
+    },
+    "footer": {
+      "label": "フッター",
+      "guide": "接続ガイド"
+    }
   }
 }

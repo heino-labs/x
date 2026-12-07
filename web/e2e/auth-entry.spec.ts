@@ -205,9 +205,9 @@ test.describe('Auth Entry', () => {
     }
 
     await page.getByRole('button', { name: 'English' }).click()
-    await page.getByRole('menuitem', { name: '中文' }).click()
-    await expect(page.getByText(/让技能\s*连接团队/)).toBeVisible()
-    await page.getByRole('button', { name: '中文' }).click()
+    await page.getByRole('menuitem', { name: 'Tiếng Việt' }).click()
+    await expect(page.getByRole('heading', { name: /Kết nối kỹ năng với đội nhóm/i })).toBeVisible()
+    await page.getByRole('button', { name: 'Tiếng Việt' }).click()
     await page.getByRole('menuitem', { name: 'Русский' }).click()
     await expect(page.getByText(/Навыки\s*объединяют\s*команду/)).toBeVisible()
   })

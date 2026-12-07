@@ -52,7 +52,7 @@ Useful commands:
 ```bash
 make test
 make typecheck-web
-make build-web
+make build-frontend
 make generate-api
 ./scripts/check-openapi-generated.sh
 ./scripts/smoke-test.sh

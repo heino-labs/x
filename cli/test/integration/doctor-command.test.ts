@@ -75,7 +75,7 @@ describe('doctor command', () => {
       agentDir: '.codex',
       slug: 'pdf-parser',
       metadata: {
-        registry: 'https://skill.xfyun.cn',
+        registry: 'http://localhost:3000',
         namespace: 'global',
         slug: 'pdf-parser',
         version: '1.2.0',
@@ -102,7 +102,7 @@ describe('doctor command', () => {
 
     expect(inventory.records).toHaveLength(1)
     expect(inventory.records[0]).toMatchObject({
-      registry: 'https://skill.xfyun.cn',
+      registry: 'http://localhost:3000',
       namespace: 'global',
       slug: 'pdf-parser',
       targets: [expect.objectContaining({ version: '1.2.0' })]
@@ -116,7 +116,7 @@ describe('doctor command', () => {
       agentDir: '.claude',
       slug: 'image-resizer',
       metadata: {
-        registry: 'https://skill.xfyun.cn',
+        registry: 'http://localhost:3000',
         namespace: 'global',
         slug: 'image-resizer',
         version: '2.0.0',
@@ -155,7 +155,7 @@ describe('doctor command', () => {
       agentDir: '.codex',
       slug: 'pdf-parser',
       metadata: {
-        registry: 'https://skill.xfyun.cn',
+        registry: 'http://localhost:3000',
         namespace: 'global',
         slug: 'pdf-parser',
         version: '1.0.0',
@@ -167,7 +167,7 @@ describe('doctor command', () => {
       agentDir: '.claude',
       slug: 'pdf-parser',
       metadata: {
-        registry: 'https://skill.xfyun.cn',
+        registry: 'http://localhost:3000',
         namespace: 'global',
         slug: 'pdf-parser',
         version: '2.0.0',
@@ -221,7 +221,7 @@ describe('doctor command', () => {
     await writeFile(
       join(incompleteDir, 'metadata.json'),
       JSON.stringify({
-        registry: 'https://skill.xfyun.cn',
+        registry: 'http://localhost:3000',
         namespace: 'global',
         slug: 'incomplete',
         // version intentionally missing
@@ -236,7 +236,7 @@ describe('doctor command', () => {
       agentDir: '.codex',
       slug: 'good-skill',
       metadata: {
-        registry: 'https://skill.xfyun.cn',
+        registry: 'http://localhost:3000',
         namespace: 'global',
         slug: 'good-skill',
         version: '1.0.0',
@@ -307,7 +307,7 @@ describe('doctor command', () => {
     await writeFile(inventoryPath, JSON.stringify({
       items: [
         {
-          registry: 'https://skill.xfyun.cn',
+          registry: 'http://localhost:3000',
           namespace: 'global',
           slug: 'external-skill',
           version: '1.0.0',
@@ -327,7 +327,7 @@ describe('doctor command', () => {
       agentDir: '.claude',
       slug: 'local-skill',
       metadata: {
-        registry: 'https://skill.xfyun.cn',
+        registry: 'http://localhost:3000',
         namespace: 'global',
         slug: 'local-skill',
         version: '2.0.0',
@@ -372,7 +372,7 @@ describe('doctor command', () => {
     const realRoot = join(cwd, '__real__', '.codex', 'skills', 'pdf-parser', '.skillhub')
     await mkdirP(realRoot, { recursive: true })
     await writeFile(join(realRoot, 'metadata.json'), JSON.stringify({
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'http://localhost:3000', namespace: 'global', slug: 'pdf-parser',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     }))
 
@@ -402,7 +402,7 @@ describe('doctor command', () => {
     const realSkillhub = join(realSlug, '.skillhub')
     await mkdirP(realSkillhub, { recursive: true })
     await writeFile(join(realSkillhub, 'metadata.json'), JSON.stringify({
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'http://localhost:3000', namespace: 'global', slug: 'pdf-parser',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     }))
 
@@ -435,7 +435,7 @@ describe('doctor command', () => {
     const realSkillhub = join(cwd, '__real_meta__')
     await mkdirP(realSkillhub, { recursive: true })
     await writeFile(join(realSkillhub, 'metadata.json'), JSON.stringify({
-      registry: 'https://skill.xfyun.cn', namespace: 'global', slug: 'pdf-parser',
+      registry: 'http://localhost:3000', namespace: 'global', slug: 'pdf-parser',
       version: '1.0.0', agent: 'codex', installedAt: '2026-04-20T12:00:00Z'
     }))
 

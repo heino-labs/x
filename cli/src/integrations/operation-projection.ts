@@ -24,7 +24,7 @@ export function projectOperation(record: OperationRecord): NativeOperation {
       beforeVersion: completed && files === 'already-installed' ? operation.version : beforeVersion,
       afterVersion: completed && ['installed', 'already-installed', 'upgraded', 'enabled', 'disabled'].includes(files) ? operation.version : null,
       targets: (operation.targetPaths ?? []).map((_, index, targets) => ({
-        label: targets.length === 1 ? operation.targetLabel : `目标 ${index + 1}（确认计划顺序）`, outcome
+        label: targets.length === 1 ? operation.targetLabel : `Target ${index + 1} (confirmed plan order)`, outcome
       })),
       warnings: operation.status.warnings.map(warning => warning === 'Backup cleanup requires verification.' ? 'backup-cleanup'
         : warning === 'Removal quarantine cleanup requires verification.' ? 'removal-cleanup' : 'verification-required')

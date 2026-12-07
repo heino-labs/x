@@ -40,7 +40,7 @@ export function InvitationControls({ slug, compact = false }: { slug: string; co
       let token = inMemoryToken.current?.key === storageKey ? inMemoryToken.current.token : null
       try { token = window.sessionStorage.getItem(storageKey) ?? token } catch { /* Use the current dialog's copy. */ }
       if (!token) return { active: true, token: null, expiresAt: null }
-      let expiresAt: string | null = null
+      let expiresAt: string
       try {
         const preview = await namespaceApi.previewInvitation(token)
         expiresAt = preview.expiresAt

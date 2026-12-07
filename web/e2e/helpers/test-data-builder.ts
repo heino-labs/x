@@ -262,7 +262,7 @@ function createSkillPackageZipFile(suffix: string, options?: SeedSkillOptions): 
 
 async function parseEnvelope<T>(response: Awaited<ReturnType<APIRequestContext['fetch']>>): Promise<T> {
   const text = await response.text()
-  let parsed: ApiEnvelope<T> | null = null
+  let parsed: ApiEnvelope<T>
   try {
     parsed = JSON.parse(text) as ApiEnvelope<T>
   } catch {
@@ -644,7 +644,7 @@ export class E2eTestDataBuilder {
       } catch (error) {
         lastError = error
         const message = error instanceof Error ? error.message : ''
-        const isScanInProgress = message.includes('扫描') || message.toLowerCase().includes('scan is still in progress')
+        const isScanInProgress = message.toLowerCase().includes('scan is still in progress')
         if (!isScanInProgress) {
           throw error
         }

@@ -303,7 +303,7 @@ describe('cross-command — doctor idempotence', () => {
     const metaDir = join(env.cwd, '.codex', 'skills', 'pdf-parser', '.skillhub')
     await mkdir(metaDir, { recursive: true })
     await writeFile(join(metaDir, 'metadata.json'), JSON.stringify({
-      registry: 'https://skill.xfyun.cn',
+      registry: 'http://localhost:3000',
       namespace: 'global',
       slug: 'pdf-parser',
       version: '1.0.0',

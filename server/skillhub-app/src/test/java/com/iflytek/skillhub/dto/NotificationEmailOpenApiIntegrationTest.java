@@ -29,7 +29,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 /** Complete application schema; optional output path is supplied by the local generation command. */
 @SpringBootTest(classes = SkillhubApplication.class,
-        properties = {"skillhub.builtin-skills.enabled=false", "skillhub.bootstrap.admin.enabled=false"})
+        properties = {"skillhub.bootstrap.admin.enabled=false"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Import(TestRedisConfig.class)

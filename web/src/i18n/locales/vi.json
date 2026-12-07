@@ -3267,7 +3267,7 @@
     "community": "Cộng đồng",
     "privacy": "Chính sách quyền riêng tư",
     "terms": "Điều khoản dịch vụ",
-    "copyright": "© 2026 HT PLUS. Apache-2.0."
+    "copyright": "© 2026 HT PLUS · Chỉ sử dụng nội bộ"
   },
   "publish": {
     "packageFormatHint": "The ZIP root must contain SKILL.md",
@@ -5277,5 +5277,39 @@
     "viewAllRequests": "View all handover requests",
     "fromPrefix": "From",
     "toPrefix": "To"
+  },
+  "portal": {
+    "description": "Kho skill AI agent của công ty. Kết nối agent một lần, rồi cài các skill được chia sẻ trong công ty: quy chuẩn code, checklist review, tài liệu tiếng Nhật và nhiều hơn nữa.",
+    "start": "Bắt đầu",
+    "workflow": {
+      "caption": "GitHub Copilot, Claude, ChatGPT, Codex và các trợ lý khác kết nối tới registry của công ty.",
+      "registry": "HT PLUS",
+      "registryRole": "Registry"
+    },
+    "howTitle": "Cách sử dụng",
+    "howEyebrow": "Quy trình",
+    "howSubtitle": "Ba bước từ kết nối trợ lý đến cài đúng skill bạn cần.",
+    "stepLabel": "Bước",
+    "steps": {
+      "connect": {
+        "title": "Kết nối agent",
+        "description": "Gửi cho agent hướng dẫn kết nối registry hoặc cài CLI htplus. Chỉ cần làm một lần.",
+        "action": "Xem hướng dẫn"
+      },
+      "find": {
+        "title": "Tìm và cài skill",
+        "description": "Tìm trong kho hoặc chọn một nhóm, mở skill rồi copy lệnh cài đặt.",
+        "action": "Xem kho skill"
+      },
+      "contribute": {
+        "title": "Chia sẻ skill",
+        "description": "Skill dùng chung toàn công ty: thêm thư mục vào builtin-skills/skills và mở pull request. Skill của nhóm: đăng từ trang quản lý.",
+        "action": "Đăng skill cho nhóm"
+      }
+    },
+    "footer": {
+      "label": "Chân trang",
+      "guide": "Hướng dẫn kết nối"
+    }
   }
 }

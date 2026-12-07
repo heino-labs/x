@@ -86,7 +86,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * the JPA mappings after Flyway migrates an empty database.
  */
 @SpringBootTest(classes = SkillhubApplication.class, properties = {
-        "skillhub.builtin-skills.enabled=false", "skillhub.ratelimit.enabled=false",
+        "skillhub.ratelimit.enabled=false",
         "skillhub.security.scanner.enabled=true"
 })
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)

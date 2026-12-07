@@ -19,11 +19,11 @@ Run commands in a terminal and first change to the project root that the target 
 | Item | Requirement or value | Check and activation |
 | --- | --- | --- |
 | Node.js | 18 or newer, with npm available | Run `node --version` and `npm --version`; reopen the terminal after changing the runtime environment |
-| Registry | Built-in address: `https://skill.xfyun.cn` | Priority: command argument, `SKILLHUB_REGISTRY`, local configuration, built-in address; environment changes apply to the current terminal |
+| Registry | Built-in address: `HTPLUS_DEFAULT_REGISTRY` at CLI build time, otherwise `http://localhost:3000` | Priority: command argument, `SKILLHUB_REGISTRY`, local configuration, built-in address; environment changes apply to the current terminal |
 | Installation scope | `project` or `user` | This page selects project scope explicitly; user scope is under the home directory and does not imply automatic discovery by every Agent |
 | Target Agent | This page uses `codex` | Use `claude-code` for Claude Code; the selection must match the Agent opening the project |
 
-`skillhub.example.com` and `@team/example-skill` are placeholders, not guaranteed resources. Replace them with the actual instance address and a coordinate returned by search. Runtime requirements and options are defined by the [CLI manifest](https://github.com/iflytek/skillhub/blob/main/cli/package.json) and [command definitions](https://github.com/iflytek/skillhub/blob/main/cli/src/index.ts).
+`skillhub.example.com` and `@team/example-skill` are placeholders, not guaranteed resources. Replace them with the actual instance address and a coordinate returned by search. Runtime requirements and options are defined by the [CLI manifest](https://github.com/heino-labs/x/blob/main/cli/package.json) and [command definitions](https://github.com/heino-labs/x/blob/main/cli/src/index.ts).
 
 ## 1. Install the CLI and select a registry
 
@@ -91,7 +91,7 @@ The JSON returned by `list` should contain a matching record. This is a complete
 
 Check the coordinate, Agent and `installDir`, then open that directory's `SKILL.md`. Status `ok` only establishes that the directory exists, not that its content executed; `missing` means that the recorded directory is absent. The list filters by the current registry, not only the current project, so the path must also be checked. Claude Code uses `.claude/skills/<slug>/` for project scope. With `--scope user`, installation is under the home directory and discovery follows the Agent's rules.
 
-Output definitions are in the [install command](https://github.com/iflytek/skillhub/blob/main/cli/src/commands/install.ts) and [list command](https://github.com/iflytek/skillhub/blob/main/cli/src/commands/list.ts).
+Output definitions are in the [install command](https://github.com/heino-labs/x/blob/main/cli/src/commands/install.ts) and [list command](https://github.com/heino-labs/x/blob/main/cli/src/commands/list.ts).
 
 ## 4. Verify Agent discovery and execute a task
 
@@ -119,7 +119,7 @@ The expected standard-error output is shown below, with exit code 5. The command
 Error: --scope must be "user" or "project"
 ```
 
-Restore `--scope project` and substitute a real coordinate before installation. Do not use `--force` to address an argument error. The message and execution order are defined by [installation argument validation](https://github.com/iflytek/skillhub/blob/main/cli/src/commands/install.ts).
+Restore `--scope project` and substitute a real coordinate before installation. Do not use `--force` to address an argument error. The message and execution order are defined by [installation argument validation](https://github.com/heino-labs/x/blob/main/cli/src/commands/install.ts).
 
 ## Diagnose and resolve failures
 

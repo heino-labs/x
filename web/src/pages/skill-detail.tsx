@@ -2,7 +2,7 @@ import { startTransition, useCallback, useEffect, useRef, useState, type MouseEv
 import { useTranslation } from 'react-i18next'
 import { Link, useParams, useNavigate, useRouterState, useSearch } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowUpCircle, Boxes, ChevronDown, ChevronUp, Clock, Globe, Lock, RefreshCw, ShieldCheck, Terminal, User, Users } from 'lucide-react'
+import { ArrowLeft, ArrowUpCircle, Boxes, ChevronDown, ChevronUp, Clock, Download, Globe, Lock, RefreshCw, ShieldCheck, Terminal, User, Users } from 'lucide-react'
 import { SkillInstructions } from '@/features/skill/skill-instructions'
 import { useCrossSourceTwin } from '@/features/skill/cross-source-twin'
 import { CrossSourceTwinNotice } from '@/features/skill/cross-source-twin-notice'
@@ -1268,14 +1268,12 @@ export function SkillDetailPage() {
           )}
           <div className="grid grid-cols-3 gap-2">
             <Button data-analytics-id="skill.download.request"
-              className="h-full w-full flex-col gap-1 whitespace-normal rounded-xl border-border/60 bg-background px-2 py-3 text-xs leading-tight hover:bg-accent"
-              variant="outline"
+              className="h-full w-full flex-col gap-1 whitespace-normal rounded-xl px-2 py-3 text-xs leading-tight"
+              variant="default"
               onClick={handleDownload}
               disabled={!selectedVersionEntry || skill.status === 'ARCHIVED' || !isVersionDownloadable}
             >
-              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M9 19l3 3m0 0l3-3m-3 3V10" />
-              </svg>
+              <Download className="h-4 w-4" aria-hidden="true" />
               <span className="flex min-h-8 items-start justify-center text-center">{t('skillDetail.download')}</span>
             </Button>
 

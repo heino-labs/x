@@ -30,7 +30,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @TestPropertySource(properties = {
-        "skillhub.builtin-skills.enabled=false",
         "skillhub.github-sync.service-tokens=fixture-service-token-for-path-capacity-32-chars"
 })
 class GithubSyncPathCapacityIntegrationTest {

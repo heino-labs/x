@@ -65,13 +65,13 @@ This example shows how to apply the "configuration declaration to actual use" ch
 
 Do not decide that the work is done after changing one environment variable. Also do not accept a public address path just because the string suffix matches. For example, `/other/skillhub` and `/skillhub` are not equivalent. An absolute URL of an independent API host is an allowed exception. Do not apply the same-origin path-equality rule to it.
 
-Run the existing representative check from the repository root:
+`web/vite.config.ts` validates `VITE_BASE_PATH` when it loads, so an invalid value fails the build:
 
 ```bash
-pnpm -C web test base-path-config
+VITE_BASE_PATH=/api/ make build-frontend   # expected to fail
 ```
 
-This test checks only the parameter constraints. It cannot prove that the browser, the OAuth callback, or the local Vite proxy actually works. When you need full HTTP verification, start the local Web and backend, then check the affected paths manually.
+This check covers only the parameter constraints. It cannot prove that the browser, the OAuth callback, or the local Vite proxy actually works. When you need full HTTP verification, start the local Web and backend, then check the affected paths manually.
 
 ### Evidence layers
 

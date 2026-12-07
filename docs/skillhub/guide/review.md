@@ -11,7 +11,7 @@ This page covers pending-content inspection, decision submission and result veri
 | Track an own submission | Submitter | My Review Progress; read access does not grant approval |
 | Global promotion and revocation | Submitter and authorized platform reviewer | `/dashboard/promotions`, separate from ordinary version reviews |
 
-Owners and Admins of a team namespace can review their own submissions; super administrators can self-review. Other own submissions cannot be self-reviewed solely through the platform Skill administrator role. Only a super administrator can review their own global promotion request. Ordinary review decisions also require an `ACTIVE` namespace. Source: [review permission policy](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewPermissionChecker.java).
+Owners and Admins of a team namespace can review their own submissions; super administrators can self-review. Other own submissions cannot be self-reviewed solely through the platform Skill administrator role. Only a super administrator can review their own global promotion request. Ordinary review decisions also require an `ACTIVE` namespace. Source: [review permission policy](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewPermissionChecker.java).
 
 For ordinary members granted [team-only automatic publication](./team-auto-publication.html), first namespace-only publications and same-visibility updates are approved by the system after the current scan is `SAFE`. The task is retained and marked System automatic approval; tasks that do not qualify appear in the pending queue as usual.
 
@@ -53,7 +53,7 @@ Online preview limits are listed together below. Exceeding a limit does not mean
 | Current content loaded online | File exceeds 256KiB | Content is not loaded online |
 | Baseline download of a removed old file | File exceeds 1MiB | The old file cannot be downloaded from the review page |
 
-These are frontend/API implementation limits, not review-page settings. Sources: [review detail page](https://github.com/iflytek/skillhub/blob/main/web/src/pages/dashboard/review-detail.tsx) and [review API](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/ReviewController.java). `GET /api/v1/reviews/{id}/skill-detail?includeDocumentation=false` reads metadata, custom web/package presentation and the documentation path without fetching object-storage content; README or SKILL.md fallback content is loaded on demand; the default is `true`.
+These are frontend/API implementation limits, not review-page settings. Sources: [review detail page](https://github.com/heino-labs/x/blob/main/web/src/pages/dashboard/review-detail.tsx) and [review API](https://github.com/heino-labs/x/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/portal/ReviewController.java). `GET /api/v1/reviews/{id}/skill-detail?includeDocumentation=false` reads metadata, custom web/package presentation and the documentation path without fetching object-storage content; README or SKILL.md fallback content is loaded on demand; the default is `true`.
 
 Switching tabs or opening evidence smoothly returns to the detail page top, including its heading; reduced motion uses direct positioning. Query completion and comment edits do not reset the reading position. The summary has a distinct section, with package download and file browsing available before the overview. All tabs share the same main width; comparison stacks on narrow screens. Content uses the main page scroll.
 
@@ -82,7 +82,7 @@ A task can be `PENDING` while its version is still `SCANNING`. Task and version 
 | `REJECTED` | Rejected with comments retained | Submitter revises and resubmits |
 | `SUPERSEDED` | Replaced by a later request | Submitter and reviewer read the current request |
 
-The [task enum](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewTaskStatus.java) has no `WITHDRAWN`. Withdrawing an ordinary Skill version removes the pending task and changes its version state. It does not remove a previously published version or revoke an approved global promotion; see the [withdrawal service](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewService.java).
+The [task enum](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewTaskStatus.java) has no `WITHDRAWN`. Withdrawing an ordinary Skill version removes the pending task and changes its version state. It does not remove a previously published version or revoke an approved global promotion; see the [withdrawal service](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/ReviewService.java).
 
 ### Skill Version States
 
@@ -97,7 +97,7 @@ The [task enum](https://github.com/iflytek/skillhub/blob/main/server/skillhub-do
 | `REJECTED` | Not approved | Owner revises and resubmits |
 | `YANKED` | Withdrawn from distribution | Users select an installable alternative |
 
-Source: [version enum](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillVersionStatus.java).
+Source: [version enum](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillVersionStatus.java).
 
 ### Suite Bundle Import Operation States
 
@@ -110,7 +110,7 @@ Source: [version enum](https://github.com/iflytek/skillhub/blob/main/server/skil
 | `SUITE_DRAFT_CREATED` | Suite draft created, not approved | Suite owner continues publication |
 | `CANCELLED` | Cancelled; not a full rollback | Importer checks completed member actions |
 
-Source: [import states](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/bundle/SkillSuiteBundleOperationStatus.java). Recovery instructions are in [Suite Bundle Import](./suite-bundle.html).
+Source: [import states](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/suite/bundle/SkillSuiteBundleOperationStatus.java). Recovery instructions are in [Suite Bundle Import](./suite-bundle.html).
 
 ### Avatar Review Results
 
@@ -122,7 +122,7 @@ Avatars reuse Skill review requests, but their state dimensions remain separate.
 | `machineStatus` | `SKIPPED` skipped, `PENDING` pending, `PROCESSING` running, `PASSED` allowed, `BLOCKED` blocked, `ERROR` execution error | Machine service processes it; deployment operator diagnoses `ERROR` |
 | `reviewStatus` | `NOT_REQUIRED` no human review, `PENDING` pending, `APPROVED` approved, `REJECTED` rejected, `APPEAL_PENDING` appeal pending | Authorized reviewer and owner act on current comments |
 
-Source: [avatar candidate model](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillAvatarCandidate.java). Configuration and retry rules are in [Skill Avatars](./skill-avatars.html).
+Source: [avatar candidate model](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillAvatarCandidate.java). Configuration and retry rules are in [Skill Avatars](./skill-avatars.html).
 
 ## Completion Criteria and Failure Handling
 
@@ -139,7 +139,7 @@ After ordinary version approval, the task is `APPROVED` and the target version i
 
 If deletion of a promoted Skill is blocked, request revocation from Promote to Global on its source Skill. A platform Skill administrator or super administrator handles it under Revocation Pending Review at `/dashboard/promotions`; own submissions follow the self-review restrictions above. After the revocation record is `APPROVED`, verify that the active relation is removed before deleting the source Skill with the required permission. Hiding, archiving or withdrawing ordinary review does not substitute for revocation.
 
-When no revocation request is pending, an authorized platform operator can revoke directly from details with a retained record. An existing pending request must be handled in the queue. Approved revocation deletes the entire global Skill, its versions, reviews and statistics, while retaining the source Skill. Client files cannot be retrieved, and the old address can be reused. If deletion remains blocked after approval, check for another promotion and record object IDs, request ID, deployed version and failed response. Do not modify database relations directly. Source: [revocation service](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/PromotionRevocationService.java).
+When no revocation request is pending, an authorized platform operator can revoke directly from details with a retained record. An existing pending request must be handled in the queue. Approved revocation deletes the entire global Skill, its versions, reviews and statistics, while retaining the source Skill. Client files cannot be retrieved, and the old address can be reused. If deletion remains blocked after approval, check for another promotion and record object IDs, request ID, deployed version and failed response. Do not modify database relations directly. Source: [revocation service](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/review/PromotionRevocationService.java).
 
 Reports are handled at `/dashboard/reports` under existing governance permissions and the specific report evidence. Investigating a report does not automatically approve or reject a version. Withdrawal applies only to a pending review; historical comments and current request mutability must be evaluated separately.
 

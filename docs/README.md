@@ -24,10 +24,6 @@
 
 - [Local run and configuration](09-deployment.md)
 
-## Policies
-
-- [Content Safety](CONTENT_SAFETY.md)
-
 ## User documentation
 
 - [HT PLUS user documentation](skillhub/index.md)

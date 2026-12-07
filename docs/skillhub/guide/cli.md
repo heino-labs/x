@@ -20,7 +20,7 @@ Existing command names and compatibility entry points remain supported. `reposit
 `upgrade --check` previews an upgrade, and `update` updates the CLI itself. `suite check` inspects the
 installed Suite and member state; `suite upgrade --check` previews remote member changes. `sync`
 manages namespace authoring workspaces, not server-side GitHub synchronization; `status` lists all
-states and `diff` shows differences. See the [complete CLI command reference](https://github.com/iflytek/skillhub/blob/main/cli/README.md#-command-reference).
+states and `diff` shows differences. See the [complete CLI command reference](https://github.com/heino-labs/x/blob/main/cli/README.md#-command-reference).
 
 ## Automation and failure handling
 
@@ -71,7 +71,7 @@ The active registry is resolved in the following priority order:
 1. `--registry <url>` command-line argument
 2. `SKILLHUB_REGISTRY` environment variable
 3. `registry` in `~/.skillhub/config.json`
-4. Default value `https://skill.xfyun.cn`
+4. Built-in default: `HTPLUS_DEFAULT_REGISTRY` at CLI build time, otherwise `http://localhost:3000`
 
 ```bash
 # Temporarily use another registry
@@ -258,7 +258,7 @@ For a custom path or an unsupported Agent directory, use `--dir` to specify the 
 ```json
 {
   "schemaVersion": 1,
-  "registry": "https://skill.xfyun.cn",
+  "registry": "http://skillhub.example.local:3000",
   "namespace": "global",
   "slug": "pdf-parser",
   "version": "1.0.0",
@@ -499,7 +499,7 @@ Update mechanism:
 
 ```json
 {
-  "registry": "https://skill.xfyun.cn",
+  "registry": "http://skillhub.example.local:3000",
   "defaultAgent": "codex",
   "lastUpdateCheckAt": "2026-04-28T06:00:00.000Z"
 }
@@ -510,7 +510,7 @@ Update mechanism:
 ```json
 {
   "tokens": {
-    "https://skill.xfyun.cn": "sk_xxx",
+    "http://skillhub.example.local:3000": "sk_xxx",
     "https://skillhub.example.com": "sk_yyy"
   }
 }
@@ -547,7 +547,7 @@ Error response format:
   "message": "error message",
   "exitCode": 2,
   "details": {
-    "registry": "https://skill.xfyun.cn",
+    "registry": "http://skillhub.example.local:3000",
     "next": "run `htplus login`"
   }
 }
@@ -762,7 +762,7 @@ htplus login --token sk_xxx
 
 ```bash
 # Check if registry is accessible
-curl 'https://skill.xfyun.cn/api/cli/v1/skills/search?q=test&limit=1'
+curl 'http://skillhub.example.local:3000/api/cli/v1/skills/search?q=test&limit=1'
 
 # Use alternative registry
 htplus search test --registry https://skillhub.example.com
@@ -817,9 +817,9 @@ htplus list
 
 ## Related Links
 
-- [HT PLUS Homepage](https://skill.xfyun.cn)
-- [GitHub Repository](https://github.com/iflytek/skillhub)
-- [Issue Tracker](https://github.com/iflytek/skillhub/issues)
+- HT PLUS Homepage: your registry address
+- [GitHub Repository](https://github.com/heino-labs/x)
+- [Issue Tracker](https://github.com/heino-labs/x/issues)
 
 ## License
 

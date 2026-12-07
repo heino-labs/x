@@ -13,7 +13,7 @@ A namespace supplies the ownership segment of a Skill coordinate, such as `@team
 | Publish Skills | Member or another authorized publisher | Select the namespace in the publishing form; scanning, review and Skill maintenance permissions still apply |
 | View members | Existing namespace member | Members tab; read access does not include membership mutation |
 
-Sources: [creation service](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/NamespacePortalCommandAppService.java) and [namespace policy](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceAccessPolicy.java).
+Sources: [creation service](https://github.com/heino-labs/x/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/NamespacePortalCommandAppService.java) and [namespace policy](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceAccessPolicy.java).
 
 ## Create a Namespace and Establish Collaboration
 
@@ -60,7 +60,7 @@ History displays the creator, creation and expiration times, status, and accepte
 
 In `TEAM` namespaces the member table also shows the Team-only automatic publication grant state. Owners and Admins can grant or revoke it for ordinary members from a browser session; API tokens cannot. See [Team-only Automatic Publication](./team-auto-publication.html) for scope, revocation effects and troubleshooting.
 
-To change a role, select the member-row role edit action and save from the actions column, then re-read the role. Member removal and namespace ownership transfer require separate confirmation. Transferring a namespace does not transfer its Skills. Sources: [invitation service](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceInvitationService.java) and [history presentation](https://github.com/iflytek/skillhub/blob/main/web/src/features/namespace/invitation-history.tsx).
+To change a role, select the member-row role edit action and save from the actions column, then re-read the role. Member removal and namespace ownership transfer require separate confirmation. Transferring a namespace does not transfer its Skills. Sources: [invitation service](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceInvitationService.java) and [history presentation](https://github.com/heino-labs/x/blob/main/web/src/features/namespace/invitation-history.tsx).
 
 ## Lifecycle Governance
 
@@ -86,7 +86,7 @@ The following matrices apply to `TEAM`. Server permissions and dependency checks
 
 Freezing pauses writes; it does not retrieve files already installed on clients. Existing versions remain readable under their access rules. Archiving removes the namespace from search while preserving existing Skill access. Permanent deletion is Owner-only and requires no Skills, review tasks, promotion requests targeting the namespace, or authoring drafts. Archiving does not remove these dependencies.
 
-Sources: [namespace service](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceService.java) and [platform governance controller](https://github.com/iflytek/skillhub/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/admin/AdminNamespaceController.java).
+Sources: [namespace service](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceService.java) and [platform governance controller](https://github.com/heino-labs/x/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/admin/AdminNamespaceController.java).
 
 ## Completion Criteria and Failure Handling
 
@@ -104,7 +104,7 @@ After creation, the list must show the target slug, `ACTIVE`, and the creator's 
 
 Removing a member does not delete, move or transfer their Skills. Published content retains its original visibility. Access to the namespace's internal content ends when the member is removed, including for Skills they still own: private and namespace-only content, unpublished versions, drafts and protected files are no longer available to them, from the website, the API or the CLI. Opening such a Skill explains that access ended when they left the namespace. Published public content stays readable as for anyone, and My Skills lists only those public Skills, with a read-only message. Upload, republishing, avatar or visibility changes, withdrawal, archiving and deletion are unavailable on the basis of that ownership alone. A download link issued before the removal may keep working until it expires (10 minutes for Skill package downloads); files already downloaded cannot be recalled.
 
-Rejoining restores access and maintenance under the original rules if ownership is unchanged. Disabled accounts cannot act; re-enabling an account does not restore removed membership. Existing submissions continue normal review and are not automatically approved or withdrawn; removal revokes the member's team-only automatic publication grant and moves tasks awaiting automatic approval to normal review. Existing namespace and platform governance permissions remain unchanged. This version does not add Skill transfer, self-service departure or permanent account deletion. The [owner access policy](https://github.com/iflytek/skillhub/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillOwnerAccessPolicy.java) does not replace other management permissions.
+Rejoining restores access and maintenance under the original rules if ownership is unchanged. Disabled accounts cannot act; re-enabling an account does not restore removed membership. Existing submissions continue normal review and are not automatically approved or withdrawn; removal revokes the member's team-only automatic publication grant and moves tasks awaiting automatic approval to normal review. Existing namespace and platform governance permissions remain unchanged. This version does not add Skill transfer, self-service departure or permanent account deletion. The [owner access policy](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillOwnerAccessPolicy.java) does not replace other management permissions.
 
 ## Further Reading
 

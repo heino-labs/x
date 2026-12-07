@@ -37,13 +37,13 @@ export function StarButton({ skillId, starCount, onRequireLogin }: StarButtonPro
 
   return (
     <Button data-analytics-id={starStatus.starred ? 'skill.star.remove' : 'skill.star.add'}
-      variant={starStatus.starred ? 'default' : 'outline'}
+      variant={starStatus.starred ? 'default' : 'soft'}
       size="sm"
       className="justify-between"
       onClick={handleToggle}
       disabled={toggleMutation.isPending}
     >
-      <Bookmark className={`w-4 h-4 mr-2 ${starStatus.starred ? 'fill-current' : ''}`} />
+      <Bookmark className={`w-4 h-4 mr-2 ${starStatus.starred ? 'fill-current text-primary-foreground' : 'text-primary'}`} />
       {starStatus.starred ? t('starButton.starred') : t('starButton.star')} ({starCount})
     </Button>
   )

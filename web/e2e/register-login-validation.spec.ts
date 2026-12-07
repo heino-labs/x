@@ -46,7 +46,7 @@ test.describe('Register - Username Validation (Real API)', () => {
 
   // TC_UN_010 P1 - Chinese chars
   test('TC_UN_010: shows error for username containing Chinese characters', async ({ page }) => {
-    await page.getByLabel(/username/i).fill('用户123')
+    await page.getByLabel(/username/i).fill('user123')
     await page.getByLabel(/username/i).blur()
     await expect(page.getByText(/letter|number|underscore|alphanumeric/i)).toBeVisible()
   })

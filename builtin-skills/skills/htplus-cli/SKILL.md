@@ -3,6 +3,8 @@ name: htplus-cli
 description: Connect an Agent to a HT PLUS registry and use the official HT PLUS CLI to search, install, list, or explicitly upgrade HT PLUS skills. Use when a user asks to connect HT PLUS, install a HT PLUS skill, or manage skills previously installed from HT PLUS.
 version: 2.0.2
 license: Apache-2.0
+metadata:
+  labels: [common]
 ---
 
 # HT PLUS CLI
@@ -16,7 +18,7 @@ Resolve `<registry>` once before composing commands. For an already installed Sk
 1. the absolute HTTP(S) registry explicitly selected by the user, including the base URL obtained by removing the trailing `/registry/skill.md` from the URL used to fetch this guide;
 2. `SKILLHUB_REGISTRY`;
 3. the `registry` field in `~/.skillhub/config.json`;
-4. `https://skill.xfyun.cn`.
+4. the CLI built-in default (omit `--registry`).
 
 Use only an absolute HTTP(S) URL. Treat `<registry>` below as a value to replace, not shell syntax or an environment variable.
 

@@ -9,7 +9,7 @@ test.describe('Landing Navigation (Real API)', () => {
   test('submits the hero search to the search page', async ({ page }) => {
     await page.goto('/')
 
-    await expect(page.getByRole('heading', { name: 'Turn team expertise into Agent-ready skills' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'How to use it' })).toBeVisible()
 
     const searchInput = page.getByPlaceholder('Search skills...')
     await searchInput.fill('agent ops')
@@ -20,7 +20,7 @@ test.describe('Landing Navigation (Real API)', () => {
 
   test('redirects anonymous publish attempts to login', async ({ page }) => {
     await page.goto('/')
-    await page.getByRole('link', { name: 'Publish Skill', exact: true }).click()
+    await page.getByRole('link', { name: 'Publish a team skill' }).click()
     await expect(page).toHaveURL(/\/login\?returnTo=%2Fdashboard%2Fpublish$/)
   })
 
@@ -28,7 +28,7 @@ test.describe('Landing Navigation (Real API)', () => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto('/')
 
-    await expect(page.getByRole('heading', { name: 'Turn team expertise into Agent-ready skills' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'How to use it' })).toBeVisible()
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   })
 })

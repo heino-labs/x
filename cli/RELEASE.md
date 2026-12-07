@@ -106,8 +106,8 @@ Pushing the tag triggers CI which builds, publishes to npm, and creates a GitHub
 
 ### Verify Release
 
-- Workflow: https://github.com/iflytek/skillhub/actions/workflows/release-cli.yml
-- Release: https://github.com/iflytek/skillhub/releases
+- Workflow: https://github.com/heino-labs/x/actions/workflows/release-cli.yml
+- Release: https://github.com/heino-labs/x/releases
 - npm: `npm view @htplus/skillhub@<version>`
 
 ## Release Audit Trail

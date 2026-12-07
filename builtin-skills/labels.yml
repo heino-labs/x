@@ -1,0 +1,15 @@
+# Company skill labels, in display order. The backend creates missing labels at startup.
+# Existing labels are not changed: rename or reorder them in the web UI (System settings → Labels).
+# A skill lists its labels in SKILL.md under `metadata.labels`.
+- slug: backend
+  names: { en: Backend, vi: Backend, ja: バックエンド }
+- slug: frontend
+  names: { en: Frontend, vi: Frontend, ja: フロントエンド }
+- slug: cloud
+  names: { en: Cloud, vi: Cloud, ja: クラウド }
+- slug: brse
+  names: { en: BrSE, vi: BrSE, ja: BrSE }
+- slug: qa
+  names: { en: QA & Testing, vi: QA & Kiểm thử, ja: QA・テスト }
+- slug: common
+  names: { en: Common, vi: Dùng chung, ja: 共通 }

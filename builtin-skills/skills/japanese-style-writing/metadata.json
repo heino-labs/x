@@ -1,0 +1,18 @@
+{
+    "id": "japanese-style-writing",
+    "version": "2.1.0",
+    "aidlc_agents": ["aidlc-shared"],
+    "license": "MIT",
+    "abstract": "Vietnamese writing style for all work with Japanese clients (QA, reports, BD/DD, email, chat, minutes) with the Japanese writing mindset and 報連相 culture: simple, short, concise, impossible to misread. Conclusion first, one idea per sentence, named actor, concrete values, no filler. Wording only, no tables or templates.",
+    "tags": ["writing", "vietnamese", "japanese-client", "brse", "ste100", "plain-language"],
+    "upstream": {
+        "repo": "https://github.com/danyuchn/asd-ste100-skill",
+        "commit": "3944283c183eea13fe5bd902b572da3b4de8bf44",
+        "license": "MIT",
+        "reused": ["rule structure and modality rule adapted from SKILL.md"]
+    },
+    "references": [
+        { "file": "references/writing-rules.md", "loadWhen": "need rule rationale or sources" },
+        { "file": "examples/before-after.md", "loadWhen": "need a worked example" }
+    ]
+}

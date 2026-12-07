@@ -55,7 +55,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Testcontainers
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @TestPropertySource(properties = {
-        "skillhub.builtin-skills.enabled=false",
         "skillhub.github-sync.service-tokens=fixture-service-token-for-privacy-check-32-chars"
 })
 class GithubSyncCredentialPrivacyIntegrationTest {
