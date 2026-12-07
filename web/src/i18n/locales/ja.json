@@ -5280,8 +5280,16 @@
   },
   "portal": {
     "description": "社内の AI エージェント用スキルのレジストリです。エージェントを一度接続すれば、コーディング規約、レビューチェックリスト、日本語ドキュメントなど社内で共有されたスキルをインストールできます。",
-    "allSkills": "スキルを見る",
+    "start": "始める",
+    "workflow": {
+      "caption": "GitHub Copilot、Claude、ChatGPT、Codex などのアシスタントを社内レジストリに接続します。",
+      "registry": "HT PLUS",
+      "registryRole": "レジストリ"
+    },
     "howTitle": "使い方",
+    "howEyebrow": "ワークフロー",
+    "howSubtitle": "アシスタントの接続から必要なスキルのインストールまで、3 ステップです。",
+    "stepLabel": "ステップ",
     "steps": {
       "connect": {
         "title": "エージェントを接続",

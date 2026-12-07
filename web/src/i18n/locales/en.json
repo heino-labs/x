@@ -5280,8 +5280,16 @@
   },
   "portal": {
     "description": "The company registry of AI agent skills. Connect your agent once, then install the skills your team shares: coding standards, review checklists, Japanese documents and more.",
-    "allSkills": "Browse skills",
+    "start": "Get started",
+    "workflow": {
+      "caption": "GitHub Copilot, Claude, ChatGPT, Codex and other assistants connect to the company registry.",
+      "registry": "HT PLUS",
+      "registryRole": "Registry"
+    },
     "howTitle": "How to use it",
+    "howEyebrow": "Workflow",
+    "howSubtitle": "Three steps from connecting an assistant to installing the right skill.",
+    "stepLabel": "Step",
     "steps": {
       "connect": {
         "title": "Connect your agent",

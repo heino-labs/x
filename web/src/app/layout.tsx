@@ -6,6 +6,7 @@ import { useAuth } from '@/features/auth/use-auth'
 import { useSitePresentation } from '@/shared/hooks/use-site-presentation'
 import { presentationText } from '@/shared/hooks/use-site-presentation'
 import { BrandMark } from '@/shared/components/brand-mark'
+import { buttonVariants } from '@/shared/ui/button'
 import { LanguageSwitcher } from '@/shared/components/language-switcher'
 import { ThemeToggle } from '@/shared/components/theme-toggle'
 import { UserMenu } from '@/shared/components/user-menu'
@@ -184,7 +185,7 @@ export function Layout() {
           ) : !isAuthEntryRoute ? (
             <Link data-analytics-id="auth.login.open"
               to="/login"
-              className="hover:opacity-80 transition-opacity"
+              className={buttonVariants({ variant: 'soft', size: 'sm', className: 'rounded-full border-primary/30 bg-primary/10 px-3.5 text-primary hover:bg-primary/15' })}
             >
               {t('nav.login')}
             </Link>

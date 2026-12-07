@@ -132,10 +132,10 @@ export function UserMenu({ user, triggerClassName }: UserMenuProps) {
             src={user.avatarUrl}
             alt={user.displayName}
             loading="lazy"
-            className="w-8 h-8 rounded-full border border-border/60"
+            className="w-8 h-8 rounded-full border border-border/60 ring-2 ring-primary/20"
           />
         ) : (
-          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-accent text-sm font-semibold text-accent-foreground flex-shrink-0">
+          <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-gradient-to-br from-primary to-info text-sm font-semibold text-primary-foreground ring-2 ring-primary/20 shadow-sm flex-shrink-0">
             {user.displayName?.charAt(0) ?? '?'}
           </span>
         )}
