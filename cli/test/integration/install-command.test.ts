@@ -1066,14 +1066,14 @@ describe('install command — multi-agent & auto-detect', () => {
       await mkdir(installDir, { recursive: true })
 
       const result = await runCli(
-        ['install', 'unicode-skill', '--dir', installDir, '--registry', url, '--token', 'sk_ok'],
+        ['install', 'kỹ-năng', '--dir', installDir, '--registry', url, '--token', 'sk_ok'],
         { HOME: env.home, USERPROFILE: env.home }
       )
       // Server returns 404 — install fails. Just confirm CLI didn't crash
       // before hitting the server.
       expect(result.exitCode).not.toBe(0)
       // The slug must appear URL-percent-encoded in the resolve URL.
-      expect(resolveUrl).toMatch(/%E4%B8%AD%E6%96%87/)
+      expect(resolveUrl).toMatch(/k%E1%BB%B9-n%C4%83ng/)
     } finally {
       server.stop()
     }

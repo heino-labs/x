@@ -21,7 +21,7 @@ function record(): OperationRecord {
 test('original journal reports both upgraded targets and versions without exposing private data', () => {
   const projected = projectOperation(record())
   expect(projected.resultDetails).toEqual({ beforeVersion: '1.0.0', afterVersion: '2.0.0',
-    targets: [{ label: 'Target 1 (confirm plan order)', outcome: 'upgraded' }, { label: 'Target 2 (confirm plan order)', outcome: 'upgraded' }],
+    targets: [{ label: 'Target 1 (confirmed plan order)', outcome: 'upgraded' }, { label: 'Target 2 (confirmed plan order)', outcome: 'upgraded' }],
     warnings: ['backup-cleanup', 'verification-required'] })
   expect(JSON.stringify(projected)).not.toContain('private')
   expect(JSON.stringify(projected)).not.toContain('/secret/path')
@@ -85,5 +85,5 @@ test('a nonterminal phase cannot advertise success even with a success-like file
   const input = record()
   input.operation.status.phase = 'recovering'
   expect(projectOperation(input).resultDetails).toMatchObject({ afterVersion: null,
-    targets: [{ label: 'Target 1 (confirm plan order)', outcome: 'unknown' }, { label: 'Target 2 (confirm plan order)', outcome: 'unknown' }] })
+    targets: [{ label: 'Target 1 (confirmed plan order)', outcome: 'unknown' }, { label: 'Target 2 (confirmed plan order)', outcome: 'unknown' }] })
 })
