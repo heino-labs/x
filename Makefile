@@ -31,7 +31,7 @@ DEV_SERVER_RUN := bash -lc '$(DEV_SERVER_PREPARE) && exec env $(DEV_SERVER_SCANN
 DEV_WEB_RUN    := pnpm exec vite --host $(DEV_WEB_HOST) --strictPort
 
 DEV_COMPOSE  := docker compose -p $(DEV_COMPOSE_PROJECT_NAME)
-FULL_COMPOSE := docker compose -f docker-compose.full.yml
+FULL_COMPOSE := docker compose -f docker-compose.yml
 DEV_PROCESS  := bash scripts/dev-process.sh
 MVNW         := cd server && ./mvnw
 MVNW_TEST    := cd server && JDK_JAVA_OPTIONS="$(BACKEND_TEST_JAVA_OPTIONS)" ./mvnw
@@ -190,11 +190,11 @@ lint-cli: ## Lint
 typecheck-cli: ## Type-check
 	cd cli && bun run typecheck
 publish-cli: ## Release patch version
-	./scripts/publish-cli.sh patch
+	./cli/scripts/publish-cli.sh patch
 publish-cli-minor: ## Release minor version
-	./scripts/publish-cli.sh minor
+	./cli/scripts/publish-cli.sh minor
 publish-cli-major: ## Release major version
-	./scripts/publish-cli.sh major
+	./cli/scripts/publish-cli.sh major
 
 ##@ Smoke tests
 

@@ -10,11 +10,7 @@ service explains its inputs first.
 |---|---|
 | `dev-process.sh` | Start, stop and check a local process with a PID file. Used by the Makefile. |
 
-## Build and packaging
-
-| Script | Purpose |
-|---|---|
-| `publish-cli.sh` | Build and publish the CLI package. |
+CLI release scripts live under [`cli/scripts/`](../cli/scripts/).
 
 ## Smoke and integration tests
 

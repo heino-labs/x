@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-COMPOSE=(docker compose -f "$ROOT/docker-compose.full.yml")
+COMPOSE=(docker compose -f "$ROOT/docker-compose.yml")
 OUT="${1:-$ROOT/backups}"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 

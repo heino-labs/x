@@ -4,68 +4,64 @@ import { useCopyToClipboard } from '@/shared/lib/clipboard'
 import { buildSkillhubCoordinate, getBaseUrl, isPortableSkillVersion } from './install-command'
 
 interface InstallForAgentButtonProps {
-  analyticsId?: string
-  namespace: string
-  slug: string
-  version: string
-  disabled?: boolean
+    analyticsId?: string
+    namespace: string
+    slug: string
+    version: string
+    disabled?: boolean
 }
 
 type FormatAgentPrompt = (guideUrl: string, skill: string, version: string) => string
 
 export function buildAgentInstallPrompt(
-  namespace: string,
-  slug: string,
-  version: string,
-  baseUrl: string,
-  formatPrompt: FormatAgentPrompt,
+    namespace: string,
+    slug: string,
+    version: string,
+    baseUrl: string,
+    formatPrompt: FormatAgentPrompt,
 ): string {
-  const skill = buildSkillhubCoordinate(namespace, slug)
-  const guideUrl = `${baseUrl.replace(/\/+$/, '')}/registry/skill.md`
+    const skill = buildSkillhubCoordinate(namespace, slug)
+    const guideUrl = `${baseUrl.replace(/\/+$/, '')}/registry/skill.md`
 
-  return formatPrompt(guideUrl, skill, version)
+    return formatPrompt(guideUrl, skill, version)
 }
 
 export function InstallForAgentButton({ namespace, slug, version, disabled = false, analyticsId }: InstallForAgentButtonProps) {
-  const { t } = useTranslation()
-  const [copied, copy] = useCopyToClipboard()
+    const { t } = useTranslation()
+    const [copied, copy] = useCopyToClipboard()
 
-  const handleCopy = async () => {
-    try {
-      await copy(buildAgentInstallPrompt(
-        namespace,
-        slug,
-        version,
-        getBaseUrl(),
-        (guideUrl, skill, selectedVersion) => t('skillDetail.installForAgent.prompt', {
-          guideUrl,
-          skill,
-          version: selectedVersion,
-        }),
-      ))
-    } catch (err) {
-      console.error('Failed to copy agent installation prompt:', err)
+    const handleCopy = async () => {
+        try {
+            await copy(
+                buildAgentInstallPrompt(namespace, slug, version, getBaseUrl(), (guideUrl, skill, selectedVersion) =>
+                    t('skillDetail.installForAgent.prompt', {
+                        guideUrl,
+                        skill,
+                        version: selectedVersion,
+                    }),
+                ),
+            )
+        } catch (err) {
+            console.error('Failed to copy agent installation prompt:', err)
+        }
     }
-  }
 
-  const label = copied
-    ? t('skillDetail.installForAgent.copied')
-    : t('skillDetail.installForAgent.button')
+    const label = copied ? t('skillDetail.installForAgent.copied') : t('skillDetail.installForAgent.button')
 
-  return (
-    <button
-      data-analytics-id={analyticsId}
-      type="button"
-      data-testid="install-for-agent-button"
-      onClick={handleCopy}
-      disabled={disabled || !isPortableSkillVersion(version)}
-      aria-label={label}
-      className="relative w-full overflow-hidden rounded-xl border border-border/60 bg-background px-2 py-3 text-center transition-colors hover:bg-accent hover:text-accent-foreground active:bg-accent/80 disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      <div className="flex flex-col items-center justify-center gap-1">
-        {copied ? <Check className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
-        <span className="flex min-h-8 items-start justify-center text-center text-xs leading-tight">{label}</span>
-      </div>
-    </button>
-  )
+    return (
+        <button
+            data-analytics-id={analyticsId}
+            type="button"
+            data-testid="install-for-agent-button"
+            onClick={handleCopy}
+            disabled={disabled || !isPortableSkillVersion(version)}
+            aria-label={label}
+            className="relative w-full overflow-hidden rounded-xl border border-border/60 bg-background px-2 py-3 text-center transition-colors hover:bg-accent hover:text-accent-foreground active:bg-accent/80 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+            <div className="flex flex-col items-center justify-center gap-1">
+                {copied ? <Check className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
+                <span className="flex min-h-8 items-start justify-center text-center text-xs leading-tight">{label}</span>
+            </div>
+        </button>
+    )
 }

@@ -10,23 +10,22 @@ import ja from './locales/ja.json'
  * localStorage first so the UI stays stable across reloads before falling back
  * to the browser locale.
  */
-i18n
-  .use(LanguageDetector)
-  .use(initReactI18next)
-  .init({
-    resources: {
-      en: { translation: en },
-      vi: { translation: vi },
-      ja: { translation: ja },
-    },
-    fallbackLng: 'en',
-    interpolation: {
-      escapeValue: false,
-    },
-    detection: {
-      order: ['localStorage', 'navigator'],
-      caches: ['localStorage'],
-    },
-  })
+i18n.use(LanguageDetector)
+    .use(initReactI18next)
+    .init({
+        resources: {
+            en: { translation: en },
+            vi: { translation: vi },
+            ja: { translation: ja },
+        },
+        fallbackLng: 'en',
+        interpolation: {
+            escapeValue: false,
+        },
+        detection: {
+            order: ['localStorage', 'navigator'],
+            caches: ['localStorage'],
+        },
+    })
 
 export default i18n

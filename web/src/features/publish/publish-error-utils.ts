@@ -1,72 +1,64 @@
-const PRECHECK_CONFIRM_MARKERS = [
-  'Pre-publish warnings require confirmation before publishing',
-]
+const PRECHECK_CONFIRM_MARKERS = ['Pre-publish warnings require confirmation before publishing']
 
-const PRECHECK_FAILURE_MARKERS = [
-  'error.skill.publish.precheck.failed',
-  'Pre-publish validation failed',
-  'looks like a secret or token',
-]
+const PRECHECK_FAILURE_MARKERS = ['error.skill.publish.precheck.failed', 'Pre-publish validation failed', 'looks like a secret or token']
 
 const VERSION_EXISTS_MARKERS = [
-  'error.skill.version.exists',
-  'Version already exists',
-  'Phiên bản đã tồn tại',
-  'バージョンは既に存在します',
+    'error.skill.version.exists',
+    'Version already exists',
+    'Phiên bản đã tồn tại',
+    'バージョンは既に存在します',
 ]
 
-const FRONTMATTER_FAILURE_MARKERS = [
-  'Invalid SKILL.md frontmatter',
-]
+const FRONTMATTER_FAILURE_MARKERS = ['Invalid SKILL.md frontmatter']
 
 function includesAnyMarker(message: string | undefined, markers: string[]): boolean {
-  if (!message) {
-    return false
-  }
+    if (!message) {
+        return false
+    }
 
-  return markers.some((marker) => message.includes(marker))
+    return markers.some(marker => message.includes(marker))
 }
 
 export function isVersionExistsMessage(message?: string): boolean {
-  return includesAnyMarker(message, VERSION_EXISTS_MARKERS)
+    return includesAnyMarker(message, VERSION_EXISTS_MARKERS)
 }
 
 export function isPrecheckFailureMessage(message?: string): boolean {
-  return includesAnyMarker(message, PRECHECK_FAILURE_MARKERS)
+    return includesAnyMarker(message, PRECHECK_FAILURE_MARKERS)
 }
 
 export function isPrecheckConfirmationMessage(message?: string): boolean {
-  return includesAnyMarker(message, PRECHECK_CONFIRM_MARKERS)
+    return includesAnyMarker(message, PRECHECK_CONFIRM_MARKERS)
 }
 
 export function isFrontmatterFailureMessage(message?: string): boolean {
-  return includesAnyMarker(message, FRONTMATTER_FAILURE_MARKERS)
+    return includesAnyMarker(message, FRONTMATTER_FAILURE_MARKERS)
 }
 
 export function extractPrecheckWarnings(message?: string): string[] {
-  if (!message) {
-    return []
-  }
+    if (!message) {
+        return []
+    }
 
-  const normalized = message.replace(/\r/g, '').trim()
-  if (!normalized) {
-    return []
-  }
+    const normalized = message.replace(/\r/g, '').trim()
+    if (!normalized) {
+        return []
+    }
 
-  return normalized
-    .split('\n')
-    .map((line, index) => {
-      const trimmed = line.trim()
-      if (!trimmed) {
-        return null
-      }
+    return normalized
+        .split('\n')
+        .map((line, index) => {
+            const trimmed = line.trim()
+            if (!trimmed) {
+                return null
+            }
 
-      if (index === 0 && isPrecheckConfirmationMessage(trimmed)) {
-        const firstWarning = trimmed.replace(/^.*?[：:]\s*/, '').trim()
-        return firstWarning && !isPrecheckConfirmationMessage(firstWarning) ? firstWarning : null
-      }
+            if (index === 0 && isPrecheckConfirmationMessage(trimmed)) {
+                const firstWarning = trimmed.replace(/^.*?[：:]\s*/, '').trim()
+                return firstWarning && !isPrecheckConfirmationMessage(firstWarning) ? firstWarning : null
+            }
 
-      return trimmed.replace(/^[-*•]\s*/, '')
-    })
-    .filter((line): line is string => Boolean(line))
+            return trimmed.replace(/^[-*•]\s*/, '')
+        })
+        .filter((line): line is string => Boolean(line))
 }

@@ -4,15 +4,15 @@ const BASE_PATH_PATTERN = /^\/[A-Za-z0-9._~/-]+\/$/
 // path starting with any of these would shadow a server route and break the
 // app. Kept in sync with the runtime route checks.
 const RESERVED_FIRST_SEGMENTS = new Set([
-  'api',
-  'oauth2',
-  'login',
-  'assets',
-  'registry',
-  'nginx-health',
-  '.well-known',
-  'runtime-config.js',
-  '_skillhub-analytics',
+    'api',
+    'oauth2',
+    'login',
+    'assets',
+    'registry',
+    'nginx-health',
+    '.well-known',
+    'runtime-config.js',
+    '_skillhub-analytics',
 ])
 
 /**
@@ -20,27 +20,21 @@ const RESERVED_FIRST_SEGMENTS = new Set([
  * Only same-origin, normalized URL paths are allowed.
  */
 export function validateBasePath(value: string): string {
-  if (value === '/') {
+    if (value === '/') {
+        return value
+    }
+
+    const segments = value.split('/').filter(Boolean)
+    const hasDotSegment = segments.some(segment => segment === '.' || segment === '..')
+    if (!BASE_PATH_PATTERN.test(value) || value.includes('//') || hasDotSegment) {
+        throw new Error(`VITE_BASE_PATH must be '/' or a normalized root-relative path ending with '/': ${value}`)
+    }
+
+    if (RESERVED_FIRST_SEGMENTS.has(segments[0])) {
+        throw new Error(
+            `VITE_BASE_PATH must not start with a segment reserved by the HT PLUS server (${segments[0]}); it would shadow the server's own route: ${value}`,
+        )
+    }
+
     return value
-  }
-
-  const segments = value.split('/').filter(Boolean)
-  const hasDotSegment = segments.some((segment) => segment === '.' || segment === '..')
-  if (
-    !BASE_PATH_PATTERN.test(value)
-    || value.includes('//')
-    || hasDotSegment
-  ) {
-    throw new Error(
-      `VITE_BASE_PATH must be '/' or a normalized root-relative path ending with '/': ${value}`,
-    )
-  }
-
-  if (RESERVED_FIRST_SEGMENTS.has(segments[0])) {
-    throw new Error(
-      `VITE_BASE_PATH must not start with a segment reserved by the HT PLUS server (${segments[0]}); it would shadow the server's own route: ${value}`,
-    )
-  }
-
-  return value
 }

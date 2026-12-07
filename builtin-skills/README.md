@@ -26,7 +26,7 @@ registry as `@global/<folder-name>`.
 2. Restart the backend:
 
    ```bash
-   docker compose -f docker-compose.full.yml restart backend   # or restart `make dev-all`
+   docker compose -f docker-compose.yml restart backend   # or restart `make dev-all`
    ```
 
    At startup the backend publishes every skill folder to `@global` as the system account, with

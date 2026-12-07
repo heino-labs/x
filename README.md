@@ -233,7 +233,7 @@ allowlist instead of appending to it.
 
 ### Monitoring
 
-Prometheus and Grafana are optional services in the `monitoring` profile of `docker-compose.full.yml`.
+Prometheus and Grafana are optional services in the `monitoring` profile of `docker-compose.yml`.
 
 ```bash
 make docker-monitoring-up

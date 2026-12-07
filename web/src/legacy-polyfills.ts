@@ -15,64 +15,60 @@ const ArrayProto = Array.prototype as unknown as Record<string, unknown>
 const ObjectCtor = Object as unknown as Record<string, unknown>
 
 if (typeof StringProto.replaceAll !== 'function') {
-  Object.defineProperty(String.prototype, 'replaceAll', {
-    configurable: true,
-    writable: true,
-    value: function replaceAll(
-      this: string,
-      search: string | RegExp,
-      replacement: string | AnyStringReplacer,
-    ): string {
-      if (search instanceof RegExp) {
-        if (!search.flags.includes('g')) {
-          throw new TypeError('String.prototype.replaceAll called with a non-global RegExp argument')
-        }
-        return this.replace(search, replacement as string)
-      }
-      const needle = String(search)
-      if (needle === '') {
-        return this.replace(new RegExp('', 'g'), replacement as string)
-      }
-      const escaped = needle.replace(/[-\\^$*+?.()|[\]{}]/g, '\\$&')
-      return this.replace(new RegExp(escaped, 'g'), replacement as string)
-    },
-  })
+    Object.defineProperty(String.prototype, 'replaceAll', {
+        configurable: true,
+        writable: true,
+        value: function replaceAll(this: string, search: string | RegExp, replacement: string | AnyStringReplacer): string {
+            if (search instanceof RegExp) {
+                if (!search.flags.includes('g')) {
+                    throw new TypeError('String.prototype.replaceAll called with a non-global RegExp argument')
+                }
+                return this.replace(search, replacement as string)
+            }
+            const needle = String(search)
+            if (needle === '') {
+                return this.replace(new RegExp('', 'g'), replacement as string)
+            }
+            const escaped = needle.replace(/[-\\^$*+?.()|[\]{}]/g, '\\$&')
+            return this.replace(new RegExp(escaped, 'g'), replacement as string)
+        },
+    })
 }
 
 if (typeof ArrayProto.at !== 'function') {
-  Object.defineProperty(Array.prototype, 'at', {
-    configurable: true,
-    writable: true,
-    value: function at(this: unknown[], index: number) {
-      const len = this.length
-      const i = Math.trunc(index) || 0
-      const resolved = i < 0 ? len + i : i
-      if (resolved < 0 || resolved >= len) return undefined
-      return this[resolved]
-    },
-  })
+    Object.defineProperty(Array.prototype, 'at', {
+        configurable: true,
+        writable: true,
+        value: function at(this: unknown[], index: number) {
+            const len = this.length
+            const i = Math.trunc(index) || 0
+            const resolved = i < 0 ? len + i : i
+            if (resolved < 0 || resolved >= len) return undefined
+            return this[resolved]
+        },
+    })
 }
 
 if (typeof StringProto.at !== 'function') {
-  Object.defineProperty(String.prototype, 'at', {
-    configurable: true,
-    writable: true,
-    value: function at(this: string, index: number) {
-      const len = this.length
-      const i = Math.trunc(index) || 0
-      const resolved = i < 0 ? len + i : i
-      if (resolved < 0 || resolved >= len) return undefined
-      return this.charAt(resolved)
-    },
-  })
+    Object.defineProperty(String.prototype, 'at', {
+        configurable: true,
+        writable: true,
+        value: function at(this: string, index: number) {
+            const len = this.length
+            const i = Math.trunc(index) || 0
+            const resolved = i < 0 ? len + i : i
+            if (resolved < 0 || resolved >= len) return undefined
+            return this.charAt(resolved)
+        },
+    })
 }
 
 if (typeof ObjectCtor.hasOwn !== 'function') {
-  Object.defineProperty(Object, 'hasOwn', {
-    configurable: true,
-    writable: true,
-    value: function hasOwn(target: object, property: PropertyKey) {
-      return Object.prototype.hasOwnProperty.call(target, property)
-    },
-  })
+    Object.defineProperty(Object, 'hasOwn', {
+        configurable: true,
+        writable: true,
+        value: function hasOwn(target: object, property: PropertyKey) {
+            return Object.prototype.hasOwnProperty.call(target, property)
+        },
+    })
 }

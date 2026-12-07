@@ -1,6 +1,6 @@
 # Real E2E and Smoke
 
-Read this when cross-page business, authentication, permissions, publishing, or operations flows are involved. For configuration facts, rely on the [Playwright configuration](../../../web/playwright.config.ts) and the [Smoke configuration](../../../web/playwright.smoke.config.ts). Do not copy the fixed case count, addresses, or historical run results from the manual as a spec.
+Read this when cross-page business, authentication, permissions, publishing, or operations flows are involved. For configuration facts, rely on the [Playwright configuration](../../../web/playwright.config.ts). Smoke tests are the specs tagged `@smoke`, selected with `--grep @smoke`. Do not copy the fixed case count, addresses, or historical run results from the manual as a spec.
 
 ## Real path and data
 

@@ -6,11 +6,11 @@ const PORTAL_ROOT_ID = 'skillhub-portals'
  * Select/DropdownMenu render in-tree (no Portal) by design.
  */
 export function getPortalContainer(): HTMLElement | undefined {
-  if (typeof document === 'undefined') {
-    return undefined
-  }
+    if (typeof document === 'undefined') {
+        return undefined
+    }
 
-  return document.getElementById(PORTAL_ROOT_ID) ?? undefined
+    return document.getElementById(PORTAL_ROOT_ID) ?? undefined
 }
 
 export { PORTAL_ROOT_ID }

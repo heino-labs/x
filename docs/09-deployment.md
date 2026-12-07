@@ -21,7 +21,7 @@ make docker-down
 - Web UI: `http://localhost:3000` (`WEB_PORT`)
 - Backend API: `http://localhost:8888` (`BACKEND_PORT`)
 - Default administrator: `admin` / `ChangeMe!2026`; you can override it with `BOOTSTRAP_ADMIN_PASSWORD`
-- The data volume is managed by `docker-compose.full.yml`; use `make docker-reset` to clear the data
+- The data volume is managed by `docker-compose.yml`; use `make docker-reset` to clear the data
 
 Host development mode (the backend and frontend run on the host, and Docker provides only the dependencies):
 

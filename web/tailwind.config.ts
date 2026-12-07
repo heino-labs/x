@@ -68,15 +68,15 @@ const config: Config = {
             boxShadow: {
                 glow: '0 0 20px -5px hsl(var(--primary) / 0.3)',
                 'glow-lg': '0 0 40px -10px hsl(var(--primary) / 0.25)',
-                'card': '0 4px 24px -4px hsl(0 0% 0% / 0.15)',
+                card: '0 4px 24px -4px hsl(0 0% 0% / 0.15)',
                 'card-hover': '0 20px 40px -12px hsl(var(--primary) / 0.1), 0 8px 16px -8px hsl(0 0% 0% / 0.2)',
             },
             animation: {
                 'fade-up': 'fade-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) both',
                 'fade-in': 'fade-in 0.5s ease both',
                 'slide-in-right': 'slide-in-right 0.5s cubic-bezier(0.16, 1, 0.3, 1) both',
-                'shimmer': 'shimmer 1.8s ease-in-out infinite',
-                'float': 'float 6s ease-in-out infinite',
+                shimmer: 'shimmer 1.8s ease-in-out infinite',
+                float: 'float 6s ease-in-out infinite',
             },
             keyframes: {
                 'fade-up': {

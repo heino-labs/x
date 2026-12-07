@@ -11,17 +11,13 @@ export const BASE_PATH = import.meta.env.BASE_URL
  * Router targets must not.
  */
 export function toRouterPath(pathname: string, search = '', hash = '', basePath = BASE_PATH): string {
-  const normalizedBasePath = basePath === '/'
-    ? ''
-    : basePath.endsWith('/')
-      ? basePath.slice(0, -1)
-      : basePath
-  const routerPathname = normalizedBasePath
-    && (pathname === normalizedBasePath || pathname.startsWith(`${normalizedBasePath}/`))
-    ? pathname.slice(normalizedBasePath.length) || '/'
-    : pathname
+    const normalizedBasePath = basePath === '/' ? '' : basePath.endsWith('/') ? basePath.slice(0, -1) : basePath
+    const routerPathname =
+        normalizedBasePath && (pathname === normalizedBasePath || pathname.startsWith(`${normalizedBasePath}/`))
+            ? pathname.slice(normalizedBasePath.length) || '/'
+            : pathname
 
-  return `${routerPathname}${search}${hash}`
+    return `${routerPathname}${search}${hash}`
 }
 
 /**
@@ -29,8 +25,8 @@ export function toRouterPath(pathname: string, search = '', hash = '', basePath 
  * protocol-relative URLs are returned unchanged.
  */
 export function withBasePath(path: string): string {
-  if (!path.startsWith('/') || path.startsWith('//')) {
-    return path
-  }
-  return `${BASE_PATH}${path.slice(1)}`
+    if (!path.startsWith('/') || path.startsWith('//')) {
+        return path
+    }
+    return `${BASE_PATH}${path.slice(1)}`
 }

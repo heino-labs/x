@@ -3,24 +3,24 @@
  * Google automatic translation from rewriting #root (React insertBefore crashes).
  */
 export function syncDocumentLanguage(language: string) {
-  if (typeof document === 'undefined') {
-    return
-  }
+    if (typeof document === 'undefined') {
+        return
+    }
 
-  const primary = language.split('-')[0]?.toLowerCase() || 'en'
-  const lang = primary
-  const html = document.documentElement
+    const primary = language.split('-')[0]?.toLowerCase() || 'en'
+    const lang = primary
+    const html = document.documentElement
 
-  if (html.lang !== lang) {
-    html.lang = lang
-  }
+    if (html.lang !== lang) {
+        html.lang = lang
+    }
 
-  html.setAttribute('translate', 'no')
-  html.classList.add('notranslate')
+    html.setAttribute('translate', 'no')
+    html.classList.add('notranslate')
 
-  const root = document.getElementById('root')
-  if (root) {
-    root.setAttribute('translate', 'no')
-    root.classList.add('notranslate')
-  }
+    const root = document.getElementById('root')
+    if (root) {
+        root.setAttribute('translate', 'no')
+        root.classList.add('notranslate')
+    }
 }

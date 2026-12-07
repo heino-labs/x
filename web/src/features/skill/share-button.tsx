@@ -4,55 +4,56 @@ import { useCopyToClipboard } from '@/shared/lib/clipboard'
 import { getBaseUrl } from './install-command'
 
 interface ShareButtonProps {
-  namespace: string
-  slug: string
-  description?: string
+    namespace: string
+    slug: string
+    description?: string
 }
 
 /**
  * Build share text for a skill with full description
  */
 export function buildShareText(
-  namespace: string,
-  slug: string,
-  description: string | undefined,
-  baseUrl: string,
-  t: (key: string) => string,
+    namespace: string,
+    slug: string,
+    description: string | undefined,
+    baseUrl: string,
+    t: (key: string) => string,
 ): string {
-  const skillUrl = `${baseUrl}/space/${namespace}/${encodeURIComponent(slug)}`
-  const displayName = namespace === 'global' ? slug : `${namespace}/${slug}`
-  const fullDesc = description || t('skillDetail.share.defaultDescription')
+    const skillUrl = `${baseUrl}/space/${namespace}/${encodeURIComponent(slug)}`
+    const displayName = namespace === 'global' ? slug : `${namespace}/${slug}`
+    const fullDesc = description || t('skillDetail.share.defaultDescription')
 
-  return `${displayName}\n${fullDesc}\n${skillUrl}`
+    return `${displayName}\n${fullDesc}\n${skillUrl}`
 }
 
 export function ShareButton({ namespace, slug, description }: ShareButtonProps) {
-  const { t } = useTranslation()
-  const [copied, copy] = useCopyToClipboard()
+    const { t } = useTranslation()
+    const [copied, copy] = useCopyToClipboard()
 
-  const handleShare = async () => {
-    try {
-      const baseUrl = getBaseUrl()
-      const shareText = buildShareText(namespace, slug, description, baseUrl, t)
-      await copy(shareText)
-    } catch (err) {
-      console.error('Failed to copy share text:', err)
+    const handleShare = async () => {
+        try {
+            const baseUrl = getBaseUrl()
+            const shareText = buildShareText(namespace, slug, description, baseUrl, t)
+            await copy(shareText)
+        } catch (err) {
+            console.error('Failed to copy share text:', err)
+        }
     }
-  }
 
-  return (
-    <button data-analytics-id="skill.share.request"
-      type="button"
-      data-testid="share-skill-button"
-      onClick={handleShare}
-      className="relative w-full overflow-hidden rounded-xl border border-border/60 bg-background px-2 py-3 text-center transition-colors hover:bg-accent hover:text-accent-foreground active:bg-accent/80"
-    >
-      <div className="flex flex-col items-center justify-center gap-1">
-        {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-        <span className="flex min-h-8 items-start justify-center text-center text-xs leading-tight">
-          {copied ? t('skillDetail.share.copied') : t('skillDetail.share.button')}
-        </span>
-      </div>
-    </button>
-  )
+    return (
+        <button
+            data-analytics-id="skill.share.request"
+            type="button"
+            data-testid="share-skill-button"
+            onClick={handleShare}
+            className="relative w-full overflow-hidden rounded-xl border border-border/60 bg-background px-2 py-3 text-center transition-colors hover:bg-accent hover:text-accent-foreground active:bg-accent/80"
+        >
+            <div className="flex flex-col items-center justify-center gap-1">
+                {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
+                <span className="flex min-h-8 items-start justify-center text-center text-xs leading-tight">
+                    {copied ? t('skillDetail.share.copied') : t('skillDetail.share.button')}
+                </span>
+            </div>
+        </button>
+    )
 }

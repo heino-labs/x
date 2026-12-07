@@ -9,26 +9,26 @@ import { clearSessionScopedQueries } from '@/features/notification/notification-
  * runtime configuration.
  */
 export function usePasswordLogin() {
-  const queryClient = useQueryClient()
-  const directAuthConfig = getDirectAuthRuntimeConfig()
+    const queryClient = useQueryClient()
+    const directAuthConfig = getDirectAuthRuntimeConfig()
 
-  return useMutation({
-    mutationFn: (request: LocalLoginRequest) => {
-      if (directAuthConfig.enabled && directAuthConfig.provider) {
-        return authApi.directLogin(directAuthConfig.provider, request)
-      }
-      return authApi.localLogin(request)
-    },
-    onSuccess: (user) => {
-      clearSessionScopedQueries(queryClient)
-      queryClient.setQueryData<User | null>(['auth', 'me'], user)
-    },
-    onError: (error) => {
-      // Keep invalid credentials on the login page instead of falling back to the
-      // global 401 redirect handler used for background API requests.
-      if (error instanceof ApiError) {
-        return
-      }
-    },
-  })
+    return useMutation({
+        mutationFn: (request: LocalLoginRequest) => {
+            if (directAuthConfig.enabled && directAuthConfig.provider) {
+                return authApi.directLogin(directAuthConfig.provider, request)
+            }
+            return authApi.localLogin(request)
+        },
+        onSuccess: user => {
+            clearSessionScopedQueries(queryClient)
+            queryClient.setQueryData<User | null>(['auth', 'me'], user)
+        },
+        onError: error => {
+            // Keep invalid credentials on the login page instead of falling back to the
+            // global 401 redirect handler used for background API requests.
+            if (error instanceof ApiError) {
+                return
+            }
+        },
+    })
 }

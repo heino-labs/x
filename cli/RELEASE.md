@@ -58,7 +58,7 @@ make publish-cli-minor   # minor: 0.1.5 -> 0.2.0
 make publish-cli-major   # major: 0.1.5 -> 1.0.0
 ```
 
-[`scripts/publish-cli.sh`](../scripts/publish-cli.sh) performs the following steps:
+[`scripts/publish-cli.sh`](scripts/publish-cli.sh) performs the following steps:
 
 1. Verify `gh` CLI is installed and authenticated
 2. Verify the working tree is clean and on `main`

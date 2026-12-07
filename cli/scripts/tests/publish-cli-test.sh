@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Integration tests for scripts/publish-cli.sh.
+# Integration tests for cli/scripts/publish-cli.sh.
 #
 # The script runs local build-and-test (lint, typecheck, test, build), bumps
 # cli/package.json, pushes a `release/cli-vX.Y.Z` branch, and opens a PR via
@@ -10,8 +10,8 @@
 
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-PUBLISH_SCRIPT="$REPO_ROOT/scripts/publish-cli.sh"
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+PUBLISH_SCRIPT="$REPO_ROOT/cli/scripts/publish-cli.sh"
 
 TMP_DIRS=()
 cleanup() {
@@ -39,7 +39,7 @@ fail() {
 # Builds a minimal repo with:
 #   - cli/package.json at the requested version
 #   - cli/src/generated/pkg-info.ts (committed, so script's checkout works)
-#   - scripts/publish-cli.sh (the script under test)
+#   - cli/scripts/publish-cli.sh (the script under test)
 #   - bin/bun stub: handles install / run lint|typecheck|build|<codegen> / test
 #   - bin/gh stub: handles `auth status` and `pr create` (logs to gh-stub.log)
 #   - a sibling bare repo as `origin`
@@ -56,8 +56,8 @@ init_repo() {
   local origin="$repo.origin.git"
   TMP_DIRS+=("$origin")
 
-  mkdir -p "$repo/cli/src/generated" "$repo/scripts" "$repo/bin"
-  cp "$PUBLISH_SCRIPT" "$repo/scripts/publish-cli.sh"
+  mkdir -p "$repo/cli/src/generated" "$repo/cli/scripts" "$repo/bin"
+  cp "$PUBLISH_SCRIPT" "$repo/cli/scripts/publish-cli.sh"
 
   cat >"$repo/cli/package.json" <<EOF
 {
@@ -175,7 +175,7 @@ EOF
   git -C "$repo" config user.email "test@example.com"
   git -C "$repo" remote add origin "$origin"
   git -C "$repo" add cli/package.json cli/src/generated/pkg-info.ts \
-                     scripts/publish-cli.sh bin/bun bin/gh .gitignore
+                     cli/scripts/publish-cli.sh bin/bun bin/gh .gitignore
   git -C "$repo" commit -q -m "init"
   git -C "$repo" push -q -u origin main
 
@@ -206,7 +206,7 @@ run_publish() {
       cmd+=("$kv")
     done
   fi
-  cmd+=(bash "$repo/scripts/publish-cli.sh" "$bump")
+  cmd+=(bash "$repo/cli/scripts/publish-cli.sh" "$bump")
 
   if [[ -n "$input" ]]; then
     printf '%s' "$input" | "${cmd[@]}" >"$repo/stdout.log" 2>"$repo/stderr.log" || status=$?
@@ -387,7 +387,7 @@ status=0
 printf 'y\n' | env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE \
   REPO_ROOT="$REPO10" PATH="$REPO10/bin-git:$REPO10/bin:$PATH" \
   GH_LOG_FILE="$REPO10/gh-stub.log" \
-  bash "$REPO10/scripts/publish-cli.sh" "patch" \
+  bash "$REPO10/cli/scripts/publish-cli.sh" "patch" \
   >"$REPO10/stdout.log" 2>"$REPO10/stderr.log" || status=$?
 [[ "$status" -ne 0 ]] || fail "expected non-zero exit when push fails"
 

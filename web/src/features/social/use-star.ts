@@ -4,7 +4,7 @@ import { ApiError, fetchJson, getCsrfHeaders, WEB_API_PREFIX } from '@/api/clien
 import { useMyStars } from '@/shared/hooks/use-user-queries'
 
 interface StarStatus {
-  starred: boolean
+    starred: boolean
 }
 
 /**
@@ -13,39 +13,39 @@ interface StarStatus {
  * Anonymous users are treated as unstarred instead of surfacing authorization failures into the UI.
  */
 async function getStarStatus(skillId: number): Promise<StarStatus> {
-  try {
-    const starred = await fetchJson<boolean>(`${WEB_API_PREFIX}/skills/${skillId}/star`)
-    return { starred }
-  } catch (error) {
-    if (error instanceof ApiError && (error.status === 401 || error.status === 403 || error.status === 404)) {
-      return { starred: false }
+    try {
+        const starred = await fetchJson<boolean>(`${WEB_API_PREFIX}/skills/${skillId}/star`)
+        return { starred }
+    } catch (error) {
+        if (error instanceof ApiError && (error.status === 401 || error.status === 403 || error.status === 404)) {
+            return { starred: false }
+        }
+        throw error
     }
-    throw error
-  }
 }
 
 async function toggleStar(skillId: number, starred: boolean): Promise<void> {
-  if (starred) {
-    await fetchJson<void>(`${WEB_API_PREFIX}/skills/${skillId}/star`, {
-      method: 'DELETE',
-      headers: getCsrfHeaders(),
-    })
-  } else {
-    await fetchJson<void>(`${WEB_API_PREFIX}/skills/${skillId}/star`, {
-      method: 'PUT',
-      headers: getCsrfHeaders(),
-    })
-  }
+    if (starred) {
+        await fetchJson<void>(`${WEB_API_PREFIX}/skills/${skillId}/star`, {
+            method: 'DELETE',
+            headers: getCsrfHeaders(),
+        })
+    } else {
+        await fetchJson<void>(`${WEB_API_PREFIX}/skills/${skillId}/star`, {
+            method: 'PUT',
+            headers: getCsrfHeaders(),
+        })
+    }
 }
 
 export function useStar(skillId: number, enabled = true) {
-  return useQuery({
-    queryKey: ['skills', skillId, 'star'],
-    queryFn: () => getStarStatus(skillId),
-    enabled: !!skillId && enabled,
-    // List cards / shells must not toast+flushSync on transient star failures.
-    meta: { skipGlobalErrorHandler: true },
-  })
+    return useQuery({
+        queryKey: ['skills', skillId, 'star'],
+        queryFn: () => getStarStatus(skillId),
+        enabled: !!skillId && enabled,
+        // List cards / shells must not toast+flushSync on transient star failures.
+        meta: { skipGlobalErrorHandler: true },
+    })
 }
 
 /**
@@ -55,26 +55,23 @@ export function useStar(skillId: number, enabled = true) {
  * N× per-skill `/star` requests that re-render the grid as each response arrives.
  */
 export function useStarredIdSet(enabled = true) {
-  const query = useMyStars(enabled)
-  const starredIds = useMemo(
-    () => new Set((query.data ?? []).map((skill) => skill.id)),
-    [query.data],
-  )
+    const query = useMyStars(enabled)
+    const starredIds = useMemo(() => new Set((query.data ?? []).map(skill => skill.id)), [query.data])
 
-  return { ...query, starredIds }
+    return { ...query, starredIds }
 }
 
 export function useToggleStar(skillId: number) {
-  const queryClient = useQueryClient()
+    const queryClient = useQueryClient()
 
-  return useMutation({
-    mutationFn: (starred: boolean) => toggleStar(skillId, starred),
-    onSuccess: () => {
-      // Star actions affect both the local button state and starred-skill collections elsewhere in
-      // the app.
-      queryClient.invalidateQueries({ queryKey: ['skills', skillId, 'star'] })
-      queryClient.invalidateQueries({ queryKey: ['skills'] })
-      queryClient.invalidateQueries({ queryKey: ['skills', 'stars'] })
-    },
-  })
+    return useMutation({
+        mutationFn: (starred: boolean) => toggleStar(skillId, starred),
+        onSuccess: () => {
+            // Star actions affect both the local button state and starred-skill collections elsewhere in
+            // the app.
+            queryClient.invalidateQueries({ queryKey: ['skills', skillId, 'star'] })
+            queryClient.invalidateQueries({ queryKey: ['skills'] })
+            queryClient.invalidateQueries({ queryKey: ['skills', 'stars'] })
+        },
+    })
 }

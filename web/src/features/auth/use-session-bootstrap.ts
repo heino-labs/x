@@ -8,13 +8,13 @@ import { clearSessionScopedQueries } from '@/features/notification/notification-
  * platform identity.
  */
 export function useSessionBootstrap() {
-  const queryClient = useQueryClient()
+    const queryClient = useQueryClient()
 
-  return useMutation<User, Error, string>({
-    mutationFn: (provider) => authApi.bootstrapSession(provider),
-    onSuccess: (user) => {
-      clearSessionScopedQueries(queryClient)
-      queryClient.setQueryData(['auth', 'me'], user)
-    },
-  })
+    return useMutation<User, Error, string>({
+        mutationFn: provider => authApi.bootstrapSession(provider),
+        onSuccess: user => {
+            clearSessionScopedQueries(queryClient)
+            queryClient.setQueryData(['auth', 'me'], user)
+        },
+    })
 }

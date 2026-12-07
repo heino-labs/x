@@ -10,57 +10,63 @@ import { buildReturnTo } from '@/shared/lib/auth-route'
 const PAGE_SIZE = 12
 
 export function MyStarsPage() {
-  const { t } = useTranslation()
-  const navigate = useNavigate()
-  const location = useLocation()
-  const search = useSearch({ from: '/dashboard/stars' })
-  const page = search.page ?? 0
-  const { data, isLoading } = useMyStarsPage({ page, size: PAGE_SIZE })
-  const skills = data?.items ?? []
-  const totalPages = data ? Math.max(Math.ceil(data.total / data.size), 1) : 1
+    const { t } = useTranslation()
+    const navigate = useNavigate()
+    const location = useLocation()
+    const search = useSearch({ from: '/dashboard/stars' })
+    const page = search.page ?? 0
+    const { data, isLoading } = useMyStarsPage({ page, size: PAGE_SIZE })
+    const skills = data?.items ?? []
+    const totalPages = data ? Math.max(Math.ceil(data.total / data.size), 1) : 1
 
-  if (isLoading) {
+    if (isLoading) {
+        return (
+            <div className="space-y-4 animate-fade-up">
+                {Array.from({ length: 3 }).map((_, i) => (
+                    <div key={i} className="h-32 animate-shimmer rounded-xl" />
+                ))}
+            </div>
+        )
+    }
+
     return (
-      <div className="space-y-4 animate-fade-up">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <div key={i} className="h-32 animate-shimmer rounded-xl" />
-        ))}
-      </div>
+        <div className="space-y-8 animate-fade-up">
+            <DashboardPageHeader title={t('stars.title')} subtitle={t('stars.subtitle')} />
+
+            {!skills || skills.length === 0 ? (
+                <Card className="p-12 text-center text-muted-foreground">{t('stars.empty')}</Card>
+            ) : (
+                <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        {skills.map(skill => (
+                            <SkillCard
+                                analyticsId="skill.card.open"
+                                key={skill.id}
+                                skill={skill}
+                                onClick={() =>
+                                    navigate({
+                                        to: `/space/${skill.namespace}/${encodeURIComponent(skill.slug)}`,
+                                        search: { returnTo: buildReturnTo(location) },
+                                    })
+                                }
+                            />
+                        ))}
+                    </div>
+                    {data && data.total > PAGE_SIZE ? (
+                        <Pagination
+                            analyticsId="skill.starred.paginate"
+                            page={page}
+                            totalPages={totalPages}
+                            onPageChange={nextPage =>
+                                navigate({
+                                    to: '/dashboard/stars',
+                                    search: { page: nextPage > 0 ? nextPage : undefined },
+                                })
+                            }
+                        />
+                    ) : null}
+                </>
+            )}
+        </div>
     )
-  }
-
-  return (
-    <div className="space-y-8 animate-fade-up">
-      <DashboardPageHeader title={t('stars.title')} subtitle={t('stars.subtitle')} />
-
-      {!skills || skills.length === 0 ? (
-        <Card className="p-12 text-center text-muted-foreground">{t('stars.empty')}</Card>
-      ) : (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {skills.map((skill) => (
-              <SkillCard analyticsId="skill.card.open"
-                key={skill.id}
-                skill={skill}
-                onClick={() => navigate({
-                  to: `/space/${skill.namespace}/${encodeURIComponent(skill.slug)}`,
-                  search: { returnTo: buildReturnTo(location) },
-                })}
-              />
-            ))}
-          </div>
-          {data && data.total > PAGE_SIZE ? (
-            <Pagination analyticsId="skill.starred.paginate"
-              page={page}
-              totalPages={totalPages}
-              onPageChange={(nextPage) => navigate({
-                to: '/dashboard/stars',
-                search: { page: nextPage > 0 ? nextPage : undefined },
-              })}
-            />
-          ) : null}
-        </>
-      )}
-    </div>
-  )
 }

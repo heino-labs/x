@@ -5,9 +5,9 @@ import { Bookmark } from 'lucide-react'
 import { useAuth } from '@/features/auth/use-auth'
 
 interface StarButtonProps {
-  skillId: number
-  starCount: number
-  onRequireLogin?: () => void
+    skillId: number
+    starCount: number
+    onRequireLogin?: () => void
 }
 
 /**
@@ -16,35 +16,36 @@ interface StarButtonProps {
  * decide independently whether star controls should be rendered at all.
  */
 export function StarButton({ skillId, starCount, onRequireLogin }: StarButtonProps) {
-  const { t } = useTranslation()
-  const { data: starStatus, isLoading } = useStar(skillId)
-  const toggleMutation = useToggleStar(skillId)
-  const { isAuthenticated } = useAuth()
+    const { t } = useTranslation()
+    const { data: starStatus, isLoading } = useStar(skillId)
+    const toggleMutation = useToggleStar(skillId)
+    const { isAuthenticated } = useAuth()
 
-  const handleToggle = () => {
-    if (!isAuthenticated) {
-      onRequireLogin?.()
-      return
+    const handleToggle = () => {
+        if (!isAuthenticated) {
+            onRequireLogin?.()
+            return
+        }
+        if (starStatus) {
+            toggleMutation.mutate(starStatus.starred)
+        }
     }
-    if (starStatus) {
-      toggleMutation.mutate(starStatus.starred)
+
+    if (isLoading || !starStatus) {
+        return null
     }
-  }
 
-  if (isLoading || !starStatus) {
-    return null
-  }
-
-  return (
-    <Button data-analytics-id={starStatus.starred ? 'skill.star.remove' : 'skill.star.add'}
-      variant={starStatus.starred ? 'default' : 'soft'}
-      size="sm"
-      className="justify-between"
-      onClick={handleToggle}
-      disabled={toggleMutation.isPending}
-    >
-      <Bookmark className={`w-4 h-4 mr-2 ${starStatus.starred ? 'fill-current text-primary-foreground' : 'text-primary'}`} />
-      {starStatus.starred ? t('starButton.starred') : t('starButton.star')} ({starCount})
-    </Button>
-  )
+    return (
+        <Button
+            data-analytics-id={starStatus.starred ? 'skill.star.remove' : 'skill.star.add'}
+            variant={starStatus.starred ? 'default' : 'soft'}
+            size="sm"
+            className="justify-between"
+            onClick={handleToggle}
+            disabled={toggleMutation.isPending}
+        >
+            <Bookmark className={`w-4 h-4 mr-2 ${starStatus.starred ? 'fill-current text-primary-foreground' : 'text-primary'}`} />
+            {starStatus.starred ? t('starButton.starred') : t('starButton.star')} ({starCount})
+        </Button>
+    )
 }

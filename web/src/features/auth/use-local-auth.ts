@@ -7,25 +7,25 @@ import { clearSessionScopedQueries } from '@/features/notification/notification-
  * Local-account auth mutations for classic username-password login and registration.
  */
 export function useLocalLogin() {
-  const queryClient = useQueryClient()
+    const queryClient = useQueryClient()
 
-  return useMutation({
-    mutationFn: (request: LocalLoginRequest) => authApi.localLogin(request),
-    onSuccess: (user) => {
-      clearSessionScopedQueries(queryClient)
-      queryClient.setQueryData<User | null>(['auth', 'me'], user)
-    },
-  })
+    return useMutation({
+        mutationFn: (request: LocalLoginRequest) => authApi.localLogin(request),
+        onSuccess: user => {
+            clearSessionScopedQueries(queryClient)
+            queryClient.setQueryData<User | null>(['auth', 'me'], user)
+        },
+    })
 }
 
 export function useLocalRegister() {
-  const queryClient = useQueryClient()
+    const queryClient = useQueryClient()
 
-  return useMutation({
-    mutationFn: (request: LocalRegisterRequest) => authApi.localRegister(request),
-    onSuccess: (user) => {
-      clearSessionScopedQueries(queryClient)
-      queryClient.setQueryData<User | null>(['auth', 'me'], user)
-    },
-  })
+    return useMutation({
+        mutationFn: (request: LocalRegisterRequest) => authApi.localRegister(request),
+        onSuccess: user => {
+            clearSessionScopedQueries(queryClient)
+            queryClient.setQueryData<User | null>(['auth', 'me'], user)
+        },
+    })
 }

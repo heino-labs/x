@@ -7,132 +7,124 @@ import { setEnglishLocale } from './helpers/auth-fixtures'
 // admin session without exercising the full SSO path; treat results here as evidence of the
 // admin UI behavior, not of the real-service auth path.
 test.describe('Admin Users - UserId Column', () => {
-  test.beforeEach(async ({ page, context }) => {
-    await setEnglishLocale(page)
-    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    test.beforeEach(async ({ page, context }) => {
+        await setEnglishLocale(page)
+        await context.grantPermissions(['clipboard-read', 'clipboard-write'])
 
-    await page.context().setExtraHTTPHeaders({
-      'X-Mock-User-Id': 'local-admin',
+        await page.context().setExtraHTTPHeaders({
+            'X-Mock-User-Id': 'local-admin',
+        })
+
+        await Promise.all([
+            page.waitForResponse(resp => resp.url().includes('/api/v1/admin/users') && resp.status() === 200),
+            page.goto('/admin/users'),
+        ])
+
+        await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
     })
 
-    await Promise.all([
-      page.waitForResponse(
-        (resp) => resp.url().includes('/api/v1/admin/users') && resp.status() === 200,
-      ),
-      page.goto('/admin/users'),
-    ])
+    test('userId column appears after username column', async ({ page }) => {
+        const headers = page.getByRole('columnheader')
+        const headerTexts = await headers.allTextContents()
 
-    await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
-  })
+        const usernameIndex = headerTexts.findIndex(text => text.includes('Username'))
+        const userIdIndex = headerTexts.findIndex(text => text.includes('User ID'))
 
-  test('userId column appears after username column', async ({ page }) => {
-    const headers = page.getByRole('columnheader')
-    const headerTexts = await headers.allTextContents()
+        expect(usernameIndex).toBeGreaterThanOrEqual(0)
+        expect(userIdIndex).toBe(usernameIndex + 1)
+    })
 
-    const usernameIndex = headerTexts.findIndex((text) => text.includes('Username'))
-    const userIdIndex = headerTexts.findIndex((text) => text.includes('User ID'))
+    test('userId values are displayed in table rows', async ({ page }) => {
+        const firstRow = page.getByRole('row').nth(1)
+        await expect(firstRow).toBeVisible()
 
-    expect(usernameIndex).toBeGreaterThanOrEqual(0)
-    expect(userIdIndex).toBe(usernameIndex + 1)
-  })
+        // Assert on the monospace span specifically, not the full cell (which includes button text).
+        const userIdSpan = firstRow.getByRole('cell').nth(1).locator('span.font-mono')
+        const userIdText = (await userIdSpan.textContent())?.trim() ?? ''
+        expect(userIdText.length).toBeGreaterThan(0)
+    })
 
-  test('userId values are displayed in table rows', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1)
-    await expect(firstRow).toBeVisible()
+    test('copy button exists for each userId row', async ({ page }) => {
+        const rowCount = await page.getByRole('row').count()
+        test.skip(rowCount <= 1, 'No data rows available to assert copy buttons')
 
-    // Assert on the monospace span specifically, not the full cell (which includes button text).
-    const userIdSpan = firstRow.getByRole('cell').nth(1).locator('span.font-mono')
-    const userIdText = (await userIdSpan.textContent())?.trim() ?? ''
-    expect(userIdText.length).toBeGreaterThan(0)
-  })
+        // Scope to the userId cell (2nd column) in each data row to avoid false positives
+        // from other copy buttons that may appear elsewhere on the page.
+        const dataRows = page.getByRole('row').filter({ hasNot: page.getByRole('columnheader') })
+        const rows = await dataRows.count()
+        for (let i = 0; i < rows; i++) {
+            const userIdCell = dataRows.nth(i).getByRole('cell').nth(1)
+            await expect(userIdCell.getByRole('button', { name: /copy/i })).toBeVisible()
+        }
+    })
 
-  test('copy button exists for each userId row', async ({ page }) => {
-    const rowCount = await page.getByRole('row').count()
-    test.skip(rowCount <= 1, 'No data rows available to assert copy buttons')
+    test('clicking copy button copies the row userId to clipboard', async ({ page }) => {
+        const firstRow = page.getByRole('row').nth(1)
+        await expect(firstRow).toBeVisible()
 
-    // Scope to the userId cell (2nd column) in each data row to avoid false positives
-    // from other copy buttons that may appear elsewhere on the page.
-    const dataRows = page.getByRole('row').filter({ hasNot: page.getByRole('columnheader') })
-    const rows = await dataRows.count()
-    for (let i = 0; i < rows; i++) {
-      const userIdCell = dataRows.nth(i).getByRole('cell').nth(1)
-      await expect(userIdCell.getByRole('button', { name: /copy/i })).toBeVisible()
-    }
-  })
+        // Extract the displayed userId from the monospace span inside the 2nd column cell.
+        const userIdSpan = firstRow.getByRole('cell').nth(1).locator('span.font-mono')
+        const expectedUserId = (await userIdSpan.textContent())?.trim() ?? ''
+        expect(expectedUserId.length).toBeGreaterThan(0)
 
-  test('clicking copy button copies the row userId to clipboard', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1)
-    await expect(firstRow).toBeVisible()
+        const copyButton = firstRow.getByRole('cell').nth(1).getByRole('button').first()
+        await copyButton.click()
 
-    // Extract the displayed userId from the monospace span inside the 2nd column cell.
-    const userIdSpan = firstRow.getByRole('cell').nth(1).locator('span.font-mono')
-    const expectedUserId = (await userIdSpan.textContent())?.trim() ?? ''
-    expect(expectedUserId.length).toBeGreaterThan(0)
+        // Wait for the button text to flip to "Copied" as feedback.
+        await expect(copyButton).toHaveText(/copied/i)
 
-    const copyButton = firstRow.getByRole('cell').nth(1).getByRole('button').first()
-    await copyButton.click()
+        const clipboardText = await page.evaluate(() => navigator.clipboard.readText())
+        expect(clipboardText).toBe(expectedUserId)
+    })
 
-    // Wait for the button text to flip to "Copied" as feedback.
-    await expect(copyButton).toHaveText(/copied/i)
+    test('copy button shows feedback after clicking', async ({ page }) => {
+        const firstRow = page.getByRole('row').nth(1)
+        await expect(firstRow).toBeVisible()
 
-    const clipboardText = await page.evaluate(() => navigator.clipboard.readText())
-    expect(clipboardText).toBe(expectedUserId)
-  })
+        const copyButton = firstRow.getByRole('cell').nth(1).getByRole('button').first()
+        await copyButton.click()
 
-  test('copy button shows feedback after clicking', async ({ page }) => {
-    const firstRow = page.getByRole('row').nth(1)
-    await expect(firstRow).toBeVisible()
+        // Wait for the button text to flip to "Copied" as feedback.
+        await expect(copyButton).toHaveText(/copied/i)
+    })
 
-    const copyButton = firstRow.getByRole('cell').nth(1).getByRole('button').first()
-    await copyButton.click()
+    test('userId column persists after triggering a search', async ({ page }) => {
+        const searchInput = page.getByLabel('Search users')
+        await expect(searchInput).toBeVisible()
 
-    // Wait for the button text to flip to "Copied" as feedback.
-    await expect(copyButton).toHaveText(/copied/i)
-  })
+        // Trigger the actual search by clicking the Search button and wait for the API response,
+        // rather than relying on debounced input.
+        await searchInput.fill('admin')
+        await Promise.all([
+            page.waitForResponse(resp => resp.url().includes('/api/v1/admin/users') && resp.status() === 200),
+            page.getByRole('button', { name: 'Search', exact: true }).click(),
+        ])
 
-  test('userId column persists after triggering a search', async ({ page }) => {
-    const searchInput = page.getByLabel('Search users')
-    await expect(searchInput).toBeVisible()
+        await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
+    })
 
-    // Trigger the actual search by clicking the Search button and wait for the API response,
-    // rather than relying on debounced input.
-    await searchInput.fill('admin')
-    await Promise.all([
-      page.waitForResponse(
-        (resp) => resp.url().includes('/api/v1/admin/users') && resp.status() === 200,
-      ),
-      page.getByRole('button', { name: 'Search', exact: true }).click(),
-    ])
+    test('userId column persists after applying a status filter', async ({ page }) => {
+        // Open the status filter Select and pick "Active". This exercises the filter path that the
+        // previous test version skipped entirely.
+        await page.getByLabel('Status filter').click()
+        await Promise.all([
+            page.waitForResponse(resp => resp.url().includes('/api/v1/admin/users') && resp.status() === 200),
+            page.getByRole('option', { name: 'Active' }).click(),
+        ])
 
-    await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
-  })
+        await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
+    })
 
-  test('userId column persists after applying a status filter', async ({ page }) => {
-    // Open the status filter Select and pick "Active". This exercises the filter path that the
-    // previous test version skipped entirely.
-    await page.getByLabel('Status filter').click()
-    await Promise.all([
-      page.waitForResponse(
-        (resp) => resp.url().includes('/api/v1/admin/users') && resp.status() === 200,
-      ),
-      page.getByRole('option', { name: 'Active' }).click(),
-    ])
+    test('userId column persists across pagination', async ({ page }) => {
+        const nextButton = page.getByRole('button', { name: /next/i })
+        const isReachable = (await nextButton.isVisible()) && (await nextButton.isEnabled())
+        test.skip(!isReachable, 'Pagination not reachable with current data set')
 
-    await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
-  })
+        await Promise.all([
+            page.waitForResponse(resp => resp.url().includes('/api/v1/admin/users') && resp.status() === 200),
+            nextButton.click(),
+        ])
 
-  test('userId column persists across pagination', async ({ page }) => {
-    const nextButton = page.getByRole('button', { name: /next/i })
-    const isReachable = (await nextButton.isVisible()) && (await nextButton.isEnabled())
-    test.skip(!isReachable, 'Pagination not reachable with current data set')
-
-    await Promise.all([
-      page.waitForResponse(
-        (resp) => resp.url().includes('/api/v1/admin/users') && resp.status() === 200,
-      ),
-      nextButton.click(),
-    ])
-
-    await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
-  })
+        await expect(page.getByRole('columnheader', { name: 'User ID' })).toBeVisible()
+    })
 })
