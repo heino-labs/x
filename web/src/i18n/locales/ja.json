@@ -3267,7 +3267,7 @@
     "community": "コミュニティ",
     "privacy": "プライバシーポリシー",
     "terms": "利用規約",
-    "copyright": "© 2026 HT PLUS. Apache-2.0."
+    "copyright": "© 2026 HT PLUS · 社内利用限定"
   },
   "publish": {
     "packageFormatHint": "The ZIP root must contain SKILL.md",
@@ -5277,5 +5277,31 @@
     "viewAllRequests": "View all handover requests",
     "fromPrefix": "From",
     "toPrefix": "To"
+  },
+  "portal": {
+    "description": "社内の AI エージェント用スキルのレジストリです。エージェントを一度接続すれば、コーディング規約、レビューチェックリスト、日本語ドキュメントなど社内で共有されたスキルをインストールできます。",
+    "allSkills": "スキルを見る",
+    "howTitle": "使い方",
+    "steps": {
+      "connect": {
+        "title": "エージェントを接続",
+        "description": "レジストリの設定手順をエージェントに送るか、htplus CLI をインストールします。最初の一度だけです。",
+        "action": "設定ガイド"
+      },
+      "find": {
+        "title": "スキルを探してインストール",
+        "description": "カタログを検索するかラベルを選び、スキルを開いてインストールコマンドをコピーします。",
+        "action": "スキルを見る"
+      },
+      "contribute": {
+        "title": "スキルを共有",
+        "description": "全社共通のスキルは builtin-skills/skills にフォルダーを追加してプルリクエストを作成します。チームのスキルはダッシュボードから公開します。",
+        "action": "チームのスキルを公開"
+      }
+    },
+    "footer": {
+      "label": "フッター",
+      "guide": "接続ガイド"
+    }
   }
 }

@@ -3267,7 +3267,7 @@
     "community": "Community",
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
-    "copyright": "© 2026 HT PLUS. Apache-2.0."
+    "copyright": "© 2026 HT PLUS · Internal use only"
   },
   "publish": {
     "packageFormatHint": "The ZIP root must contain SKILL.md",
@@ -5277,5 +5277,31 @@
     "viewAllRequests": "View all handover requests",
     "fromPrefix": "From",
     "toPrefix": "To"
+  },
+  "portal": {
+    "description": "The company registry of AI agent skills. Connect your agent once, then install the skills your team shares: coding standards, review checklists, Japanese documents and more.",
+    "allSkills": "Browse skills",
+    "howTitle": "How to use it",
+    "steps": {
+      "connect": {
+        "title": "Connect your agent",
+        "description": "Send your agent the registry instruction or install the htplus CLI. You only do this once.",
+        "action": "Setup guide"
+      },
+      "find": {
+        "title": "Find and install skills",
+        "description": "Search the catalogue or pick a label, open a skill and copy its install command.",
+        "action": "Browse skills"
+      },
+      "contribute": {
+        "title": "Share a skill",
+        "description": "Company-wide skills: add a folder to builtin-skills/skills and open a pull request. Team skills: publish them from the dashboard.",
+        "action": "Publish a team skill"
+      }
+    },
+    "footer": {
+      "label": "Footer",
+      "guide": "Setup guide"
+    }
   }
 }
