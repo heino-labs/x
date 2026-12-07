@@ -2,6 +2,14 @@
 
 User-facing CLI changes. Newest first.
 
+## 0.3.3
+
+### Changed
+
+- The package has no runtime dependencies: everything is bundled into `dist/index.js`, so
+  `npx @htplus/skillhub` downloads one ~165 kB package instead of 11 packages (~11 MB).
+- README: the Quick Start sets the registry first and shows the `npx` form.
+
 ## 0.3.2
 
 ### Added

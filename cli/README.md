@@ -13,13 +13,23 @@ Requires Node.js 18 or later.
 
 ## Quick Start
 
+Point the CLI at your company's HT PLUS address (ask your administrator), then sign in once:
+
 ```bash
-htplus login                                   # OAuth Device Flow in the browser
+htplus login --registry http://<your-htplus-host>  # browser sign-in; also saves the registry
 htplus search japanese
 htplus install japanese-style-writing --agent codex
 htplus list
 htplus publish ./my-skill --namespace myspace
 ```
+
+Without installing, prefix any command with `npx @htplus/skillhub@latest` and pass `--registry`:
+
+```bash
+npx @htplus/skillhub@latest install @global/japanese-style-writing --registry http://<your-htplus-host>
+```
+
+Searching and installing public skills works without signing in.
 
 ## Registry and Authentication
 
@@ -182,7 +192,7 @@ metadata:
 ```
 
 A package may also include `.skillhub/examples.json` with task prompt examples; `publish` reports
-whether it was recognized. See the CLI guide for the format.
+whether it was recognized.
 
 ## Environment Variables and Files
 
@@ -248,8 +258,8 @@ Most commands also accept `--registry <url>`, `--token <token>` and `--json`. Ru
 
 ## Documentation
 
-The full CLI guide (sync, upgrade, Suites, repository install, JSON output and health diagnosis) is
-in `docs/skillhub/guide/cli.md` in the HT PLUS repository.
+Run `htplus help <command>` for every option of a command. The HT PLUS web UI shows the install
+command for each skill.
 
 ## License
 
