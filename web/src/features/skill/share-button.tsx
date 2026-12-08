@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import { Button } from '@/shared/ui/button'
 import { Share2, Check } from 'lucide-react'
 import { useCopyToClipboard } from '@/shared/lib/clipboard'
 import { getBaseUrl } from './install-command'
@@ -41,19 +42,20 @@ export function ShareButton({ namespace, slug, description }: ShareButtonProps) 
     }
 
     return (
-        <button
+        <Button
             data-analytics-id="skill.share.request"
             type="button"
+            variant="outline"
             data-testid="share-skill-button"
             onClick={handleShare}
-            className="relative w-full overflow-hidden rounded-xl border border-border/60 bg-background px-2 py-3 text-center transition-colors hover:bg-accent hover:text-accent-foreground active:bg-accent/80"
+            className="w-full min-w-0 px-2"
         >
-            <div className="flex flex-col items-center justify-center gap-1">
-                {copied ? <Check className="h-4 w-4" /> : <Share2 className="h-4 w-4" />}
-                <span className="flex min-h-8 items-start justify-center text-center text-xs leading-tight">
-                    {copied ? t('skillDetail.share.copied') : t('skillDetail.share.button')}
-                </span>
-            </div>
-        </button>
+            {copied ? (
+                <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
+            ) : (
+                <Share2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span className="truncate">{copied ? t('skillDetail.share.copied') : t('skillDetail.share.button')}</span>
+        </Button>
     )
 }

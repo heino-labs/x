@@ -78,32 +78,43 @@ function AgentAccessPanel() {
 
             {activeView === 'registry' ? (
                 <div className="animate-fade-up py-9">
-                    <p className="mb-5 text-xs text-muted-foreground">{t('landing.experience.quickStart.agent.instructionLead')}</p>
-                    <div className="flex flex-col gap-5 border-y border-border/70 py-5 sm:flex-row sm:items-start">
-                        <span className="mt-1 hidden h-12 w-1 flex-shrink-0 bg-foreground sm:block" aria-hidden />
-                        <p className="min-w-0 flex-1 text-sm leading-7 text-foreground">
+                    <p className="mb-3 text-xs text-muted-foreground">{t('landing.experience.quickStart.agent.instructionLead')}</p>
+                    <div className="overflow-hidden rounded-xl border border-border/60 bg-muted/40">
+                        <div className="flex items-center justify-between gap-3 border-b border-border/60 px-4 py-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                                <FileText className="h-3.5 w-3.5" aria-hidden="true" />
+                                {t('landing.experience.quickStart.agent.promptLabel')}
+                            </span>
+                            <button
+                                data-analytics-id="guide.prompt.copy"
+                                type="button"
+                                onClick={() => {
+                                    void copy(instruction).catch(() => {
+                                        toast.error(
+                                            t('landing.experience.quickStart.copyErrorTitle'),
+                                            t('landing.experience.quickStart.agent.copyErrorDescription'),
+                                        )
+                                    })
+                                }}
+                                className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                                {copied ? (
+                                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                                ) : (
+                                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                )}
+                                {copied
+                                    ? t('landing.experience.quickStart.copied')
+                                    : t('landing.experience.quickStart.agent.copyInstruction')}
+                            </button>
+                        </div>
+                        <p className="px-4 py-4 text-sm leading-7 text-foreground">
                             {t('landing.experience.quickStart.agent.instructionPrefix')}{' '}
-                            <span className="break-all text-blue-600 dark:text-blue-400 underline decoration-blue-300 underline-offset-4 dark:decoration-blue-700">
-                                {registryUrl}/registry/skill.md
-                            </span>{' '}
+                            <code className="break-all rounded-md border border-border/60 bg-background px-1.5 py-0.5 font-mono text-[13px]">
+                                /registry/skill.md
+                            </code>{' '}
                             {t('landing.experience.quickStart.agent.instructionSuffix')}
                         </p>
-                        <button
-                            data-analytics-id="guide.prompt.copy"
-                            type="button"
-                            onClick={() => {
-                                void copy(instruction).catch(() => {
-                                    toast.error(
-                                        t('landing.experience.quickStart.copyErrorTitle'),
-                                        t('landing.experience.quickStart.agent.copyErrorDescription'),
-                                    )
-                                })
-                            }}
-                            className="inline-flex w-fit flex-shrink-0 items-center gap-2 rounded-lg bg-foreground px-4 py-2.5 text-xs font-semibold text-background shadow-sm transition-[transform,opacity,box-shadow] duration-150 hover:-translate-y-px hover:opacity-90 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 motion-reduce:transform-none"
-                        >
-                            {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                            {copied ? t('landing.experience.quickStart.copied') : t('landing.experience.quickStart.agent.copyInstruction')}
-                        </button>
                     </div>
                     <div className="mt-6 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         {[

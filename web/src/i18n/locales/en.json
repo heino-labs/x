@@ -361,7 +361,8 @@
                         "readDescription": "Confirm the input and invocation contract"
                     },
                     "answerLead": "Hefei is cloudy today, 26°C",
-                    "answerTail": ", with possible brief showers this afternoon. Carrying rain gear is recommended."
+                    "answerTail": ", with possible brief showers this afternoon. Carrying rain gear is recommended.",
+                    "promptLabel": "Prompt for your Agent"
                 },
                 "cli": {
                     "copyErrorDescription": "Select and copy the CLI command manually.",
@@ -2414,8 +2415,24 @@
         "suiteMembershipOmitted": "{{count}} more visible members not expanded",
         "suiteMembershipMore": "Showing {{shown}} of {{total}} suite memberships. Remaining results are available through the paginated API.",
         "suiteMembershipUnavailable": "Currently unavailable",
-        "installMethodSkillhub": "HT PLUS CLI",
+        "installMethodSkillhub": "CLI",
         "installCommandUnsafeVersion": "This version cannot be represented safely in a cross-platform command. Ask the publisher to correct it.",
+        "installTarget": {
+            "agentLabel": "Agent",
+            "auto": "Auto-detect",
+            "popular": "Popular",
+            "others": "More agents",
+            "scopeLabel": "Install for",
+            "scope": {
+                "project": "This project",
+                "user": "All projects"
+            },
+            "destination": {
+                "auto": "Uses the agent found in the current folder, otherwise <code>{{dir}}</code>.",
+                "project": "Installs to <code>{{dir}}</code> in the current project folder.",
+                "user": "Installs to <code>{{dir}}</code>, available in every project."
+            }
+        },
         "download": "Download",
         "labelsSectionTitle": "Labels",
         "labelsSectionDescription": "Attach or remove recommended labels that help users filter and discover this skill.",
@@ -3021,7 +3038,8 @@
         "previewRowCommon": "General"
     },
     "ratingInput": {
-        "yourRating": "Your rating: {{score}} stars"
+        "yourRating": "Your rating: {{score}} stars",
+        "rateAria": "Rate {{score}} out of 5 stars"
     },
     "skillReviews": {
         "title": "User reviews",

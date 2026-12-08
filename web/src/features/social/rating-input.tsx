@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Star } from 'lucide-react'
 import { useUserRating, useRate } from './use-rating'
 import { useAuth } from '@/features/auth/use-auth'
+import { cn } from '@/shared/lib/utils'
 
 interface RatingInputProps {
     skillId: number
@@ -26,37 +27,41 @@ export function RatingInput({ skillId, onRequireLogin }: RatingInputProps) {
         rateMutation.mutate(rating)
     }
 
-    if (isLoading) {
-        return null
-    }
+    const displayRating = hoveredRating ?? currentRating
+    const ratingAnalyticsIds = [
+        'skill.rating.one.request',
+        'skill.rating.two.request',
+        'skill.rating.three.request',
+        'skill.rating.four.request',
+        'skill.rating.five.request',
+    ]
 
     return (
-        <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1">
+        <div className="flex min-h-8 items-center gap-2">
+            <div className="flex items-center" onMouseLeave={() => setHoveredRating(null)}>
                 {[1, 2, 3, 4, 5].map(rating => {
-                    const isFilled = rating <= (hoveredRating || currentRating)
+                    const isFilled = rating <= displayRating
                     return (
                         <button
-                            data-analytics-id={
-                                rating === 1
-                                    ? 'skill.rating.one.request'
-                                    : rating === 2
-                                      ? 'skill.rating.two.request'
-                                      : rating === 3
-                                        ? 'skill.rating.three.request'
-                                        : rating === 4
-                                          ? 'skill.rating.four.request'
-                                          : 'skill.rating.five.request'
-                            }
+                            data-analytics-id={ratingAnalyticsIds[rating - 1]}
                             key={rating}
                             type="button"
-                            className="p-1 hover:scale-110 transition-transform"
+                            aria-label={t('ratingInput.rateAria', { score: rating })}
+                            aria-pressed={rating === currentRating}
+                            className="rounded-md p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
                             onMouseEnter={() => setHoveredRating(rating)}
-                            onMouseLeave={() => setHoveredRating(null)}
+                            onFocus={() => setHoveredRating(rating)}
+                            onBlur={() => setHoveredRating(null)}
                             onClick={() => handleRate(rating)}
-                            disabled={rateMutation.isPending}
+                            disabled={isLoading || rateMutation.isPending}
                         >
-                            <Star className={`w-5 h-5 ${isFilled ? 'fill-yellow-400 text-yellow-400' : 'text-gray-300'}`} />
+                            <Star
+                                className={cn(
+                                    'h-5 w-5 transition-colors duration-100',
+                                    isFilled ? 'fill-yellow-400 text-yellow-400' : 'text-muted-foreground/40',
+                                )}
+                                aria-hidden="true"
+                            />
                         </button>
                     )
                 })}

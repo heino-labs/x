@@ -48,15 +48,15 @@ function ClientCard({ icon: Icon, name, tone, active }: { icon: LucideIcon; name
     return (
         <div
             className={cn(
-                'flex items-center gap-2 rounded-xl border bg-card/80 px-2.5 py-1.5 shadow-sm backdrop-blur transition-[transform,box-shadow] duration-300',
+                'flex items-center gap-2.5 rounded-xl border bg-card/80 px-3.5 py-2.5 shadow-sm backdrop-blur transition-[transform,box-shadow] duration-300',
                 style.card,
                 active && 'scale-110 shadow-[0_10px_28px_-12px_hsl(var(--primary)/0.6)]',
             )}
         >
-            <span className={cn('flex h-6 w-6 items-center justify-center rounded-md', style.icon)}>
-                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className={cn('flex h-8 w-8 items-center justify-center rounded-lg', style.icon)}>
+                <Icon className="h-4 w-4" aria-hidden="true" />
             </span>
-            <span className="whitespace-nowrap text-xs font-semibold leading-tight text-foreground">{name}</span>
+            <span className="whitespace-nowrap text-sm font-semibold leading-tight text-foreground">{name}</span>
         </div>
     )
 }
@@ -71,12 +71,12 @@ export function LandingWorkflow({ className }: { className?: string }) {
 
     return (
         <div
-            className={cn('relative mx-auto aspect-[4/3] w-full max-w-[460px]', className)}
+            className={cn('relative mx-auto aspect-[4/3] w-full max-w-[580px]', className)}
             role="img"
             aria-label={t('portal.workflow.caption')}
         >
             <div
-                className="landing-blob pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/15 blur-3xl"
+                className="landing-blob pointer-events-none absolute left-1/2 top-1/2 h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary/15 blur-3xl md:h-64 md:w-64"
                 aria-hidden="true"
             />
 
@@ -145,15 +145,15 @@ export function LandingWorkflow({ className }: { className?: string }) {
 
             <div className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: REGISTRY.left, top: REGISTRY.top }}>
                 <div className="landing-pop relative">
-                    <span aria-hidden="true" className="landing-pulse absolute inset-0 rounded-xl ring-2 ring-primary/50" />
+                    <span aria-hidden="true" className="landing-pulse absolute inset-0 rounded-2xl ring-2 ring-primary/50" />
                     <span
                         aria-hidden="true"
-                        className="landing-pulse absolute inset-0 rounded-xl ring-2 ring-primary/50"
+                        className="landing-pulse absolute inset-0 rounded-2xl ring-2 ring-primary/50"
                         style={{ animationDelay: '1.2s' }}
                     />
-                    <div className="relative flex w-[118px] flex-col items-center gap-1 rounded-xl bg-foreground px-3 py-3 text-background shadow-[0_16px_36px_-18px_hsl(var(--foreground)/0.55)] dark:bg-secondary dark:text-foreground dark:shadow-[0_0_40px_-8px_hsl(var(--primary)/0.45)] dark:ring-1 dark:ring-primary/40">
-                        <span className="font-mono text-sm font-bold leading-tight tracking-tight">{t('portal.workflow.registry')}</span>
-                        <span className="rounded-full bg-background/15 px-2.5 py-0.5 font-mono text-[9px] font-medium uppercase tracking-[0.18em] opacity-70 dark:bg-foreground/10">
+                    <div className="relative flex w-[150px] flex-col items-center gap-1.5 rounded-2xl bg-foreground px-4 py-4 text-background shadow-[0_16px_36px_-18px_hsl(var(--foreground)/0.55)] dark:bg-secondary dark:text-foreground dark:shadow-[0_0_40px_-8px_hsl(var(--primary)/0.45)] dark:ring-1 dark:ring-primary/40">
+                        <span className="font-mono text-lg font-bold leading-tight tracking-tight">{t('portal.workflow.registry')}</span>
+                        <span className="rounded-full bg-background/15 px-3 py-0.5 font-mono text-[10px] font-medium uppercase tracking-[0.18em] opacity-70 dark:bg-foreground/10">
                             {t('portal.workflow.registryRole')}
                         </span>
                     </div>

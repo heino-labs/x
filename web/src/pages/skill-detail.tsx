@@ -1464,27 +1464,30 @@ export function SkillDetailPage() {
                             />
                         </>
                     )}
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-2">
                         <Button
                             data-analytics-id="skill.download.request"
-                            className="h-full w-full flex-col gap-1 whitespace-normal rounded-xl px-2 py-3 text-xs leading-tight"
+                            size="lg"
+                            className="w-full"
                             variant="default"
                             onClick={handleDownload}
                             disabled={!selectedVersionEntry || skill.status === 'ARCHIVED' || !isVersionDownloadable}
                         >
                             <Download className="h-4 w-4" aria-hidden="true" />
-                            <span className="flex min-h-8 items-start justify-center text-center">{t('skillDetail.download')}</span>
+                            {t('skillDetail.download')}
                         </Button>
 
-                        <ShareButton namespace={namespace} slug={slug} description={skill.summary} />
+                        <div className="grid grid-cols-2 gap-2">
+                            <ShareButton namespace={namespace} slug={slug} description={skill.summary} />
 
-                        <InstallForAgentButton
-                            analyticsId="skill.prompt.copy"
-                            namespace={namespace}
-                            slug={slug}
-                            version={selectedVersionEntry?.version ?? publishedVersion?.version ?? ''}
-                            disabled={!selectedVersionEntry || skill.status === 'ARCHIVED' || !isVersionInstallable}
-                        />
+                            <InstallForAgentButton
+                                analyticsId="skill.prompt.copy"
+                                namespace={namespace}
+                                slug={slug}
+                                version={selectedVersionEntry?.version ?? publishedVersion?.version ?? ''}
+                                disabled={!selectedVersionEntry || skill.status === 'ARCHIVED' || !isVersionInstallable}
+                            />
+                        </div>
                     </div>
                 </Card>
 
@@ -1525,7 +1528,7 @@ export function SkillDetailPage() {
                     <div className="space-y-3">
                         {canInteract ? (
                             <>
-                                {!isFetchingSkill ? (
+                                {!isLoadingSkill ? (
                                     <>
                                         <StarButton skillId={skill.id} starCount={skill.starCount} onRequireLogin={requireLogin} />
                                         <div className="h-px bg-border/40" />

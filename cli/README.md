@@ -18,7 +18,7 @@ Point the CLI at your company's HT PLUS address (ask your administrator), then s
 ```bash
 htplus login --registry http://<your-htplus-host>  # browser sign-in; also saves the registry
 htplus search japanese
-htplus install japanese-style-writing --agent codex
+htplus install japanese-style-writing --agent claude-code --agent codex --scope project
 htplus list
 htplus publish ./my-skill --namespace myspace
 ```
@@ -26,8 +26,12 @@ htplus publish ./my-skill --namespace myspace
 Without installing, prefix any command with `npx @htplus/skillhub@latest` and pass `--registry`:
 
 ```bash
-npx @htplus/skillhub@latest install @global/japanese-style-writing --registry http://<your-htplus-host>
+npx @htplus/skillhub@latest install @global/japanese-style-writing \
+  --agent claude-code --scope project --registry http://<your-htplus-host>
 ```
+
+Without `--agent`, the skill goes to the shared `.agents/skills/` folder. With `--agent` but without
+`--scope project`, it goes to the agent's user folder, for example `~/.codex/skills/`.
 
 Searching and installing public skills works without signing in.
 

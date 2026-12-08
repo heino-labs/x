@@ -5,6 +5,7 @@ import { useSitePresentation } from '@/shared/hooks/use-site-presentation'
 import { BrandMark } from '@/shared/components/brand-mark'
 import { withBasePath } from '@/shared/lib/base-path'
 import { cn } from '@/shared/lib/utils'
+import { SkillArt } from './skill-art'
 
 interface AuthShellProps {
     children: React.ReactNode
@@ -71,20 +72,7 @@ export function AuthShell({ children, className }: AuthShellProps) {
 
                     <div className="pointer-events-none absolute bottom-[3%] -right-[3%] h-[60%] w-[78%]" aria-hidden="true">
                         <div className="absolute inset-6 rounded-full bg-primary/5 blur-2xl" />
-                        <img
-                            src={withBasePath('/login-skill-art-light.png')}
-                            alt=""
-                            width="1484"
-                            height="1060"
-                            className="relative h-full w-full object-contain dark:hidden"
-                        />
-                        <img
-                            src={withBasePath('/login-skill-art-dark.png')}
-                            alt=""
-                            width="1484"
-                            height="1060"
-                            className="relative hidden h-full w-full object-contain dark:block"
-                        />
+                        <SkillArt className="relative" />
                     </div>
 
                     <p className="absolute bottom-9 left-12 z-10 whitespace-pre-line text-[10px] font-medium uppercase leading-4 tracking-[0.28em] text-muted-foreground 2xl:left-16">

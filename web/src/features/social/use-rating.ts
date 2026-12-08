@@ -52,10 +52,20 @@ export function useUserRating(skillId: number) {
 export function useRate(skillId: number) {
     const queryClient = useQueryClient()
 
+    const ratingKey = ['skills', skillId, 'rating'] as const
+
     return useMutation({
         mutationFn: (rating: number) => rateSkill(skillId, rating),
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['skills', skillId, 'rating'] })
+        onMutate: async (rating: number) => {
+            await queryClient.cancelQueries({ queryKey: ratingKey, exact: true })
+            const previous = queryClient.getQueryData<UserRating>(ratingKey)
+            queryClient.setQueryData<UserRating>(ratingKey, { score: rating, rated: true })
+            return { previous }
+        },
+        onError: (_error, _rating, context) => {
+            queryClient.setQueryData(ratingKey, context?.previous)
+        },
+        onSettled: () => {
             queryClient.invalidateQueries({ queryKey: ['skills'] })
         },
     })

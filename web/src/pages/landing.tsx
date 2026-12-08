@@ -41,7 +41,7 @@ export function LandingPage() {
             </div>
             <section className="relative">
                 <div
-                    className={`${APP_FRAME_CLASS_NAME} grid max-w-6xl items-center gap-10 py-14 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]`}
+                    className={`${APP_FRAME_CLASS_NAME} grid max-w-6xl items-center gap-10 py-14 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,560px)]`}
                 >
                     <div className="space-y-6">
                         <div className="space-y-3">

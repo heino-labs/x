@@ -175,16 +175,13 @@ test.describe('Auth Entry @smoke', () => {
 
             const themeSwitch = page.getByRole('switch', { name: 'Dark theme' })
             if ((await themeSwitch.getAttribute('aria-checked')) === 'true') await themeSwitch.click()
-            const lightArtwork = page.locator('img[src$="/login-skill-art-light.png"]')
-            const darkArtwork = page.locator('img[src$="/login-skill-art-dark.png"]')
-            await expect(lightArtwork).toBeVisible()
-            await expect.poll(() => lightArtwork.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
-            await expect(page.locator('img[src$="/login-skill-art-dark.png"]')).toBeHidden()
+            // One inline SVG artwork follows the theme through CSS tokens.
+            const artwork = page.getByTestId('login-skill-art')
+            await expect(artwork).toBeVisible()
+            await expect(artwork).toHaveCount(1)
             await page.screenshot({ path: testInfo.outputPath(`login-${viewport.width}-light.png`) })
             await themeSwitch.click()
-            await expect(darkArtwork).toBeVisible()
-            await expect.poll(() => darkArtwork.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
-            await expect(page.locator('img[src$="/login-skill-art-light.png"]')).toBeHidden()
+            await expect(artwork).toBeVisible()
             await page.screenshot({ path: testInfo.outputPath(`login-${viewport.width}-dark.png`) })
 
             const dimensions = await page.evaluate(() => ({
