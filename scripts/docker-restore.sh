@@ -21,7 +21,7 @@ STORAGE_VOLUME="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/var
 "${COMPOSE[@]}" exec -T postgres psql -U skillhub -d postgres -v ON_ERROR_STOP=1 \
   -c "drop database if exists skillhub with (force)" -c "create database skillhub owner skillhub"
 "${COMPOSE[@]}" exec -T postgres pg_restore -U skillhub -d skillhub --no-owner --exit-on-error < "$DIR/postgres-$STAMP.dump"
-docker run --rm -v "$STORAGE_VOLUME":/data -v "$DIR":/backup:ro docker.io/library/alpine \
+docker run --rm -v "$STORAGE_VOLUME":/data -v "$DIR":/backup:ro,z docker.io/library/alpine \
   sh -c "find /data -mindepth 1 -delete && tar xzf /backup/storage-$STAMP.tar.gz -C /data"
 "${COMPOSE[@]}" start backend web backup
 echo "Restored $STAMP. Check the web UI, then the backend log."
