@@ -16,7 +16,7 @@ echo "Verifying backup $STAMP"
 NAME="htplus-restore-check-$$"
 trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 docker run -d --name "$NAME" -e POSTGRES_PASSWORD=verify -e POSTGRES_DB=skillhub \
-  -v "$DIR":/backup:ro postgres:16-alpine >/dev/null
+  -v "$DIR":/backup:ro docker.io/library/postgres:16-alpine >/dev/null
 until docker exec "$NAME" pg_isready -U postgres -d skillhub >/dev/null 2>&1; do sleep 1; done
 sleep 2
 docker exec "$NAME" pg_restore -U postgres -d skillhub --no-owner --exit-on-error "/backup/postgres-$STAMP.dump"

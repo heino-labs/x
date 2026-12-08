@@ -1,4 +1,4 @@
-FROM eclipse-temurin:21-jdk-alpine AS build
+FROM docker.io/library/eclipse-temurin:21-jdk-alpine AS build
 WORKDIR /app
 
 RUN apk add --no-cache unzip
@@ -22,7 +22,7 @@ RUN --mount=type=cache,target=/root/.m2 \
 RUN mkdir -p /app/layers && cd /app/layers && \
     java -Djarmode=layertools -jar /app/skillhub-app/target/skillhub-app-*.jar extract
 
-FROM eclipse-temurin:21-jre-alpine
+FROM docker.io/library/eclipse-temurin:21-jre-alpine
 RUN addgroup -S app && adduser -S app -G app
 WORKDIR /app
 

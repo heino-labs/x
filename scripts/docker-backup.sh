@@ -25,7 +25,7 @@ fi
 docker run --rm \
   -v "$STORAGE_VOLUME":/data:ro \
   -v "$OUT":/backup \
-  alpine sh -c "tar czf /backup/storage-$STAMP.tar.gz -C /data ."
+  docker.io/library/alpine sh -c "tar czf /backup/storage-$STAMP.tar.gz -C /data ."
 
 (cd "$OUT" && { sha256sum "postgres-$STAMP.dump" "storage-$STAMP.tar.gz" 2>/dev/null || \
   shasum -a 256 "postgres-$STAMP.dump" "storage-$STAMP.tar.gz"; } > "sha256-$STAMP.txt")
