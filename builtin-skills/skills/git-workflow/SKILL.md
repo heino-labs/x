@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-version: 1.0.1
+version: 1.0.2
 description: >
   Git Flow branching strategy, Conventional Commits format, Pull Request templates,
   and code review guidelines for collaborative development.
@@ -13,7 +13,6 @@ description: >
 license: MIT
 metadata:
   labels: [common]
-  version: 1.0.0
   tags: [git, workflow, commits, pull-requests, code-review, branching]
 ---
 
@@ -79,10 +78,7 @@ Activate when the user:
 
 ```
 SKILL.md             ← you are here (entry point + quick ref)
-AGENTS.md            ← full compiled rules for agents (to be generated)
 rules/
-  _sections.md       ← index of all 3 sections with impact levels
-  _template.md       ← template for creating new rules
   git-branch-naming.md
   git-commit-conventional.md
   git-no-force-push.md
@@ -96,7 +92,6 @@ references/          ← Supporting documentation
 scripts/             ← Helper scripts
   new-branch.sh
   commit-check.sh
-metadata.json        ← document metadata (version, tags, sections)
 ```
 
 ---
@@ -105,7 +100,7 @@ metadata.json        ← document metadata (version, tags, sections)
 
 ### When reviewing Git workflow
 
-1. Read `AGENTS.md` for full rules (or `rules/git-*.md` for a specific rule)
+1. Read `rules/git-*.md` for each rule
 2. Check branch naming, commit messages, and PR compliance
 3. Report violations grouped by category and severity
 4. For each violation: name the rule, explain why, provide the correct format
@@ -151,6 +146,3 @@ Each rule file contains:
 - Correct examples with explanation
 - Additional context and references
 
-## Full Compiled Document
-
-For the complete guide with all rules expanded: **`AGENTS.md`**

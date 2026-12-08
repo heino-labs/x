@@ -1,6 +1,6 @@
 ---
 name: react
-version: 1.0.0
+version: 1.0.1
 description: >
   React and Next.js performance optimization guidelines from Vercel Engineering.
   Use when writing, reviewing, or refactoring React/Next.js code to ensure optimal performance patterns.
@@ -14,7 +14,6 @@ license: MIT
 metadata:
   labels: [frontend]
   author: vercel
-  version: "1.0.0"
   tags: [react, nextjs, performance, optimization, bundle, server-components]
 ---
 
@@ -142,10 +141,7 @@ Activate when the user:
 
 ```
 SKILL.md             ← you are here (entry point + quick ref)
-AGENTS.md            ← full compiled rules for agents (80KB, 2935 lines)
 rules/
-  _sections.md       ← index of all 8 sections with impact levels
-  _template.md       ← template for creating new rules
   async-*.md         ← Eliminating Waterfalls (5 rules)
   bundle-*.md         ← Bundle Size Optimization (5 rules)
   server-*.md         ← Server-Side Performance (7 rules)
@@ -154,7 +150,6 @@ rules/
   rendering-*.md      ← Rendering Performance (9 rules)
   js-*.md             ← JavaScript Performance (11 rules)
   advanced-*.md       ← Advanced Patterns (3 rules)
-metadata.json         ← document metadata (version, organization, abstract)
 ```
 
 ---
@@ -163,7 +158,7 @@ metadata.json         ← document metadata (version, organization, abstract)
 
 ### When reviewing React/Next.js code
 
-1. Read `AGENTS.md` for full rules (or `rules/<prefix>-*.md` for a specific category)
+1. Read `rules/<prefix>-*.md` for the rules of a specific category
 2. Scan for critical violations first: async waterfalls, large bundles, missing memoization
 3. Report violations grouped by category and severity
 4. For each violation: name the rule, explain why, provide the correct code
@@ -209,6 +204,3 @@ Each rule file contains:
 - Correct code example with explanation
 - Additional context and references
 
-## Full Compiled Document
-
-For the complete guide with all rules expanded: **`AGENTS.md`**

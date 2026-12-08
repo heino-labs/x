@@ -1,6 +1,6 @@
 ---
 name: jp-incident-report
-version: 1.0.0
+version: 1.0.1
 description: >
   Write incident reports (障害報告書) for Japanese clients: first report, follow-up, and final report,
   with なぜなぜ分析 (5 Whys) on both the occurrence cause (発生原因) and the escape cause (流出原因),
@@ -9,7 +9,6 @@ description: >
   delivery defect must be reported, or when asked for 障害報告, なぜなぜ分析, 再発防止策, root cause report.
 metadata:
   labels: [brse]
-  version: '1.0.0'
 ---
 
 # Incident Report for Japanese Clients (障害報告書)

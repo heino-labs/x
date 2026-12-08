@@ -1,6 +1,6 @@
 ---
 name: react-native
-version: 1.0.0
+version: 1.0.1
 description: >
   React Native and Expo best practices for building performant mobile apps.
   Use when building React Native components, optimizing list performance,
@@ -16,7 +16,6 @@ license: MIT
 metadata:
   labels: [frontend]
   author: vercel
-  version: '1.0.0'
   tags: [react-native, expo, mobile, performance, animation, navigation]
 ---
 
@@ -121,10 +120,7 @@ Activate when the user:
 
 ```
 SKILL.md             ← you are here (entry point + quick ref)
-AGENTS.md            ← full compiled rules for agents (72KB, 2898 lines)
 rules/
-  _sections.md       ← index of all 8 sections with impact levels
-  _template.md       ← template for creating new rules
   list-performance-*.md  ← List Performance (9 rules)
   animation-*.md          ← Animation (3 rules)
   navigation-*.md        ← Navigation (1 rule)
@@ -133,7 +129,6 @@ rules/
   rendering-*.md         ← Rendering (2 rules)
   monorepo-*.md          ← Monorepo (2 rules)
   fonts-*.md, imports-*.md, js-*.md  ← Configuration (3 rules)
-metadata.json         ← document metadata (version, organization, abstract)
 ```
 
 ---
@@ -142,7 +137,7 @@ metadata.json         ← document metadata (version, organization, abstract)
 
 ### When reviewing React Native code
 
-1. Read `AGENTS.md` for full rules (or `rules/<prefix>-*.md` for a specific category)
+1. Read `rules/<prefix>-*.md` for the rules of a specific category
 2. Scan for critical violations first: list performance issues, non-GPU animations, JS navigators
 3. Report violations grouped by category and severity
 4. For each violation: name the rule, explain why, provide the correct code
@@ -188,6 +183,3 @@ Each rule file contains:
 - Correct code example with explanation
 - Additional context and references
 
-## Full Compiled Document
-
-For the complete guide with all rules expanded: **`AGENTS.md`**

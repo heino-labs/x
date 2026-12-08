@@ -27,8 +27,8 @@ docker run --rm \
   -v "$OUT":/backup \
   alpine sh -c "tar czf /backup/storage-$STAMP.tar.gz -C /data ."
 
-sha256sum "$OUT/postgres-$STAMP.dump" "$OUT/storage-$STAMP.tar.gz" > "$OUT/sha256-$STAMP.txt" 2>/dev/null || \
-  shasum -a 256 "$OUT/postgres-$STAMP.dump" "$OUT/storage-$STAMP.tar.gz" > "$OUT/sha256-$STAMP.txt"
+(cd "$OUT" && { sha256sum "postgres-$STAMP.dump" "storage-$STAMP.tar.gz" 2>/dev/null || \
+  shasum -a 256 "postgres-$STAMP.dump" "storage-$STAMP.tar.gz"; } > "sha256-$STAMP.txt")
 
 echo "Backup written to $OUT"
 echo "  postgres-$STAMP.dump"

@@ -1,6 +1,6 @@
 ---
 name: laravel
-version: 1.0.0
+version: 1.0.1
 description: >
   Comprehensive Laravel best practices and coding standards for production-grade applications.
   Use when writing, reviewing, or refactoring Laravel code, including database migrations,
@@ -15,7 +15,6 @@ description: >
 license: MIT
 metadata:
   labels: [backend]
-  version: 1.0.0
   language: PHP/Laravel
   tags: [laravel, php, api, database, testing, security, performance, coding-standards]
 ---
@@ -138,10 +137,7 @@ Activate when the user:
 
 ```
 SKILL.md             ← you are here (entry point + quick ref)
-AGENTS.md            ← full compiled rules for agents (to be generated)
 rules/
-  _sections.md       ← index of all 6 sections with impact levels
-  _template.md       ← template for creating new rules
   db-*.md            ← Database & Eloquent rules
   security-*.md      ← Security rules
   api-*.md           ← API Standards rules
@@ -159,7 +155,6 @@ scripts/             ← Helper scripts
   security-scan.sh
   optimize.sh
   run-tests.sh
-metadata.json        ← document metadata (version, tags)
 ```
 
 ---
@@ -168,7 +163,7 @@ metadata.json        ← document metadata (version, tags)
 
 ### When reviewing Laravel code
 
-1. Read `AGENTS.md` for full rules (or `rules/<prefix>-*.md` for a specific category)
+1. Read `rules/<prefix>-*.md` for the rules of a specific category
 2. Scan for critical violations first: N+1 queries, SQL injection, missing validation, security issues
 3. Report violations grouped by category and severity
 4. For each violation: name the rule, explain why, provide the correct code
@@ -216,6 +211,3 @@ Each rule file contains:
 - Correct code example with explanation
 - Additional context and references
 
-## Full Compiled Document
-
-For the complete guide with all rules expanded: **`AGENTS.md`**

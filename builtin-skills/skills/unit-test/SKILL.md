@@ -1,6 +1,6 @@
 ---
 name: unit-test
-version: 1.0.2
+version: 1.0.3
 description: Enforce unit-test design quality using rule-driven techniques (AAA, isolation, determinism, EP, BVA, risk-based depth, negative cases, input validation, edge cases, concern separation, redundancy control). Use when writing/reviewing unit tests or improving weak/flaky test suites.
 metadata:
   labels: [qa]
@@ -14,6 +14,28 @@ metadata:
 - User asks to review test quality or coverage
 - Existing tests are flaky, redundant, or unclear
 - Team needs consistent test-design standards
+
+## Unit Test Definition
+
+A unit test:
+
+- Exercises one unit (function, class, or module).
+- Isolates dependencies with test doubles: no real network, filesystem, database, or clock.
+- Is deterministic: no dependency on time, randomness, or test order.
+- Uses specific assertions, not only truthy or falsy checks.
+
+If a test does not meet these conditions, treat it as an integration, contract, or E2E test.
+
+Out of scope: performance and load tests, UI and visual regression tests, end-to-end journeys.
+For the test-first process, use the `test-driven-development` skill.
+
+## Procedure
+
+1. Confirm that the test level is unit. Otherwise, relabel the scope.
+2. Apply the rules in the order below. Do not skip an earlier rule.
+3. Give evidence for each rule: partition map, risk table, validation matrix, or test-name traceability.
+4. Report each finding with its severity and a concrete fix.
+5. Do not report a pass if required evidence is missing.
 
 ## Apply In This Order
 
@@ -46,9 +68,3 @@ When reviewing, return:
 ## Summary
 X high, Y medium findings
 ```
-
-## References
-
-- Agent workflow: `AGENTS.md`
-- Scope and quick start: `README.md`
-- Section map: `_sections.md`

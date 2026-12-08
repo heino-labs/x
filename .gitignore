@@ -103,3 +103,7 @@ CLAUDE.md
 
 # Local Docker data backups
 backups/
+
+# Company account list (names and emails of employees)
+seed/company-users.csv
+.works

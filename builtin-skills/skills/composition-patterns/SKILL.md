@@ -1,6 +1,6 @@
 ---
 name: composition-patterns
-version: 1.0.0
+version: 1.0.1
 description: >
   React composition patterns that scale. Use when refactoring components with
   boolean prop proliferation, building flexible component libraries, or
@@ -14,7 +14,6 @@ license: MIT
 metadata:
   labels: [frontend]
   author: vercel
-  version: '1.0.0'
   tags: [react, composition, patterns, components, architecture]
 ---
 
@@ -86,15 +85,11 @@ Activate when the user:
 
 ```
 SKILL.md             ← you are here (entry point + quick ref)
-AGENTS.md            ← full compiled rules for agents (22KB, 947 lines)
 rules/
-  _sections.md       ← index of all 4 sections with impact levels
-  _template.md       ← template for creating new rules
   architecture-*.md  ← Component Architecture (2 rules)
   state-*.md         ← State Management (3 rules)
   patterns-*.md      ← Implementation Patterns (2 rules)
   react19-*.md       ← React 19 APIs (1 rule)
-metadata.json         ← document metadata (version, organization, abstract)
 ```
 
 ---
@@ -103,7 +98,7 @@ metadata.json         ← document metadata (version, organization, abstract)
 
 ### When reviewing React components
 
-1. Read `AGENTS.md` for full rules (or `rules/<prefix>-*.md` for a specific category)
+1. Read `rules/<prefix>-*.md` for the rules of a specific category
 2. Scan for boolean prop proliferation and architectural issues
 3. Report violations grouped by category and severity
 4. For each violation: name the rule, explain why, provide the correct pattern
@@ -149,6 +144,3 @@ Each rule file contains:
 - Correct code example with explanation
 - Additional context and references
 
-## Full Compiled Document
-
-For the complete guide with all rules expanded: **`AGENTS.md`**

@@ -1,0 +1,12 @@
+This skill is adapted from "create-rfc" by Tech Leads Club (github.com/tech-leads-club), published in
+tech-leads-club/agent-skills (https://github.com/tech-leads-club/agent-skills),
+commit dfcc75e2e0da06c9696be0a515ebb143c78db598.
+
+The original work is licensed under the Creative Commons Attribution 4.0
+International License (CC BY 4.0): https://creativecommons.org/licenses/by/4.0/
+
+Changes: the text was condensed, restructured, and rewritten in Simplified
+Technical English. Tool-specific instructions were removed, templates were
+moved to separate files, and registry frontmatter was added.
+
+This adapted version is distributed under the same license, CC BY 4.0.

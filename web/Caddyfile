@@ -1,4 +1,6 @@
 :80 {
+	request_header -X-Mock-User-Id
+
 	request_body {
 		max_size 100MB
 	}
@@ -37,7 +39,6 @@
 		file_server
 	}
 
-	# SPA. route giữ đúng thứ tự để header thấy path sau khi try_files rewrite.
 	handle {
 		route {
 			try_files {path} /index.html

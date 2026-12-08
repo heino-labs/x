@@ -1,6 +1,6 @@
 ---
 name: typescript
-version: 1.0.0
+version: 1.0.1
 description: >
   Strict TypeScript coding rules and patterns for production-grade codebases.
   Use when writing, reviewing, or refactoring TypeScript code.
@@ -13,7 +13,6 @@ description: >
 license: MIT
 metadata:
   labels: [backend]
-  version: 1.0.0
   language: TypeScript
   tags: [typescript, types, generics, strict, patterns, async, modules]
 ---
@@ -107,10 +106,7 @@ Activate when the user:
 
 ```
 SKILL.md             ← you are here (entry point + quick ref)
-AGENTS.md            ← full compiled rules for agents
 rules/
-  _sections.md       ← index of all 8 sections with impact levels
-  _template.md       ← template for adding new rule sections
   ts-compiler-strict.md
   ts-type-declarations.md
   ts-narrowing-guards.md
@@ -129,7 +125,6 @@ rules/
   ts-testing-types.md
   ts-declaration-files.md
   ts-performance-types.md
-metadata.json        ← document metadata (version, sections, tags)
 ```
 
 ---
@@ -138,7 +133,7 @@ metadata.json        ← document metadata (version, sections, tags)
 
 ### When reviewing TypeScript code
 
-1. Read `AGENTS.md` for full rules (or `rules/ts-<name>.md` for a specific section)
+1. Read `rules/ts-<name>.md` for the rules of a specific section
 2. Scan for critical violations first: `any`, unhandled Promises, missing narrowing, `strict: false`
 3. Report violations grouped by rule file and severity
 4. For each violation: name the rule, explain why, provide the correct TypeScript

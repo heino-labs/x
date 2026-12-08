@@ -1,6 +1,6 @@
 ---
 name: jp-test-specification
-version: 1.0.0
+version: 1.0.1
 description: >
   Design integration and system tests the way Japanese clients expect: a test viewpoint list (テスト観点表)
   first, then test cases (テスト仕様書) with one check per case, concrete expected results, ○×△− results,
@@ -10,7 +10,6 @@ description: >
   or when asked for テスト仕様書 or テスト観点. For unit-test code design, use `unit-test`.
 metadata:
   labels: [brse]
-  version: '1.0.0'
 ---
 
 # Test Specification for Japanese Clients (テスト仕様書)

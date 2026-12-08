@@ -6,7 +6,8 @@ services:
         environment:
             POSTGRES_DB: skillhub
             POSTGRES_USER: skillhub
-            POSTGRES_PASSWORD: skillhub_dev
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-skillhub_dev}
+        restart: unless-stopped
         volumes:
             - postgres_data:/var/lib/postgresql/data
         healthcheck:
@@ -17,6 +18,10 @@ services:
 
     redis:
         image: redis:7-alpine
+        command: ["redis-server", "--appendonly", "yes"]
+        restart: unless-stopped
+        volumes:
+            - redis_data:/data
         healthcheck:
             test: ["CMD", "redis-cli", "ping"]
             interval: 5s
@@ -25,6 +30,7 @@ services:
 
     skill-scanner:
         build: ./scanner
+        restart: unless-stopped
         environment:
             SKILL_SCANNER_LLM_API_KEY: ${SKILL_SCANNER_LLM_API_KEY:-}
             SKILL_SCANNER_LLM_BASE_URL: ${SKILL_SCANNER_LLM_BASE_URL:-}
@@ -34,11 +40,11 @@ services:
     backend:
         build:
             context: ./server
+        restart: unless-stopped
         environment:
-            SPRING_PROFILES_ACTIVE: local
             SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/skillhub
             SPRING_DATASOURCE_USERNAME: skillhub
-            SPRING_DATASOURCE_PASSWORD: skillhub_dev
+            SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-skillhub_dev}
             SPRING_DATA_REDIS_HOST: redis
             SPRING_DATA_REDIS_PORT: "6379"
             SKILLHUB_SECURITY_SCANNER_ENABLED: "true"
@@ -46,16 +52,22 @@ services:
             SKILLHUB_SECURITY_SCANNER_MODE: upload
             SKILLHUB_STORAGE_PROVIDER: local
             STORAGE_BASE_PATH: /var/lib/skillhub/storage
-            BOOTSTRAP_ADMIN_ENABLED: "true"
+            SKILLHUB_SUITE_REVIEW_WRITES_ENABLED: "true"
+            SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET: ${SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET:?set SKILLHUB_DOWNLOAD_ANON_COOKIE_SECRET in .env}
+            BOOTSTRAP_ADMIN_ENABLED: ${BOOTSTRAP_ADMIN_ENABLED:-false}
             BOOTSTRAP_ADMIN_USERNAME: ${BOOTSTRAP_ADMIN_USERNAME:-admin}
-            BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-ChangeMe!2026}
+            BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
             SKILLHUB_PUBLIC_BASE_URL: ${SKILLHUB_PUBLIC_BASE_URL:-}
             SKILLHUB_COMPANY_SKILLS_DIR: /opt/company-skills
+            SKILLHUB_COMPANY_USERS_FILE: /opt/company-users/company-users.csv
+            SKILLHUB_COMPANY_USERS_PASSWORD: ${SKILLHUB_COMPANY_USERS_PASSWORD:-}
+            SKILLHUB_COMPANY_USERS_ADMIN_PASSWORD: ${SKILLHUB_COMPANY_USERS_ADMIN_PASSWORD:-}
         ports:
-            - "${BACKEND_PORT:-8888}:8080"
+            - "127.0.0.1:${BACKEND_PORT:-8888}:8080"
         volumes:
             - skillhub_storage:/var/lib/skillhub/storage
             - ./builtin-skills:/opt/company-skills:ro
+            - ./seed:/opt/company-users:ro
         depends_on:
             postgres:
                 condition: service_healthy
@@ -77,6 +89,7 @@ services:
     web:
         build:
             context: ./web
+        restart: unless-stopped
         ports:
             - "${WEB_PORT:-3000}:80"
         depends_on:
@@ -87,7 +100,7 @@ services:
         image: postgres:16-alpine
         restart: unless-stopped
         environment:
-            PGPASSWORD: skillhub_dev
+            PGPASSWORD: ${POSTGRES_PASSWORD:-skillhub_dev}
             BACKUP_INTERVAL_SECONDS: ${BACKUP_INTERVAL_SECONDS:-86400}
             BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-7}
         volumes:
@@ -100,12 +113,15 @@ services:
         command:
             - |
                 set -eu
+                cd /backup
                 while true; do
                   stamp=$$(date +%Y%m%d-%H%M%S)
-                  pg_dump -h postgres -U skillhub -d skillhub -Fc > "/backup/postgres-$$stamp.dump"
-                  tar czf "/backup/storage-$$stamp.tar.gz" -C /storage .
-                  sha256sum "/backup/postgres-$$stamp.dump" "/backup/storage-$$stamp.tar.gz" > "/backup/sha256-$$stamp.txt"
-                  find /backup -type f -mtime +"$${BACKUP_RETENTION_DAYS}" -delete
+                  pg_dump -h postgres -U skillhub -d skillhub -Fc > "postgres-$$stamp.dump"
+                  pg_restore --list "postgres-$$stamp.dump" > /dev/null
+                  tar czf "storage-$$stamp.tar.gz" -C /storage .
+                  sha256sum "postgres-$$stamp.dump" "storage-$$stamp.tar.gz" > "sha256-$$stamp.txt"
+                  # Runs only after a verified backup, so a failing loop never prunes the last good copy.
+                  find /backup -maxdepth 1 -type f \( -name 'postgres-*.dump' -o -name 'storage-*.tar.gz' -o -name 'sha256-*.txt' \) -mtime +"$${BACKUP_RETENTION_DAYS}" -delete
                   sleep "$${BACKUP_INTERVAL_SECONDS}"
                 done
 
@@ -126,10 +142,11 @@ services:
             - "3001:3000"
         environment:
             GF_SECURITY_ADMIN_USER: admin
-            GF_SECURITY_ADMIN_PASSWORD: admin
+            GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
         depends_on:
             - prometheus
 
 volumes:
     postgres_data:
+    redis_data:
     skillhub_storage:

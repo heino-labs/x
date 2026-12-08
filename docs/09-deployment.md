@@ -50,7 +50,22 @@ The full Docker stack runs a `backup` service. It writes a PostgreSQL dump and a
 - `BACKUP_RETENTION_DAYS` changes the retention.
 - `make docker-backup` runs one backup now.
 
-`backups/` is ignored by Git. Restore is a manual operation: stop the backend, restore the dump with `pg_restore`, and unpack the storage archive into the storage volume.
+Each backup is checked with `pg_restore --list` before old backups are deleted.
+
+- `scripts/docker-backup-verify.sh [STAMP]` restores a backup into a throwaway container and counts the main tables. It does not touch the running stack. Run it after each change to the stack, and regularly.
+- `scripts/docker-restore.sh STAMP` replaces the running database and storage with a backup. It asks for confirmation.
+- `backups/` is on the same disk as the stack. Copy it to another machine or a network share; a disk failure loses both.
+
+`backups/` is ignored by Git.
+
+## Company LAN
+
+The Docker stack runs without the `local` profile, so mock authentication and the local dev accounts are off. Only the web port is open to the LAN; the backend port listens on `127.0.0.1`.
+
+- Copy `.env.example` to `.env` and set the required secrets before `make docker-up`.
+- `seed/company-users.csv` lists the company accounts (Git ignores it; see `seed/company-users.example.csv`). The backend creates the missing accounts at startup with the passwords from `.env`. It never changes an existing account: change passwords and roles in the web UI.
+- To change `POSTGRES_PASSWORD` on an existing volume, run `ALTER USER skillhub PASSWORD '...'` in the postgres container first, then update `.env` and restart.
+- The stack serves HTTP. Session cookies and passwords cross the LAN in clear text; put TLS in front of Caddy if the network is not trusted.
 
 ## Test and build
 

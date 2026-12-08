@@ -1,6 +1,6 @@
 ---
 name: jp-quality-report
-version: 1.0.0
+version: 1.0.1
 description: >
   Write quality reports (品質報告書) for Japanese clients at the end of a test phase: execution results,
   test density and bug density against agreed targets, bug convergence, bug analysis by cause, phase,
@@ -9,7 +9,6 @@ description: >
   or when asked for 品質報告, テスト密度, バグ密度, bug analysis, quality evaluation.
 metadata:
   labels: [brse]
-  version: '1.0.0'
 ---
 
 # Quality Report for Japanese Clients (品質報告書)

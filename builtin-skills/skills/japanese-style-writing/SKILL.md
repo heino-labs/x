@@ -1,6 +1,6 @@
 ---
 name: japanese-style-writing
-version: 2.1.0
+version: 2.1.1
 description: >
   Vietnamese writing style for all work with Japanese clients and teams: Q&A (QA表), reports
   (日報, 週報, 障害報告), basic/detail design text (BD/DD), emails, chat messages, meeting notes.
@@ -11,7 +11,6 @@ description: >
   or when asked to make text "kiểu Nhật", "ngắn gọn súc tích", "rõ ràng". Not for marketing copy.
 metadata:
   labels: [brse]
-  version: '2.1.0'
 ---
 
 # Japanese-Style Writing (Vietnamese output)

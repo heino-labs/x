@@ -1,6 +1,6 @@
 ---
 name: restful-api
-version: 1.1.1
+version: 1.1.2
 description: >
   Strict RESTful API design, review, and refactoring guidelines.
   Use when the user asks to design a new API, review existing endpoints,
@@ -11,7 +11,6 @@ description: >
 license: MIT
 metadata:
   labels: [backend]
-  version: 1.1.1
   maintainer: restful-api-best-practices
   tags: [api, rest, http, backend, design, review]
 ---
@@ -69,10 +68,7 @@ Do NOT activate for: GraphQL, gRPC/Protobuf, WebSocket protocol design, or inter
 
 ```
 SKILL.md             ← you are here (entry point + quick ref)
-AGENTS.md            ← full compiled rules for agents (4.9KB, 140 lines)
 rules/
-  _sections.md       ← index of all sections with impact levels
-  _template.md       ← template for creating new rules
   api-resource-*.md  ← Resource URLs (1 rule)
   api-http-*.md      ← HTTP Methods (1 rule)
   api-stateless.md   ← Stateless (1 rule)
@@ -87,7 +83,6 @@ rules/
   api-idempotency-retry.md  ← Idempotency & retries
   api-auth-rate-limits.md   ← Auth & rate limits
   api-pagination-links.md   ← Pagination links
-metadata.json         ← document metadata (version, id, tags, sections)
 ```
 
 ---
@@ -119,7 +114,7 @@ metadata.json         ← document metadata (version, id, tags, sections)
 
 ### When reviewing REST APIs
 
-1. Read `AGENTS.md` for full rules (or `rules/api-*.md` for a specific rule)
+1. Read `rules/api-*.md` for each rule
 2. Scan for critical violations first: wrong HTTP methods, verbs in URLs, 200 for errors
 3. Report violations grouped by rule and severity
 4. For each violation: name the rule, explain why, provide the corrected endpoint
@@ -164,11 +159,6 @@ rules/api-status-codes.md
 
 Each rule file contains incorrect vs correct examples and references.
 
-## Full Compiled Document
-
-For the complete guide in one place: **`AGENTS.md`**
-
----
 
 ## Inputs Needed
 
@@ -192,7 +182,7 @@ For the complete guide in one place: **`AGENTS.md`**
 
 ### Reviewing an Existing API
 
-1. Run through all rules in `rules/` (or use `AGENTS.md`).
+1. Run through all rules in `rules/`.
 2. For each violation: state rule, explain why, give corrected endpoint.
 3. Summarize by severity: Critical (wrong method, verb in URL, 200 for errors), Major (no versioning, no pagination, inconsistent naming), Minor (nesting, missing PATCH).
 
