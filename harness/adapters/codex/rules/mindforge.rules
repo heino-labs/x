@@ -1,0 +1,13 @@
+# Mindforge Delivery Harness — Codex CLI command rules.
+# The G2 hook (`g2-gate.mjs --host codex`) denies the other spellings. The code host protection stays the hard stop.
+
+# K-06: no force push, no push to a protected branch, no merge on the code host.
+prefix_rule(pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--mirror", "--all"]], decision = "forbidden", justification = "K-06: force push is not allowed.")
+prefix_rule(pattern = ["git", "push", "origin", ["main", "develop", "master", "HEAD:main", "HEAD:develop"]], decision = "forbidden", justification = "K-06: push the task branch only.")
+prefix_rule(pattern = ["glab", "mr", "merge"], decision = "forbidden", justification = "K-06: a maintainer merges.")
+prefix_rule(pattern = ["gh", "pr", "merge"], decision = "forbidden", justification = "K-06: a maintainer merges.")
+
+# K-05: a person approves each external action.
+prefix_rule(pattern = ["git", "push"], decision = "prompt", justification = "G2 (K-05): approve this push.")
+prefix_rule(pattern = ["glab", "mr", ["create", "update", "note", "approve", "close", "reopen"]], decision = "prompt", justification = "G2 (K-05): approve this merge request action.")
+prefix_rule(pattern = ["gh", "pr", ["create", "edit", "comment", "review", "close", "reopen"]], decision = "prompt", justification = "G2 (K-05): approve this pull request action.")

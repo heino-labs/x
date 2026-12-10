@@ -1,0 +1,17 @@
+{
+    "id": "dev",
+    "version": "1.1.0",
+    "steps": [
+        { "id": "start", "kind": "fixed", "gives": ["package", "branch"], "judged_by": "check" },
+        { "id": "plan", "kind": "fixed", "gives": ["plan"], "judged_by": "person" },
+        { "id": "approve", "kind": "fixed", "needs": ["plan"], "gate": "G1", "gives": ["approval"], "judged_by": "person" },
+        { "id": "build", "kind": "default", "needs": ["approval"], "gives": ["commits", "results"], "judged_by": "check" },
+        { "id": "review", "kind": "default", "needs": ["commits"], "gives": ["findings"], "judged_by": "agent", "fresh": true, "when": "risk>=MEDIUM" },
+        { "id": "accept", "kind": "fixed", "needs": ["results"], "gives": ["requirements"], "judged_by": "agent", "fresh": true, "when": "risk>=HIGH" },
+        { "id": "evidence", "kind": "fixed", "needs": ["results"], "gate": "evidence", "gives": ["mr"], "judged_by": "server", "when": "risk>=HIGH" },
+        { "id": "deliver", "kind": "fixed", "needs": ["commits"], "gate": "G2", "gives": ["merge-request"], "judged_by": "person" }
+    ],
+    "returns": { "goal": "plan", "scope": "plan", "decision": "plan", "code": "build", "none": "build" },
+    "floors": ["**/migrations/**"],
+    "op_limits": { "files": 5, "lines": 100 }
+}

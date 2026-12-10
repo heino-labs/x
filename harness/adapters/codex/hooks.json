@@ -1,0 +1,50 @@
+{
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "apply_patch|Edit|Write",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"$(git rev-parse --show-toplevel)/.mindforge/harness/hooks/g1-gate.mjs\"",
+                        "timeout": 15,
+                        "statusMessage": "Mindforge G1 gate"
+                    }
+                ]
+            },
+            {
+                "matcher": "Bash|mcp__.*",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"$(git rev-parse --show-toplevel)/.mindforge/harness/hooks/g2-gate.mjs\" --host codex",
+                        "timeout": 15,
+                        "statusMessage": "Mindforge G2 gate"
+                    }
+                ]
+            }
+        ],
+        "SessionStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"$(git rev-parse --show-toplevel)/.mindforge/harness/hooks/session-start.mjs\"",
+                        "timeout": 15
+                    }
+                ]
+            }
+        ],
+        "UserPromptSubmit": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"$(git rev-parse --show-toplevel)/.mindforge/harness/hooks/human-turn.mjs\"",
+                        "timeout": 15
+                    }
+                ]
+            }
+        ]
+    }
+}

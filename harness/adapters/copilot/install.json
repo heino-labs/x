@@ -1,0 +1,21 @@
+{
+    "agent": "copilot",
+    "label": "GitHub Copilot",
+    "steps": [
+        {
+            "op": "copy",
+            "from": "../generic/skills/mindforge-task/SKILL.md",
+            "to": ".github/skills/mindforge-task/SKILL.md"
+        },
+        {
+            "op": "agents",
+            "from": "../claude/agents",
+            "to": ".github/agents",
+            "format": "copilot"
+        }
+    ],
+    "next": [
+        "Copilot has no harness hooks yet. The git hooks, CI, and the code host are the checks."
+    ],
+    "skills": ".github/skills"
+}

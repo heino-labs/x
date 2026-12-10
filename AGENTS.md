@@ -20,6 +20,7 @@ Read [README](./README.md) for setup and [CONTRIBUTING](./CONTRIBUTING.md) for c
 | CLI | [CLI](./.htplus/spec/cli/index.md) |
 | Development, PR, completion | [Workflow](./.htplus/spec/workflow/index.md) |
 | Reuse or cross-layer decisions | [Thinking guides](./.htplus/spec/guides/index.md) |
+| Mindforge harness (`harness/`, a separate product with its own rules) | [harness/README.md](./harness/README.md); in `harness/` run `node tools/check.mjs` and `node tools/test-hooks.mjs` |
 
 ## Core project rules
 

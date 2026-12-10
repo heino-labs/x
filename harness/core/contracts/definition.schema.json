@@ -1,0 +1,61 @@
+{
+    "$id": "definition.schema.json",
+    "title": "Work type definition",
+    "description": "The steps, outputs, gates, and floors of one work type. Written by the harness or the company layer.",
+    "type": "object",
+    "required": ["id", "version", "steps"],
+    "additionalProperties": false,
+    "properties": {
+        "$schema": { "type": "string" },
+        "id": { "$ref": "#/$defs/id" },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/step" } },
+        "returns": { "type": "object", "additionalProperties": { "$ref": "#/$defs/id" } },
+        "floors": { "$ref": "#/$defs/globs" },
+        "op_limits": { "$ref": "#/$defs/limits" },
+        "rules": { "type": "array", "items": { "$ref": "#/$defs/rule" } }
+    },
+    "$defs": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" },
+        "ids": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+        "paths": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "globs": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "limits": {
+            "type": "object",
+            "required": ["files", "lines"],
+            "additionalProperties": false,
+            "properties": { "files": { "type": "integer", "minimum": 1 }, "lines": { "type": "integer", "minimum": 1 } }
+        },
+        "step": {
+            "type": "object",
+            "required": ["id", "kind"],
+            "additionalProperties": false,
+            "properties": {
+                "id": { "$ref": "#/$defs/id" },
+                "kind": { "enum": ["fixed", "default"] },
+                "gives": { "$ref": "#/$defs/ids" },
+                "needs": { "$ref": "#/$defs/ids" },
+                "gate": { "enum": ["G1", "G2", "evidence"] },
+                "judged_by": { "enum": ["check", "agent", "person", "server"] },
+                "fresh": { "type": ["boolean", "string"], "pattern": "^risk>=(LOW|MEDIUM|HIGH|CRITICAL)$" },
+                "when": { "type": "string" },
+                "skills": { "$ref": "#/$defs/paths" },
+                "rules": { "$ref": "#/$defs/paths" },
+                "agents": { "$ref": "#/$defs/paths" },
+                "checks": { "$ref": "#/$defs/paths" }
+            }
+        },
+        "rule": {
+            "type": "object",
+            "required": ["id", "level", "file"],
+            "additionalProperties": false,
+            "properties": {
+                "id": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9-]*$" },
+                "level": { "enum": ["required", "advisory"] },
+                "steps": { "$ref": "#/$defs/ids" },
+                "paths": { "$ref": "#/$defs/globs" },
+                "file": { "type": "string", "minLength": 1 }
+            }
+        }
+    }
+}
