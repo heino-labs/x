@@ -1,0 +1,50 @@
+{
+    "agent": "claude",
+    "label": "Claude Code",
+    "steps": [
+        {
+            "op": "copy",
+            "from": "claude-rules.md",
+            "to": ".claude/rules/mindforge-harness.md"
+        },
+        {
+            "op": "drop-block",
+            "to": "CLAUDE.md"
+        },
+        {
+            "op": "merge-json",
+            "from": "mcp.harness.json",
+            "to": [
+                ".mcp.json"
+            ],
+            "if": "mcp"
+        },
+        {
+            "op": "merge-json",
+            "from": "settings.harness.json",
+            "to": [
+                ".claude/settings.json"
+            ]
+        },
+        {
+            "op": "copy",
+            "from": "../generic/skills/mindforge-task/SKILL.md",
+            "to": ".claude/skills/mindforge-task/SKILL.md"
+        },
+        {
+            "op": "agents",
+            "from": "agents",
+            "to": ".claude/agents",
+            "format": "claude",
+            "models": {
+                "fast": "haiku",
+                "standard": "sonnet",
+                "deep": "opus"
+            }
+        }
+    ],
+    "next": [
+        "Restart Claude Code in the project, so that it loads .claude/settings.json and the hooks."
+    ],
+    "skills": ".claude/skills"
+}

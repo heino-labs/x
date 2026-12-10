@@ -1,0 +1,26 @@
+{
+    "$id": "trail-event.schema.json",
+    "title": "Trail event",
+    "description": "One line of trail.jsonl. Append only. A reader skips a field that it does not know.",
+    "type": "object",
+    "required": ["at", "task", "event"],
+    "properties": {
+        "at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T" },
+        "task": { "type": "string" },
+        "event": { "enum": ["start", "route", "step", "gate", "check", "return", "escalate", "close"] },
+        "step": { "$ref": "definition.schema.json#/$defs/id" },
+        "route": { "enum": ["op", "task"] },
+        "def_hash": { "type": "string", "pattern": "^[0-9a-f]{12,64}$" },
+        "actor": { "type": "string" },
+        "tool": { "type": "string" },
+        "gate": { "enum": ["G1", "G2", "evidence"] },
+        "approval": { "enum": ["person", "policy"] },
+        "policy": { "type": "string" },
+        "outcome": { "enum": ["done", "escalated", "abandoned"] },
+        "from_op": { "type": "string" },
+        "reason": { "type": "string", "description": "The reason of a return, from the returns of the definition." },
+        "check": { "type": "string", "description": "The check ID of a check event." },
+        "exit": { "type": "integer", "description": "The exit code of the check." },
+        "proof": { "type": "string", "description": "What shows an output that the runtime cannot check." }
+    }
+}

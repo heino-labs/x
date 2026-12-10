@@ -1,0 +1,29 @@
+name: PR Harness
+
+on:
+  pull_request:
+    paths:
+      - 'harness/**'
+      - '.github/workflows/pr-harness.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  harness-checks:
+    name: Harness text and hook checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          # Matches the documented project CI image (harness/install.md §5).
+          node-version: '20'
+      - name: Text check
+        working-directory: harness
+        run: node tools/check.mjs
+      - name: Hook tests
+        working-directory: harness
+        run: node tools/test-hooks.mjs

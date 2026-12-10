@@ -1,0 +1,45 @@
+{
+    "agent": "codex",
+    "label": "Codex CLI",
+    "steps": [
+        {
+            "op": "snippet",
+            "from": "agents-md-snippet.md",
+            "to": "AGENTS.md"
+        },
+        {
+            "op": "merge-toml",
+            "from": "config.harness.toml",
+            "to": ".codex/config.toml",
+            "if": "mcp"
+        },
+        {
+            "op": "merge-json",
+            "from": "hooks.json",
+            "to": [
+                ".codex/hooks.json"
+            ]
+        },
+        {
+            "op": "copy",
+            "from": "rules/mindforge.rules",
+            "to": ".codex/rules/mindforge.rules"
+        },
+        {
+            "op": "copy",
+            "from": "../generic/skills/mindforge-task/SKILL.md",
+            "to": ".agents/skills/mindforge-task/SKILL.md"
+        },
+        {
+            "op": "agents",
+            "from": "../claude/agents",
+            "to": ".codex/agents",
+            "format": "codex"
+        }
+    ],
+    "next": [
+        "Trust the project in Codex, else Codex skips .codex/ (config, hooks, rules).",
+        "Run /hooks in Codex once and trust the Mindforge hooks."
+    ],
+    "skills": ".agents/skills"
+}

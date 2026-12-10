@@ -1,0 +1,13 @@
+{
+    "name": "mindforge-harness",
+    "version": "0.14.0",
+    "description": "Mindforge harness: the company workflow for AI coding tools. Install, upgrade, and check it in a project.",
+    "private": true,
+    "type": "module",
+    "bin": {
+        "mindforge-harness": "bin/mf.mjs"
+    },
+    "engines": {
+        "node": ">=18"
+    }
+}

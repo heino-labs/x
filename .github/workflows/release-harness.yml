@@ -1,0 +1,28 @@
+name: Release Harness
+
+# Publishes harness/ as the tag harness-v<version> (see harness/tools/release.sh).
+# Bump the version in harness/package.json, core/kernel.md and README.md, merge, then run this.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-harness
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # subtree split needs the full history.
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Check, split and tag
+        run: bash harness/tools/release.sh

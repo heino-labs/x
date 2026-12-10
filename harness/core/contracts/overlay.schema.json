@@ -1,0 +1,290 @@
+{
+    "$id": "overlay.schema.json",
+    "title": "Project overlay",
+    "description": "The part of the process that one project owns: slots, added steps, rules, floors, and commands. File: .mindforge/project.json.",
+    "type": "object",
+    "required": [
+        "extends"
+    ],
+    "additionalProperties": false,
+    "properties": {
+        "$schema": {
+            "type": "string"
+        },
+        "harness": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+\\.\\d+$",
+            "description": "The harness version of the last install or upgrade."
+        },
+        "extends": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*@\\d+$"
+        },
+        "kind": {
+            "enum": [
+                "maintenance",
+                "migration",
+                "new"
+            ]
+        },
+        "language": {
+            "type": "string",
+            "pattern": "^[a-z]{2}$"
+        },
+        "roles": {
+            "type": "array",
+            "items": {
+                "enum": [
+                    "dev",
+                    "test",
+                    "ba"
+                ]
+            }
+        },
+        "packs": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "string",
+                "pattern": "^\\d+\\.\\d+\\.\\d+$"
+            }
+        },
+        "source": {
+            "type": "object",
+            "required": [
+                "type"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "type": {
+                    "enum": [
+                        "prompt",
+                        "mindforge"
+                    ]
+                },
+                "server": {
+                    "type": "string"
+                },
+                "token_env": {
+                    "type": "string",
+                    "pattern": "^[A-Z][A-Z0-9_]*$"
+                }
+            }
+        },
+        "repositories": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "name",
+                    "path",
+                    "target"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                    "name": {
+                        "type": "string"
+                    },
+                    "path": {
+                        "type": "string"
+                    },
+                    "role": {
+                        "type": "string"
+                    },
+                    "target": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "slots": {
+            "type": "object",
+            "additionalProperties": {
+                "$ref": "#/$defs/slot"
+            }
+        },
+        "insert_before": {
+            "$ref": "#/$defs/inserts"
+        },
+        "insert_after": {
+            "$ref": "#/$defs/inserts"
+        },
+        "replace": {
+            "type": "object",
+            "additionalProperties": {
+                "$ref": "definition.schema.json#/$defs/step"
+            }
+        },
+        "rules": {
+            "type": "array",
+            "items": {
+                "$ref": "definition.schema.json#/$defs/rule"
+            }
+        },
+        "overrides": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "rule",
+                    "value"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                    "rule": {
+                        "type": "string"
+                    },
+                    "value": {
+                        "type": "string"
+                    },
+                    "source": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "lenses": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "id",
+                    "file",
+                    "signals"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                    },
+                    "file": {
+                        "type": "string"
+                    },
+                    "signals": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "required_lenses": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "required": [
+                    "lens",
+                    "scope"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                    "lens": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9-]*$"
+                    },
+                    "scope": {
+                        "type": "string",
+                        "pattern": "^[^/]+/.*$",
+                        "description": "<repo>/<path or glob>"
+                    },
+                    "reason": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "floors": {
+            "$ref": "definition.schema.json#/$defs/globs"
+        },
+        "op_limits": {
+            "$ref": "definition.schema.json#/$defs/limits"
+        },
+        "commands": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "string"
+            }
+        },
+        "checks": {
+            "type": "object",
+            "description": "Check ID → the command that proves a step output. Variables: {SID}, {TASK}, {BASE}, {REPORT}. `mf check` fills them.",
+            "additionalProperties": {
+                "type": "string",
+                "minLength": 1
+            }
+        },
+        "standalone": {
+            "type": "array",
+            "description": "Project skills and agents that a person calls outside the steps.",
+            "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+            }
+        },
+        "testing": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "new_tests": {
+                    "enum": [
+                        "always",
+                        "when-behavior-changes",
+                        "existing-only",
+                        "never"
+                    ]
+                },
+                "coverage_floor": {
+                    "type": [
+                        "integer",
+                        "null"
+                    ],
+                    "minimum": 0,
+                    "maximum": 100
+                },
+                "required_suites": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                }
+            }
+        },
+        "hosts": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            }
+        }
+    },
+    "$defs": {
+        "slot": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "skills": {
+                    "$ref": "definition.schema.json#/$defs/paths"
+                },
+                "rules": {
+                    "$ref": "definition.schema.json#/$defs/paths"
+                },
+                "agents": {
+                    "$ref": "definition.schema.json#/$defs/paths"
+                },
+                "always": {
+                    "type": "boolean"
+                },
+                "checks": {
+                    "$ref": "definition.schema.json#/$defs/paths"
+                }
+            }
+        },
+        "inserts": {
+            "type": "object",
+            "additionalProperties": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                    "$ref": "definition.schema.json#/$defs/step"
+                }
+            }
+        }
+    }
+}

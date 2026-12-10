@@ -1,0 +1,93 @@
+{
+    "permissions": {
+        "ask": [
+            "Bash(git push:*)",
+            "Bash(glab mr:*)",
+            "Bash(gh pr:*)",
+            "mcp__{{MCP_NAME}}__approve_plan",
+            "mcp__{{MCP_NAME}}__report_review",
+            "mcp__{{MCP_NAME}}__propose_finding",
+            "mcp__{{MCP_NAME}}__report_result"
+        ],
+        "deny": [
+            "Bash(git push --force:*)",
+            "Bash(git push -f:*)",
+            "Bash(git push origin main:*)",
+            "Bash(git push origin develop:*)",
+            "Bash(git push origin HEAD:main:*)",
+            "Bash(git push origin HEAD:develop:*)",
+            "Bash(glab mr merge:*)",
+            "Bash(gh pr merge:*)",
+            "Read(**/.env)",
+            "Read(**/.env.*)",
+            "Read(**/*.env)",
+            "Read(**/.mcp-token*)"
+        ]
+    },
+    "hooks": {
+        "PreToolUse": [
+            {
+                "matcher": "Edit|MultiEdit|Write|NotebookEdit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"$CLAUDE_PROJECT_DIR/.mindforge/harness/hooks/g1-gate.mjs\"",
+                        "onFailure": "block"
+                    }
+                ]
+            },
+            {
+                "matcher": "Bash|mcp__.*",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"$CLAUDE_PROJECT_DIR/.mindforge/harness/hooks/g2-gate.mjs\"",
+                        "onFailure": "block"
+                    }
+                ]
+            }
+        ],
+        "SessionStart": [
+            {
+                "matcher": "startup|resume|clear|compact",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"$CLAUDE_PROJECT_DIR/.mindforge/harness/hooks/session-start.mjs\""
+                    }
+                ]
+            }
+        ],
+        "PostToolUse": [
+            {
+                "matcher": "Edit|MultiEdit|Write|NotebookEdit",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"$CLAUDE_PROJECT_DIR/.mindforge/harness/hooks/after-edit.mjs\""
+                    }
+                ]
+            }
+        ],
+        "UserPromptSubmit": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"$CLAUDE_PROJECT_DIR/.mindforge/harness/hooks/human-turn.mjs\""
+                    }
+                ]
+            }
+        ],
+        "SubagentStart": [
+            {
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "node \"$CLAUDE_PROJECT_DIR/.mindforge/harness/hooks/subagent-start.mjs\""
+                    }
+                ]
+            }
+        ]
+    }
+}
