@@ -51,6 +51,9 @@ export async function loadLocale(language: string | undefined): Promise<void> {
     try {
         const module = await loader()
         i18n.addResourceBundle(code, 'translation', module.default, true, true)
+        if (primaryLanguage(i18n.language) === code && i18n.resolvedLanguage !== code) {
+            await i18n.changeLanguage(i18n.language)
+        }
     } catch (error) {
         console.error(error)
     }

@@ -13,6 +13,8 @@ import { toast } from '@/shared/lib/toast'
 import { formatLocalDateTime } from '@/shared/lib/date-time'
 import { Card } from '@/shared/ui/card'
 import { Input } from '@/shared/ui/input'
+import { Textarea } from '@/shared/ui/textarea'
+import { MAX_REPOSITORIES_PER_BATCH, parseRepositoryList } from './repository-coordinates'
 import { Button } from '@/shared/ui/button'
 import { githubSyncStatusLabel } from './status-label'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/ui/table'
@@ -29,6 +31,7 @@ export function GithubDiscoveryConfig({ layout = 'default' }: { layout?: 'defaul
     const workerStatus = useGithubSyncWorkerStatus()
     const mutations = useGithubDiscoveryMutations()
     const [repository, setRepository] = useState('')
+    const [addingRepositories, setAddingRepositories] = useState(false)
     const [mode, setMode] = useState<DiscoveryMode | null>(null)
     const [owner, setOwner] = useState('')
     const [ownerHours, setOwnerHours] = useState<number | ''>('')
@@ -70,24 +73,43 @@ export function GithubDiscoveryConfig({ layout = 'default' }: { layout?: 'defaul
 
     const addRepository = async (event: FormEvent) => {
         event.preventDefault()
-        const parts = repository
-            .trim()
-            .replace(/^https:\/\/github\.com\//i, '')
-            .replace(/\.git\/?$/i, '')
-            .replace(/\/$/, '')
-            .split('/')
-        if (parts.length !== 2 || !parts[0] || !parts[1]) {
+        const parsed = parseRepositoryList(repository)
+        if (parsed.valid.length === 0) {
             toast.error(t('githubSync.repositoryFormat'))
             return
         }
-        try {
-            await mutations.addRepository.mutateAsync({ ownerLogin: parts[0], repositoryName: parts[1] })
-            setRepository('')
-            setMode(null)
-            toast.success(t('githubSync.saved'))
-        } catch (error) {
-            toast.error(t('githubSync.saveFailed'), error instanceof Error ? error.message : '')
+        if (parsed.overLimit) {
+            toast.error(t('githubSync.repositoryBatchLimit', { limit: MAX_REPOSITORIES_PER_BATCH }))
+            return
         }
+
+        setAddingRepositories(true)
+        const failed: string[] = []
+        let lastError = ''
+        try {
+            for (const coordinate of parsed.valid) {
+                try {
+                    await mutations.addRepository.mutateAsync({
+                        ownerLogin: coordinate.ownerLogin,
+                        repositoryName: coordinate.repositoryName,
+                    })
+                } catch (error) {
+                    failed.push(coordinate.line)
+                    lastError = error instanceof Error ? error.message : ''
+                }
+            }
+        } finally {
+            setAddingRepositories(false)
+        }
+        const added = parsed.valid.length - failed.length
+        const remaining = [...failed, ...parsed.invalid]
+        setRepository(remaining.join('\n'))
+        if (remaining.length === 0) {
+            setMode(null)
+            toast.success(parsed.valid.length === 1 ? t('githubSync.saved') : t('githubSync.repositoryBatchAdded', { count: added }))
+            return
+        }
+        toast.error(t('githubSync.repositoryBatchResult', { added, failed: failed.length, invalid: parsed.invalid.length }), lastError)
     }
 
     const addOwner = async (event: FormEvent) => {
@@ -246,14 +268,18 @@ export function GithubDiscoveryConfig({ layout = 'default' }: { layout?: 'defaul
                     {mode === 'repository' ? (
                         <div>
                             <form onSubmit={addRepository} className="space-y-3">
-                                <Input
+                                <Textarea
                                     aria-label={t('githubSync.repository')}
-                                    placeholder="owner/repository"
+                                    placeholder={'owner/repository\nhttps://github.com/owner/repository'}
                                     value={repository}
                                     onChange={event => setRepository(event.target.value)}
+                                    rows={6}
                                     required
                                 />
-                                <Button type="submit" size="sm" className="sync-action" disabled={mutations.addRepository.isPending}>
+                                <p className="text-sm text-muted-foreground">
+                                    {t('githubSync.repositoryBatchHint', { limit: MAX_REPOSITORIES_PER_BATCH })}
+                                </p>
+                                <Button type="submit" size="sm" className="sync-action" disabled={addingRepositories}>
                                     {t('githubSync.add')}
                                 </Button>
                             </form>
