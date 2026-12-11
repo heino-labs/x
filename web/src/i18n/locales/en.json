@@ -402,6 +402,12 @@
         "latestTitle": "Latest Releases",
         "latestDescription": "Freshly published skills",
         "viewAll": "View All →",
+        "topPick": "Top pick",
+        "rank": "Rank {{rank}}",
+        "labelsTitle": "Popular labels",
+        "empty": "No skills yet",
+        "loadFailed": "Could not load skills",
+        "retry": "Retry",
         "quickStart": {
             "title": "Quick Start",
             "subtitle": "Quick start",

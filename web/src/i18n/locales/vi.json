@@ -402,6 +402,12 @@
         "latestTitle": "Mới phát hành",
         "latestDescription": "Skill vừa được xuất bản",
         "viewAll": "Xem tất cả →",
+        "topPick": "Nổi bật nhất",
+        "rank": "Hạng {{rank}}",
+        "labelsTitle": "Nhãn phổ biến",
+        "empty": "Chưa có skill nào",
+        "loadFailed": "Không tải được skill",
+        "retry": "Thử lại",
         "quickStart": {
             "title": "Bắt đầu nhanh",
             "subtitle": "Bắt đầu nhanh",

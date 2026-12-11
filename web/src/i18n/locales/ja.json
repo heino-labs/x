@@ -402,6 +402,12 @@
         "latestTitle": "最新リリース",
         "latestDescription": "新しく公開されたスキル",
         "viewAll": "すべて表示 →",
+        "topPick": "トップ",
+        "rank": "{{rank}} 位",
+        "labelsTitle": "人気のラベル",
+        "empty": "スキルはまだありません",
+        "loadFailed": "スキルを読み込めませんでした",
+        "retry": "再試行",
         "quickStart": {
             "title": "クイックスタート",
             "subtitle": "クイックスタート",
