@@ -267,4 +267,4 @@ command for each skill.
 
 ## License
 
-Apache-2.0. Copyright 2026 iFlytek Co., Ltd.
+Apache-2.0. Copyright 2026
