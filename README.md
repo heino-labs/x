@@ -165,26 +165,4 @@ SKILLHUB_PUBLISH_ALLOWED_FILE_EXTENSIONS=.md,.json,.xsd,.xsl,.dtd,.docx,.xlsx,.p
 | `SMOKE_ADMIN_USERNAME`, `SMOKE_ADMIN_PASSWORD` | Run the admin checks (skipped when unset) |
 | `SMOKE_ADMIN_CHECKS=false` | Never run the admin checks |
 
-## Architecture
-
-<div align="center">
-  <img src="./docs/skillhub/public/diagrams/architecture-overview.png" alt="HT PLUS architecture" width="900" />
-</div>
-
-| Part | Stack |
-|---|---|
-| Backend (`server/`) | Spring Boot 3.2.3, Java 21, multi-module Maven: `app`, `domain`, `auth`, `search`, `storage`, `infra`, `notification`, `github-sync` |
-| Data | PostgreSQL with Flyway migrations; PostgreSQL-based search; Redis for HTTP sessions |
-| Package storage | Local filesystem (default) or S3-compatible storage (`SKILLHUB_STORAGE_PROVIDER`) |
-| Web (`web/`) | React 19, TypeScript, Vite, TanStack Router and Query, Tailwind CSS, Radix UI, i18next (English, Vietnamese, Japanese) |
-| CLI (`cli/`) | TypeScript, built with Bun; published as `@htplus/skillhub` |
-| Scanner (`scanner/`) | Python security scanner for uploaded packages |
-| GitHub sync (`github-sync-go/`) | Go worker that imports skills from GitHub repositories |
-
-## Contributing
-
-See [CONTRIBUTING.md](./CONTRIBUTING.md). Report bugs in [Issues](https://github.com/heino-labs/x/issues) and ask questions in [Discussions](https://github.com/heino-labs/x/discussions).
-
-## License
-
 [Apache License 2.0](./LICENSE)
