@@ -4,8 +4,9 @@ import { inspectTargets, matchesTargetFilters } from './upgrade-service'
 import { classifySkillVersionChange, type SkillVersionChange } from './skill-version-order'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
-import { normalizeRegistry } from './registry-service'
+import { mapWithConcurrency, REGISTRY_LOOKUP_CONCURRENCY } from '../shared/concurrency'
 import type { GithubSource } from '../shared/github-source'
+import { normalizeRegistry } from './registry-service'
 
 export interface OutdatedOptions {
     /** Effective registry; only installations from this source are checked, as in `list`. */
@@ -57,26 +58,27 @@ type RemoteLookup = { resolved: ResolveResponse } | { error: CliError }
 export async function findOutdatedSkills(options: OutdatedOptions): Promise<OutdatedReport> {
     const registry = normalizeRegistry(options.registry)
     const inventory = await new InventoryStore(options.home).read()
-    const lookups = new Map<string, Promise<RemoteLookup>>()
     const items: OutdatedItem[] = []
     let checked = 0
     let failure: CliError | undefined
 
-    for (const item of inventory.items) {
-        if (normalizeRegistry(item.registry) !== registry) continue
-        if (options.namespace && item.namespace !== options.namespace) continue
+    const selected = inventory.items.filter(
+        item =>
+            normalizeRegistry(item.registry) === registry &&
+            (!options.namespace || item.namespace === options.namespace) &&
+            item.targets.some(target => matchesTargetFilters(target, options.agents, options.dir))
+    )
+    const lookupKey = (item: InventoryItem) => `${item.namespace}\u0000${item.slug}`
+    const unique = [...new Map(selected.map(item => [lookupKey(item), item])).values()]
+    const resolved = await mapWithConcurrency(unique, REGISTRY_LOOKUP_CONCURRENCY, item => lookupRemote(item, options.tokenForRegistry))
+    const lookups = new Map(unique.map((item, index) => [lookupKey(item), resolved[index]!]))
 
+    for (const item of selected) {
         for (const target of item.targets) {
             if (!matchesTargetFilters(target, options.agents, options.dir)) continue
             checked += 1
 
-            const key = `${item.namespace}\u0000${item.slug}`
-            let lookup = lookups.get(key)
-            if (!lookup) {
-                lookup = lookupRemote(item, options.tokenForRegistry)
-                lookups.set(key, lookup)
-            }
-            const remote = await lookup
+            const remote = lookups.get(lookupKey(item))!
             const base = {
                 coordinate: `@${item.namespace}/${item.slug}`,
                 registry: item.registry,

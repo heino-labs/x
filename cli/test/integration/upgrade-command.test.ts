@@ -472,7 +472,8 @@ describe('upgrade command', () => {
             { cwd: env.cwd }
         )
         expect(upgraded.exitCode).toBe(0)
-        expect(registry.received.resolves).toBe(5)
+        // One resolve per skill, not per target: the two split positions share it.
+        expect(registry.received.resolves).toBe(4)
         expect(registry.received.downloads).toBe(3)
         expect(await readFile(join(env.home, '.codex', 'skills', 'shared', 'SKILL.md'), 'utf-8')).toBe('# v2')
         expect(await readFile(join(env.home, '.claude', 'skills', 'shared', 'SKILL.md'), 'utf-8')).toBe('# v2')

@@ -12,6 +12,7 @@ import { installSkill } from './install-service'
 import { readInstalledSkillMetadata, sameInstalledSkillSource } from './installed-skill-metadata'
 import { compareSkillVersions, type SkillVersionOrder } from './skill-version-order'
 import { normalizeRegistry } from './registry-service'
+import { mapWithConcurrency, REGISTRY_LOOKUP_CONCURRENCY } from '../shared/concurrency'
 
 export const MAX_UPGRADE_SELECTION = 50
 
@@ -88,6 +89,21 @@ export async function planSkillUpgrades(options: UpgradeSelectionOptions): Promi
     const selected = selectInventoryItems(inventory.items, options)
     const items: UpgradePlanItem[] = []
 
+    // Resolve each skill once, not once per target, and overlap the network round trips.
+    const lookupKey = (item: InventoryItem) => `${normalizeRegistry(item.registry)}\u0000${item.namespace}\u0000${item.slug}`
+    const unique = [...new Map(selected.map(group => [lookupKey(group.item), group.item])).values()]
+    const lookups = await mapWithConcurrency(unique, REGISTRY_LOOKUP_CONCURRENCY, async item => {
+        try {
+            const resolved = options.resolveVersion
+                ? await options.resolveVersion(item)
+                : await new SkillHubClient(item.registry, await options.tokenForRegistry(item.registry)).resolve(item.namespace, item.slug)
+            return { resolved }
+        } catch (error) {
+            return { error }
+        }
+    })
+    const lookupByKey = new Map(unique.map((item, index) => [lookupKey(item), lookups[index]!]))
+
     // Each row has one actual release baseline, even when a coordinate has split versions.
     for (const selection of selected.flatMap(group =>
         group.targets.map(target => ({ item: { ...group.item, targets: [target] }, targets: [target] }))
@@ -111,10 +127,9 @@ export async function planSkillUpgrades(options: UpgradeSelectionOptions): Promi
                 inventory,
                 selection.targets.map(target => target.installDir)
             )
-            const token = await options.tokenForRegistry(selection.item.registry)
-            resolved = options.resolveVersion
-                ? await options.resolveVersion(selection.item)
-                : await new SkillHubClient(selection.item.registry, token).resolve(selection.item.namespace, selection.item.slug)
+            const lookup = lookupByKey.get(lookupKey(selection.item))!
+            if ('error' in lookup) throw lookup.error
+            resolved = lookup.resolved
         } catch (error) {
             items.push({
                 ...base,
