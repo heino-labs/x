@@ -369,6 +369,7 @@ skillhub:
         ai-defense-api-key: ${SKILLHUB_SCANNER_AI_DEFENSE_API_KEY:}
         virus-total: ${SKILLHUB_SCANNER_USE_VIRUSTOTAL:false}
         trigger: ${SKILLHUB_SCANNER_USE_TRIGGER:false}
+        osv: ${SKILLHUB_SCANNER_USE_OSV:true}
       policy:
         preset: ${SKILLHUB_SCANNER_POLICY_PRESET:balanced}
         custom-policy-path: ${SKILLHUB_SCANNER_CUSTOM_POLICY_PATH:}

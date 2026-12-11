@@ -6,7 +6,10 @@ RUN pip install --no-cache-dir --only-binary=:all: \
         "cisco-ai-skill-scanner==2.1.0" && \
     groupadd --system app && \
     useradd --system --gid app --home-dir /nonexistent --no-create-home app && \
-    install -d -o app -g app /tmp/skillhub-scans
+    install -d -o app -g app /tmp/skillhub-scans && \
+    install -d -m 0755 /etc/skillhub-scanner
+
+ENV SKILL_SCANNER_ALLOWED_ROOTS=/etc/skillhub-scanner
 
 COPY skillhub_scanner_app.py /app/skillhub_scanner_app.py
 

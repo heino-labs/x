@@ -76,7 +76,12 @@ public class SkillScannerAdapter implements SecurityScanner {
     }
 
     private SecurityVerdict mapVerdict(Boolean isSafe, String maxSeverity) {
-        if (Boolean.TRUE.equals(isSafe)) {
+        // The scanner's own is_safe means "no HIGH or CRITICAL finding", which equals the
+        // default fail-on-severity=high. A known max severity is judged against the configured
+        // threshold; a missing or unknown severity keeps the scanner's verdict.
+        Boolean reachesThreshold = scanOptions.reachesFailThreshold(maxSeverity);
+        boolean safe = reachesThreshold == null ? Boolean.TRUE.equals(isSafe) : !reachesThreshold;
+        if (safe) {
             return SecurityVerdict.SAFE;
         }
         if (maxSeverity == null) {

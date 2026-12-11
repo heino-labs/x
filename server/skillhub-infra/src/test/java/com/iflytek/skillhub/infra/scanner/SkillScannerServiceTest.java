@@ -92,12 +92,48 @@ class SkillScannerServiceTest {
         SkillScannerApiResponse response = service.scanUpload(Path.of("/tmp/demo.zip"), options);
 
         assertThat(response).isEqualTo(apiResponse);
-        assertThat(httpClient.lastMultipartUri).startsWith("http://scanner.test/scan-upload?");
-        assertThat(httpClient.lastMultipartUri).contains("use_llm=true");
-        assertThat(httpClient.lastMultipartUri).contains("llm_provider=openai");
+        // /scan-upload reads options from the multipart form only; nothing is duplicated in the query.
+        assertThat(httpClient.lastMultipartUri).isEqualTo("http://scanner.test/scan-upload");
         assertThat(httpClient.lastMultipartParts.getFirst("file")).isNotNull();
+        assertThat(httpClient.lastMultipartParts.getFirst("use_llm")).isEqualTo("true");
+        assertThat(httpClient.lastMultipartParts.getFirst("llm_provider")).isEqualTo("openai");
         assertThat(httpClient.lastMultipartParts.getFirst("llm_consensus_runs")).isEqualTo("1");
         assertThat(httpClient.lastMultipartParts.getFirst("policy")).isEqualTo("balanced");
+        assertThat(httpClient.lastMultipartParts.getFirst("use_osv")).isEqualTo("false");
+    }
+
+    @Test
+    void scanUpload_sendsOsvAndCustomPolicyPathAsFormParts() {
+        FakeHttpClient httpClient = new FakeHttpClient();
+        httpClient.multipartResponse = new SkillScannerApiResponse(
+                "scan-5", "test-skill", true, "SAFE", 0, null, 0.5, "2026-03-22T07:00:00");
+        SkillScannerService service = new SkillScannerService(
+                httpClient, "http://scanner.test", "/scan-upload", "/health");
+        ScanOptions options = new ScanOptions(true, false, "anthropic", 1, "strict", false,
+                false, "", false, false, true, "/etc/skillhub-scanner/policy.yaml", "high");
+
+        service.scanUpload(Path.of("/tmp/demo.zip"), options);
+
+        assertThat(httpClient.lastMultipartParts.getFirst("use_osv")).isEqualTo("true");
+        assertThat(httpClient.lastMultipartParts.getFirst("policy")).isEqualTo("/etc/skillhub-scanner/policy.yaml");
+    }
+
+    @Test
+    void scanDirectory_sendsOsvAndPresetWhenNoCustomPolicy() {
+        FakeHttpClient httpClient = new FakeHttpClient();
+        httpClient.postResponse = new SkillScannerApiResponse(
+                "scan-6", "test-skill", true, "SAFE", 0, null, 0.5, "2026-03-22T07:00:00");
+        SkillScannerService service = new SkillScannerService(
+                httpClient, "http://scanner.test", "/scan-upload", "/health");
+        ScanOptions options = new ScanOptions(true, false, "anthropic", 1, "strict", false,
+                false, "", false, false, true, "  ", "high");
+
+        service.scanDirectory("/tmp/demo", options);
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> body = (Map<String, Object>) httpClient.lastPostBody;
+        assertThat(body.get("use_osv")).isEqualTo(true);
+        assertThat(body.get("policy")).isEqualTo("strict");
     }
 
     @Test
