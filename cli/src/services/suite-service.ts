@@ -13,7 +13,7 @@ import {
     type InventorySuite,
     type InventoryTarget
 } from '../stores/inventory-store'
-import { CliError } from '../shared/errors'
+import { CliError, errorMessage } from '../shared/errors'
 import { EXIT } from '../shared/constants'
 import { installSkill } from './install-service'
 import { pathExists, userStateDir } from '../platform/paths'
@@ -810,7 +810,7 @@ async function rollbackTransaction(
             await renameOperation(item.backupDir, item.target.installDir)
             item.moved = false
         } catch (error) {
-            failures.push({ path: item.backupDir, error: describe(error) })
+            failures.push({ path: item.backupDir, error: errorMessage(error) })
         }
     }
     for (const item of [...prepared].reverse()) {
@@ -820,12 +820,12 @@ async function rollbackTransaction(
             item.committed = false
             item.backupDir = undefined
         } catch (error) {
-            failures.push({ path: item.backupDir ?? item.installDir, error: describe(error) })
+            failures.push({ path: item.backupDir ?? item.installDir, error: errorMessage(error) })
         }
     }
     if (failures.length > 0) {
         throw new CliError('Suite installation failed and rollback was incomplete', EXIT.filesystem, {
-            originalError: describe(originalError),
+            originalError: errorMessage(originalError),
             rollbackFailures: failures,
             next: 'restore the retained backup directories before retrying'
         })
@@ -924,8 +924,4 @@ async function acquireSuiteOperationLock(
         }
         throw error
     }
-}
-
-function describe(error: unknown): string {
-    return error instanceof Error ? error.message : String(error)
 }

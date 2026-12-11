@@ -7,7 +7,7 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join, relative, resolve } from 'node:path'
 import { SkillHubClient } from '../clients/htplus-client'
 import { InventoryStore, InventoryCommitUnknownError } from '../stores/inventory-store'
-import { CliError } from '../shared/errors'
+import { CliError, errorMessage } from '../shared/errors'
 import { EXIT } from '../shared/constants'
 import { extractZip } from '../platform/archive'
 import { readBoundedResponseBody } from '../platform/download'
@@ -436,7 +436,7 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
             try {
                 await observer?.afterInventoryCommit?.()
             } catch (error) {
-                warn({ stage: 'afterInventoryCommit', message: describeError(error) })
+                warn({ stage: 'afterInventoryCommit', message: errorMessage(error) })
             }
             for (const item of staged) {
                 if (!item.backupDir) continue
@@ -447,7 +447,7 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
                     await rm(path, { recursive: true, force: true })
                     item.backupDir = null
                 } catch (error) {
-                    cleanupError = describeError(error)
+                    cleanupError = errorMessage(error)
                     warn({ stage: 'backupCleanup', path, message: cleanupError })
                 }
                 try {
@@ -457,7 +457,7 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
                         ...(cleanupError === undefined ? {} : { error: cleanupError })
                     })
                 } catch (error) {
-                    warn({ stage: 'cleanupResult', path, message: describeError(error) })
+                    warn({ stage: 'cleanupResult', path, message: errorMessage(error) })
                 }
             }
         } catch (error) {
@@ -473,7 +473,7 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
                 })
             }
             if (inventoryCommitted) {
-                warn({ stage: 'afterInventoryCommit', message: describeError(error) })
+                warn({ stage: 'afterInventoryCommit', message: errorMessage(error) })
             } else {
                 const rollbackFailures: Array<{ operation: string; path: string; error: string }> = []
                 for (const item of [...staged].reverse()) {
@@ -486,7 +486,7 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
                             rollbackFailures.push({
                                 operation: 'remove replacement',
                                 path: item.skillDir,
-                                error: describeError(rollbackError)
+                                error: errorMessage(rollbackError)
                             })
                         }
                     }
@@ -500,14 +500,14 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
                             rollbackFailures.push({
                                 operation: 'restore backup',
                                 path: backupDir,
-                                error: describeError(rollbackError)
+                                error: errorMessage(rollbackError)
                             })
                         }
                     }
                 }
                 if (rollbackFailures.length > 0) {
                     throw new CliError('installation failed and rollback was incomplete', EXIT.filesystem, {
-                        originalError: describeError(error),
+                        originalError: errorMessage(error),
                         rollbackFailures,
                         retainedBackups: staged.flatMap(item => (item.backupDir ? [item.backupDir] : [])),
                         next: 'restore the retained backup directories before retrying'
@@ -520,7 +520,7 @@ export async function installSkill(options: InstallOptions): Promise<InstallResu
                 try {
                     await release()
                 } catch (error) {
-                    warnings.push(`target lock cleanup failed: ${describeError(error)}`)
+                    warnings.push(`target lock cleanup failed: ${errorMessage(error)}`)
                 }
             }
         }
@@ -549,10 +549,6 @@ function inventoryChangedError(): CliError {
     return new CliError('installed skill records changed before commit', EXIT.validation, {
         next: 'reload the installed skill and create a new plan before retrying'
     })
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error)
 }
 
 async function assertReplaceableInstallation(

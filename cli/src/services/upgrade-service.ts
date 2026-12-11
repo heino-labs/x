@@ -1,6 +1,6 @@
 import { assertDirectTargetOwnership } from './inventory-ownership'
-import { isAbsolute, relative, resolve } from 'node:path'
-import { canonicalizeExistingPath, pathExists } from '../platform/paths'
+import { isAbsolute, resolve } from 'node:path'
+import { canonicalizeExistingPath, isSameOrWithin, pathExists } from '../platform/paths'
 import { SkillHubClient, type ResolveResponse } from '../clients/htplus-client'
 import { InventoryStore, type InventoryItem, type InventoryTarget } from '../stores/inventory-store'
 import { CliError } from '../shared/errors'
@@ -11,6 +11,7 @@ import { snapshotInstalledSkillDirectory } from './installed-skill-snapshot'
 import { installSkill } from './install-service'
 import { readInstalledSkillMetadata, sameInstalledSkillSource } from './installed-skill-metadata'
 import { compareSkillVersions, type SkillVersionOrder } from './skill-version-order'
+import { normalizeRegistry } from './registry-service'
 
 export const MAX_UPGRADE_SELECTION = 50
 
@@ -417,13 +418,4 @@ export function matchesTargetFilters(target: InventoryTarget, agents?: string[],
     const installPath = resolve(target.installDir)
     const rootPath = resolve(target.rootDir)
     return isSameOrWithin(filterPath, installPath) || isSameOrWithin(filterPath, rootPath)
-}
-
-function isSameOrWithin(parent: string, candidate: string): boolean {
-    const rel = relative(parent, candidate)
-    return rel === '' || (!rel.startsWith('..') && !rel.startsWith('/') && !rel.startsWith('\\'))
-}
-
-function normalizeRegistry(registry: string): string {
-    return registry.replace(/\/+$/, '')
 }

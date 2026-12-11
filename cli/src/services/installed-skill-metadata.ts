@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathExists } from '../platform/paths'
+import { normalizeRegistry } from './registry-service'
 
 export interface InstalledSkillIdentity {
     registry: string
@@ -74,10 +75,6 @@ export function sameInstalledSkillSource(left: InstalledSkillIdentity, right: In
         left.namespace === right.namespace &&
         left.slug === right.slug
     )
-}
-
-function normalizeRegistry(registry: string): string {
-    return registry.replace(/\/+$/, '')
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

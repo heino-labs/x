@@ -1,5 +1,5 @@
 import { EXIT, CLI_PACKAGE_NAME } from '../shared/constants'
-import { CliError } from '../shared/errors'
+import { CliError, errorMessage } from '../shared/errors'
 
 const DEFAULT_NPM_REGISTRY = 'https://registry.npmjs.org'
 
@@ -62,7 +62,7 @@ export class NpmRegistryClient {
                 const isTimeout = error instanceof Error && error.name === 'AbortError'
                 throw new CliError('npm registry unreachable', EXIT.network, {
                     registry,
-                    cause: error instanceof Error ? error.message : String(error),
+                    cause: errorMessage(error),
                     next: isTimeout
                         ? 'check npm registry connectivity or proxy settings and retry'
                         : 'check npm registry/proxy configuration and retry'
@@ -77,7 +77,7 @@ export class NpmRegistryClient {
             } catch (error) {
                 throw new CliError('npm registry response invalid', EXIT.network, {
                     registry,
-                    cause: error instanceof Error ? error.message : String(error)
+                    cause: errorMessage(error)
                 })
             }
             if (typeof body !== 'object' || body === null || !('version' in body) || typeof body.version !== 'string') {

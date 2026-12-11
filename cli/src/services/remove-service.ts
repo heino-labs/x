@@ -1,8 +1,8 @@
 import { assertDirectTargetOwnership } from './inventory-ownership'
 import { captureInstallInventory } from './inventory-cas'
-import { canonicalizeExistingPath } from '../platform/paths'
+import { canonicalizeExistingPath, isSameOrWithin } from '../platform/paths'
 import { rm, stat } from 'node:fs/promises'
-import { relative, isAbsolute } from 'node:path'
+import { relative } from 'node:path'
 import { InventoryStore } from '../stores/inventory-store'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
@@ -13,8 +13,7 @@ import { acquireSkillTargetLock } from './skill-target-lock'
  * Prevents path traversal attacks during remove operations.
  */
 function isPathUnder(child: string, parent: string): boolean {
-    const rel = relative(parent, child)
-    return !rel.startsWith('..') && !isAbsolute(rel) && rel.length > 0
+    return relative(parent, child) !== '' && isSameOrWithin(parent, child)
 }
 
 export interface RemoveLocalOptions {

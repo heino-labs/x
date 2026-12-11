@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process'
 import type { ChildProcess, SpawnOptions } from 'node:child_process'
+import { errorMessage } from '../shared/errors'
 
 export interface UpdaterRunResult {
     success: boolean
@@ -41,7 +42,7 @@ export async function runUpdateCommand(command: readonly string[]): Promise<Upda
     } catch (error) {
         return {
             success: false,
-            output: error instanceof Error ? error.message : String(error)
+            output: errorMessage(error)
         }
     }
 }

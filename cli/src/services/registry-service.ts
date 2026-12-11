@@ -34,6 +34,6 @@ export function resolveToken(
     return resolveTokenWithSource(args, env, storedToken)?.token
 }
 
-function normalizeRegistry(registry: string): string {
+export function normalizeRegistry(registry: string): string {
     return registry.replace(/\/+$/, '')
 }

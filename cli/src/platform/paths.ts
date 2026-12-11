@@ -50,11 +50,13 @@ export async function applyCredentialPermissions(path: string): Promise<void> {
     await chmod(path, 0o600)
 }
 
-/** Inputs must be canonical absolute paths. Compare segments, not string prefixes. */
+/** Inputs must be absolute paths. Compare segments, not string prefixes, so `..x` is a child and other drives are not. */
+export function isSameOrWithin(parent: string, child: string): boolean {
+    const rel = relative(parent, child)
+    return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`))
+}
+
+/** Inputs must be canonical absolute paths. */
 export function pathsOverlap(left: string, right: string): boolean {
-    const contains = (parent: string, child: string) => {
-        const rel = relative(parent, child)
-        return rel === '' || (!isAbsolute(rel) && rel !== '..' && !rel.startsWith(`..${sep}`))
-    }
-    return contains(left, right) || contains(right, left)
+    return isSameOrWithin(left, right) || isSameOrWithin(right, left)
 }

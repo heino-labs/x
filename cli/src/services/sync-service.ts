@@ -13,6 +13,7 @@ import { compareSkillVersions } from './skill-version-order'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
 import { inspectPackagedExamples, type ExamplesPreflight } from './skill-examples-preflight'
+import { normalizeRegistry } from './registry-service'
 
 export type SyncStatus = 'up-to-date' | 'update-available' | 'local-changed' | 'blocked' | 'orphaned' | 'not-installed'
 
@@ -451,8 +452,4 @@ function baseEntry(remote: NamespaceSyncItem, status: SyncStatus): SyncStatusEnt
         remoteVersion: remote.version,
         changedFiles: []
     }
-}
-
-function normalizeRegistry(registry: string): string {
-    return registry.replace(/\/+$/, '')
 }

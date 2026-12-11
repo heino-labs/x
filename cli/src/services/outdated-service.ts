@@ -4,6 +4,7 @@ import { inspectTargets, matchesTargetFilters } from './upgrade-service'
 import { classifySkillVersionChange, type SkillVersionChange } from './skill-version-order'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
+import { normalizeRegistry } from './registry-service'
 import type { GithubSource } from '../shared/github-source'
 
 export interface OutdatedOptions {
@@ -161,8 +162,4 @@ async function inspectLocalState(
             changedFiles: []
         }
     }
-}
-
-function normalizeRegistry(registry: string): string {
-    return registry.replace(/\/+$/, '')
 }
