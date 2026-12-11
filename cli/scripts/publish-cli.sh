@@ -241,7 +241,7 @@ NEW_VERSION="$NEW_VERSION" PACKAGE_JSON="$PACKAGE_JSON" node -e "
   const fs = require('fs');
   const pkg = JSON.parse(fs.readFileSync(process.env.PACKAGE_JSON, 'utf8'));
   pkg.version = process.env.NEW_VERSION;
-  fs.writeFileSync(process.env.PACKAGE_JSON, JSON.stringify(pkg, null, 2) + '\n');
+  fs.writeFileSync(process.env.PACKAGE_JSON, JSON.stringify(pkg, null, 4) + '\n');
 "
 
 log_stage "regenerating pkg-info.ts with new version"

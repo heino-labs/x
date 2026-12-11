@@ -23,130 +23,126 @@ import { startFakeRegistry } from '../helpers/fake-registry'
 import { runCli } from '../helpers/run-cli'
 
 function makeSkillZipWithBody(body: string): Uint8Array {
-  return zipSync({ 'SKILL.md': strToU8(body) })
+    return zipSync({ 'SKILL.md': strToU8(body) })
 }
 
 let registry: Awaited<ReturnType<typeof startFakeRegistry>> | undefined
 
 afterEach(() => {
-  registry?.stop()
-  registry = undefined
+    registry?.stop()
+    registry = undefined
 })
 
 describe('version upgrade flow', () => {
-  // -------------------------------------------------------------------------
-  // VU1 — full upgrade lifecycle:
-  //   1. Registry serves pdf-parser@1.0.0 → install → metadata=v1, content=v1
-  //   2. The same registry serves pdf-parser@2.0.0
-  //   3. Install --force from the same source identity
-  //   4. metadata.json, inventory.json AND on-disk SKILL.md all reflect v2
-  // -------------------------------------------------------------------------
-  test('VU1 install v1 then upgrade to v2 with --force replaces metadata, inventory, and content', async () => {
-    const env = await createTempHome()
+    // -------------------------------------------------------------------------
+    // VU1 — full upgrade lifecycle:
+    //   1. Registry serves pdf-parser@1.0.0 → install → metadata=v1, content=v1
+    //   2. The same registry serves pdf-parser@2.0.0
+    //   3. Install --force from the same source identity
+    //   4. metadata.json, inventory.json AND on-disk SKILL.md all reflect v2
+    // -------------------------------------------------------------------------
+    test('VU1 install v1 then upgrade to v2 with --force replaces metadata, inventory, and content', async () => {
+        const env = await createTempHome()
 
-    // --- Stage 1: install v1 ----------------------------------------------
-    const skill = {
-      namespace: 'global',
-      slug: 'pdf-parser',
-      version: '1.0.0',
-      versionId: 1,
-      zipBytes: makeSkillZipWithBody('# pdf-parser v1\n\nVersion one body.')
-    }
-    registry = await startFakeRegistry({
-      token: 'sk_ok',
-      user: { handle: 'u1', displayName: 'User One' },
-      skills: [skill]
+        // --- Stage 1: install v1 ----------------------------------------------
+        const skill = {
+            namespace: 'global',
+            slug: 'pdf-parser',
+            version: '1.0.0',
+            versionId: 1,
+            zipBytes: makeSkillZipWithBody('# pdf-parser v1\n\nVersion one body.')
+        }
+        registry = await startFakeRegistry({
+            token: 'sk_ok',
+            user: { handle: 'u1', displayName: 'User One' },
+            skills: [skill]
+        })
+        await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
+
+        const installDir = join(env.cwd, 'skills-upgrade')
+        await mkdir(installDir, { recursive: true })
+
+        const r1 = await runCli(['install', 'pdf-parser', '--dir', installDir, '--registry', registry.url, '--token', 'sk_ok'], {
+            HOME: env.home,
+            USERPROFILE: env.home
+        })
+        expect(r1.exitCode).toBe(0)
+
+        const skillFile = join(installDir, 'pdf-parser', 'SKILL.md')
+        const metaPath = join(installDir, 'pdf-parser', '.skillhub', 'metadata.json')
+        const inventoryPath = join(env.home, '.skillhub', 'inventory.json')
+
+        {
+            const meta = JSON.parse(await readFile(metaPath, 'utf-8'))
+            expect(meta.version).toBe('1.0.0')
+            const body = await readFile(skillFile, 'utf-8')
+            expect(body).toContain('Version one body.')
+        }
+
+        // --- Stage 2: publish v2 from the same source --------------------------
+        skill.version = '2.0.0'
+        skill.versionId = 2
+        skill.zipBytes = makeSkillZipWithBody('# pdf-parser v2\n\nVersion two body.')
+
+        const r2 = await runCli(['install', 'pdf-parser', '--dir', installDir, '--registry', registry.url, '--token', 'sk_ok', '--force'], {
+            HOME: env.home,
+            USERPROFILE: env.home
+        })
+        expect(r2.exitCode).toBe(0)
+
+        // --- Stage 3: assert end state ----------------------------------------
+        const finalMeta = JSON.parse(await readFile(metaPath, 'utf-8'))
+        expect(finalMeta.version).toBe('2.0.0')
+        expect(finalMeta.registry).toBe(registry.url)
+
+        const finalBody = await readFile(skillFile, 'utf-8')
+        expect(finalBody).toContain('Version two body.')
+        expect(finalBody).not.toContain('Version one body.')
+
+        const inventory = JSON.parse(await readFile(inventoryPath, 'utf-8')) as {
+            records: Array<{ namespace: string; slug: string; version: string; targets: Array<{ installDir: string; version: string }> }>
+        }
+        const matching = inventory.records.filter(i => i.namespace === 'global' && i.slug === 'pdf-parser')
+        expect(matching).toHaveLength(1) // no duplicate v1 entry
+        expect(matching[0]?.targets[0]?.version).toBe('2.0.0')
     })
-    await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
-    const installDir = join(env.cwd, 'skills-upgrade')
-    await mkdir(installDir, { recursive: true })
+    // -------------------------------------------------------------------------
+    // VU2 — version pinning:
+    //   `install --version=X` must forward ?version=X to /resolve so the
+    //   registry can serve the requested bundle. The fake registry captures
+    //   the resolve query for assertion.
+    // -------------------------------------------------------------------------
+    test('VU2 --version pins resolve to the requested version string', async () => {
+        const env = await createTempHome()
+        registry = await startFakeRegistry({
+            token: 'sk_ok',
+            user: { handle: 'u1', displayName: 'User One' },
+            skills: [
+                {
+                    namespace: 'global',
+                    slug: 'pdf-parser',
+                    version: '1.5.0',
+                    zipBytes: makeSkillZipWithBody('# pinned')
+                }
+            ]
+        })
+        await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
 
-    const r1 = await runCli(
-      ['install', 'pdf-parser', '--dir', installDir, '--registry', registry.url, '--token', 'sk_ok'],
-      { HOME: env.home, USERPROFILE: env.home }
-    )
-    expect(r1.exitCode).toBe(0)
+        const installDir = join(env.cwd, 'skills-pin')
+        await mkdir(installDir, { recursive: true })
 
-    const skillFile = join(installDir, 'pdf-parser', 'SKILL.md')
-    const metaPath = join(installDir, 'pdf-parser', '.skillhub', 'metadata.json')
-    const inventoryPath = join(env.home, '.skillhub', 'inventory.json')
+        const result = await runCli(
+            ['install', 'pdf-parser', '--version', '1.5.0', '--dir', installDir, '--registry', registry.url, '--token', 'sk_ok'],
+            { HOME: env.home, USERPROFILE: env.home }
+        )
 
-    {
-      const meta = JSON.parse(await readFile(metaPath, 'utf-8'))
-      expect(meta.version).toBe('1.0.0')
-      const body = await readFile(skillFile, 'utf-8')
-      expect(body).toContain('Version one body.')
-    }
+        expect(result.exitCode).toBe(0)
+        expect(registry.received.resolve?.namespace).toBe('global')
+        expect(registry.received.resolve?.slug).toBe('pdf-parser')
+        expect(registry.received.resolve?.version).toBe('1.5.0')
 
-    // --- Stage 2: publish v2 from the same source --------------------------
-    skill.version = '2.0.0'
-    skill.versionId = 2
-    skill.zipBytes = makeSkillZipWithBody('# pdf-parser v2\n\nVersion two body.')
-
-    const r2 = await runCli(
-      ['install', 'pdf-parser', '--dir', installDir, '--registry', registry.url, '--token', 'sk_ok', '--force'],
-      { HOME: env.home, USERPROFILE: env.home }
-    )
-    expect(r2.exitCode).toBe(0)
-
-    // --- Stage 3: assert end state ----------------------------------------
-    const finalMeta = JSON.parse(await readFile(metaPath, 'utf-8'))
-    expect(finalMeta.version).toBe('2.0.0')
-    expect(finalMeta.registry).toBe(registry.url)
-
-    const finalBody = await readFile(skillFile, 'utf-8')
-    expect(finalBody).toContain('Version two body.')
-    expect(finalBody).not.toContain('Version one body.')
-
-    const inventory = JSON.parse(await readFile(inventoryPath, 'utf-8')) as {
-      records: Array<{ namespace: string; slug: string; version: string; targets: Array<{ installDir: string; version: string }> }>
-    }
-    const matching = inventory.records.filter(i => i.namespace === 'global' && i.slug === 'pdf-parser')
-    expect(matching).toHaveLength(1) // no duplicate v1 entry
-    expect(matching[0]?.targets[0]?.version).toBe('2.0.0')
-  })
-
-  // -------------------------------------------------------------------------
-  // VU2 — version pinning:
-  //   `install --version=X` must forward ?version=X to /resolve so the
-  //   registry can serve the requested bundle. The fake registry captures
-  //   the resolve query for assertion.
-  // -------------------------------------------------------------------------
-  test('VU2 --version pins resolve to the requested version string', async () => {
-    const env = await createTempHome()
-    registry = await startFakeRegistry({
-      token: 'sk_ok',
-      user: { handle: 'u1', displayName: 'User One' },
-      skills: [{
-        namespace: 'global',
-        slug: 'pdf-parser',
-        version: '1.5.0',
-        zipBytes: makeSkillZipWithBody('# pinned')
-      }]
+        const meta = JSON.parse(await readFile(join(installDir, 'pdf-parser', '.skillhub', 'metadata.json'), 'utf-8'))
+        expect(meta.version).toBe('1.5.0')
     })
-    await runCli(['login', '--registry', registry.url, '--token', 'sk_ok'], { HOME: env.home, USERPROFILE: env.home })
-
-    const installDir = join(env.cwd, 'skills-pin')
-    await mkdir(installDir, { recursive: true })
-
-    const result = await runCli(
-      [
-        'install', 'pdf-parser',
-        '--version', '1.5.0',
-        '--dir', installDir,
-        '--registry', registry.url,
-        '--token', 'sk_ok'
-      ],
-      { HOME: env.home, USERPROFILE: env.home }
-    )
-
-    expect(result.exitCode).toBe(0)
-    expect(registry.received.resolve?.namespace).toBe('global')
-    expect(registry.received.resolve?.slug).toBe('pdf-parser')
-    expect(registry.received.resolve?.version).toBe('1.5.0')
-
-    const meta = JSON.parse(await readFile(join(installDir, 'pdf-parser', '.skillhub', 'metadata.json'), 'utf-8'))
-    expect(meta.version).toBe('1.5.0')
-  })
 })

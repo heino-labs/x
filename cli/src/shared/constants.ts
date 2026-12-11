@@ -4,10 +4,10 @@ export const DEFAULT_REGISTRY: string = BUILD_DEFAULT_REGISTRY
 export const CLI_VERSION: string = PKG_VERSION
 export const CLI_PACKAGE_NAME: string = PKG_NAME
 export const EXIT = {
-  generic: 1,
-  auth: 2,
-  network: 3,
-  filesystem: 4,
-  usage: 5,
-  validation: 6
+    generic: 1,
+    auth: 2,
+    network: 3,
+    filesystem: 4,
+    usage: 5,
+    validation: 6
 } as const

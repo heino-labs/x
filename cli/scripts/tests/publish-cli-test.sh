@@ -1,13 +1,4 @@
 #!/usr/bin/env bash
-
-# Integration tests for cli/scripts/publish-cli.sh.
-#
-# The script runs local build-and-test (lint, typecheck, test, build), bumps
-# cli/package.json, pushes a `release/cli-vX.Y.Z` branch, and opens a PR via
-# `gh pr create`. These tests build a self-contained fake repo per scenario,
-# using a real bare repository as origin so git fetch/pull/push are actually
-# exercised. `bun` and `gh` are stubbed to keep the heavy steps deterministic.
-
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
