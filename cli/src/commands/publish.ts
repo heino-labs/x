@@ -1,9 +1,7 @@
 import { stat, readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
-import { ConfigStore } from '../stores/config-store'
-import { CredentialsStore } from '../stores/credentials-store'
 import { SkillHubClient } from '../clients/htplus-client'
-import { resolveRegistry, resolveToken } from '../services/registry-service'
+import { resolveCommandContext } from '../services/registry-context'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
 import { createZip, isZipFile } from '../platform/archive'
@@ -30,10 +28,7 @@ export async function publishCommand(path: string, options: PublishCommandOption
         throw new CliError(`path not found: ${path}`, EXIT.filesystem, { path })
     }
 
-    const configStore = new ConfigStore()
-    const credentialsStore = new CredentialsStore()
-    const registry = resolveRegistry(options, process.env, await configStore.read())
-    const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+    const { registry, token } = await resolveCommandContext(options)
     const namespace = options.namespace ?? 'global'
     const visibility = options.visibility ?? 'public'
     const changelog = String(options.changelog ?? '').trim()

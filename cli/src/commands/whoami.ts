@@ -1,7 +1,5 @@
 import { SkillHubClient } from '../clients/htplus-client'
-import { ConfigStore } from '../stores/config-store'
-import { CredentialsStore } from '../stores/credentials-store'
-import { resolveRegistry, resolveToken } from '../services/registry-service'
+import { resolveCommandContext } from '../services/registry-context'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
 
@@ -12,10 +10,7 @@ export interface WhoamiCommandOptions {
 }
 
 export async function whoamiCommand(options: WhoamiCommandOptions): Promise<string> {
-    const configStore = new ConfigStore()
-    const credentialsStore = new CredentialsStore()
-    const registry = resolveRegistry(options, process.env, await configStore.read())
-    const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+    const { registry, token } = await resolveCommandContext(options)
     if (!token) {
         throw new CliError('not logged in', EXIT.auth, { registry, next: 'run `htplus login`' })
     }

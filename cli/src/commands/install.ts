@@ -1,6 +1,4 @@
-import { ConfigStore } from '../stores/config-store'
-import { CredentialsStore } from '../stores/credentials-store'
-import { resolveRegistry, resolveToken } from '../services/registry-service'
+import { resolveCommandContext } from '../services/registry-context'
 import { installSkill } from '../services/install-service'
 import { resolveInstallTargets } from '../agents/resolver'
 import { CliError } from '../shared/errors'
@@ -86,10 +84,7 @@ export async function installCommand(skillNameArg: string, options: InstallComma
     const promptScope = deps.promptScope ?? defaultPromptScope
     const effectiveScope = await resolveEffectiveScope(options, { isTTY, promptScope })
 
-    const configStore = new ConfigStore()
-    const credentialsStore = new CredentialsStore()
-    const registry = resolveRegistry(options, process.env, await configStore.read())
-    const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+    const { registry, token } = await resolveCommandContext(options)
 
     const { namespace, slug } = resolveSkillName(skillNameArg, options.namespace)
 

@@ -1,9 +1,7 @@
 import { resolveInstallTargets } from '../agents/resolver'
 import { SkillHubClient } from '../clients/htplus-client'
 import { installRepositoryPlan } from '../services/repository-install-service'
-import { resolveRegistry, resolveToken } from '../services/registry-service'
-import { ConfigStore } from '../stores/config-store'
-import { CredentialsStore } from '../stores/credentials-store'
+import { resolveCommandContext } from '../services/registry-context'
 import { EXIT } from '../shared/constants'
 import { CliError } from '../shared/errors'
 import { computeStrictIsTTY } from '../shared/tty'
@@ -29,8 +27,7 @@ export async function repositoryCommand(action: string, repositoryId: string, op
         json: Boolean(options.json)
     })
     const scope = action === 'install' ? await resolveEffectiveScope(options, { isTTY, promptScope: defaultPromptScope }) : undefined
-    const registry = resolveRegistry(options, process.env, await new ConfigStore().read())
-    const token = resolveToken(options, process.env, await new CredentialsStore().getToken(registry))
+    const { registry, token } = await resolveCommandContext(options)
     const plan = await new SkillHubClient(registry, token).repositoryInstallPlan(repositoryId)
     if (action !== 'install') {
         const tokenForRegistry = async () => token

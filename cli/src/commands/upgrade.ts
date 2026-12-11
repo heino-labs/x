@@ -1,5 +1,4 @@
-import { CredentialsStore } from '../stores/credentials-store'
-import { resolveToken } from '../services/registry-service'
+import { commandTokenResolver } from '../services/registry-context'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
 import { classifySkillVersionChange, type SkillVersionChange } from '../services/skill-version-order'
@@ -17,9 +16,7 @@ export interface UpgradeCommandOptions {
 }
 
 export async function upgradeCommand(coordinates: string[], options: UpgradeCommandOptions): Promise<string> {
-    const credentials = new CredentialsStore()
-    const tokenForRegistry = async (registry: string): Promise<string | undefined> =>
-        resolveToken(options, process.env, await credentials.getToken(registry))
+    const tokenForRegistry = commandTokenResolver(options)
 
     const plan = await planSkillUpgrades({
         coordinates,

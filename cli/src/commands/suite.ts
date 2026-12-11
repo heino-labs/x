@@ -1,6 +1,4 @@
-import { ConfigStore } from '../stores/config-store'
-import { CredentialsStore } from '../stores/credentials-store'
-import { resolveRegistry, resolveToken } from '../services/registry-service'
+import { resolveCommandContext } from '../services/registry-context'
 import { resolveSkillName } from '../shared/skill-name-parser'
 import { resolveInstallTargets } from '../agents/resolver'
 import { resolveEffectiveScope } from './install'
@@ -27,10 +25,7 @@ export async function suiteCommand(action: string, coordinate: string, options: 
             next: 'use install, check, upgrade, or remove'
         })
     }
-    const configStore = new ConfigStore()
-    const credentialsStore = new CredentialsStore()
-    const registry = resolveRegistry(options, process.env, await configStore.read())
-    const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+    const { registry, token } = await resolveCommandContext(options)
     const { namespace, slug } = resolveSkillName(coordinate)
     const common = { registry, token, namespace, slug }
 

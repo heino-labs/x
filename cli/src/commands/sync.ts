@@ -1,9 +1,7 @@
 import { examplesPreflightLine } from '../services/skill-examples-preflight'
 import { join, resolve } from 'node:path'
-import { ConfigStore } from '../stores/config-store'
-import { CredentialsStore } from '../stores/credentials-store'
 import { SkillHubClient, type NamespaceSyncItem } from '../clients/htplus-client'
-import { resolveRegistry, resolveToken } from '../services/registry-service'
+import { resolveCommandContext } from '../services/registry-context'
 import {
     discoverSkillDirectories,
     inspectNamespaceWorkspace,
@@ -159,10 +157,7 @@ async function resolveSyncContext(options: SyncCommonOptions): Promise<{
     rootDir: string
 }> {
     const namespace = requireSyncNamespace(options.namespace)
-    const configStore = new ConfigStore()
-    const credentialsStore = new CredentialsStore()
-    const registry = resolveRegistry(options, process.env, await configStore.read())
-    const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+    const { registry, token } = await resolveCommandContext(options)
     if (!token) {
         throw new CliError('authentication required for namespace sync', EXIT.auth, { next: 'run `htplus login`' })
     }

@@ -1,7 +1,6 @@
 import { stat } from 'node:fs/promises'
-import { ConfigStore } from '../stores/config-store'
 import { InventoryStore } from '../stores/inventory-store'
-import { resolveRegistry } from '../services/registry-service'
+import { resolveCommandRegistry } from '../services/registry-context'
 
 export interface ListCommandOptions {
     agent?: string[] | undefined
@@ -11,8 +10,7 @@ export interface ListCommandOptions {
 }
 
 export async function listCommand(options: ListCommandOptions): Promise<string> {
-    const configStore = new ConfigStore()
-    const registry = resolveRegistry(options, process.env, await configStore.read())
+    const registry = await resolveCommandRegistry(options)
     const store = new InventoryStore()
     const inventory = await store.read()
 

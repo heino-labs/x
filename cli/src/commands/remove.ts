@@ -1,7 +1,5 @@
-import { ConfigStore } from '../stores/config-store'
-import { CredentialsStore } from '../stores/credentials-store'
 import { SkillHubClient } from '../clients/htplus-client'
-import { resolveRegistry, resolveToken } from '../services/registry-service'
+import { commandTokenResolver, resolveCommandRegistry } from '../services/registry-context'
 import { removeLocalSkill } from '../services/remove-service'
 import { CliError } from '../shared/errors'
 import { EXIT } from '../shared/constants'
@@ -26,14 +24,12 @@ export async function removeCommand(skillNameArg: string, options: RemoveCommand
         throw new CliError('--remote cannot be used with --agent or --all', EXIT.usage)
     }
 
-    const configStore = new ConfigStore()
-    const credentialsStore = new CredentialsStore()
-    const registry = resolveRegistry(options, process.env, await configStore.read())
+    const registry = await resolveCommandRegistry(options)
 
     const { namespace, slug } = resolveSkillName(skillNameArg, options.namespace)
 
     if (options.remote) {
-        const token = resolveToken(options, process.env, await credentialsStore.getToken(registry))
+        const token = await commandTokenResolver(options)(registry)
 
         if (!options.hard && process.stdout.isTTY) {
             const prompts = await import('prompts')

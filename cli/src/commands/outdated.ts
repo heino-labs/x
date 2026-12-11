@@ -1,6 +1,4 @@
-import { ConfigStore } from '../stores/config-store'
-import { CredentialsStore } from '../stores/credentials-store'
-import { resolveRegistry, resolveToken } from '../services/registry-service'
+import { commandTokenResolver, resolveCommandRegistry } from '../services/registry-context'
 import { findOutdatedSkills, type OutdatedItem, type OutdatedReport } from '../services/outdated-service'
 import { CliError } from '../shared/errors'
 import { formatUpstreamTag } from '../shared/github-source'
@@ -15,14 +13,13 @@ export interface OutdatedCommandOptions {
 }
 
 export async function outdatedCommand(options: OutdatedCommandOptions): Promise<string> {
-    const registry = resolveRegistry(options, process.env, await new ConfigStore().read())
-    const credentials = new CredentialsStore()
+    const registry = await resolveCommandRegistry(options)
     const report = await findOutdatedSkills({
         registry,
         namespace: options.namespace,
         agents: options.agent,
         dir: options.dir,
-        tokenForRegistry: async (source: string) => resolveToken(options, process.env, await credentials.getToken(source))
+        tokenForRegistry: commandTokenResolver(options)
     })
     const output = renderOutdatedReport(report, Boolean(options.json))
     if (report.failure) {
