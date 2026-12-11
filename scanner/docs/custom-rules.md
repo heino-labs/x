@@ -4,120 +4,80 @@
 
 The static analysis engine of Cisco skill-scanner has two rule types:
 
-- **Regex rules** (`signatures.yaml`): Pattern matching with regular expressions, scanned line by line.
-- **YARA rules** (`*.yara`): Multi-pattern matching with the YARA engine, with cross-line and combined conditions.
+- **Regex signature rules** (`*.yaml` under `packs/core/signatures/`): Pattern matching with regular expressions, scanned line by line.
+- **YARA rules** (`*.yara` under `packs/core/yara/`): Multi-pattern matching with the YARA engine, with cross-line and combined conditions.
 
-Both rule types are packaged inside the `cisco-ai-skill-scanner` Python package. **The Scanner HTTP API does not provide an interface to load external rules at runtime.** To inject custom rules, override the package files during the Docker build or at startup.
+This document applies to the version pinned in [`scanner/Dockerfile`](../Dockerfile), `cisco-ai-skill-scanner==2.1.0`.
+Re-check it when that pin changes.
 
-## Rule paths inside the package
+## Rule layout inside the 2.1.0 package
 
 ```
-/usr/local/lib/python3.11/site-packages/skill_scanner/
-├── data/
-│   ├── rules/
-│   │   └── signatures.yaml          # Regex rule definitions
-│   └── yara_rules/
-│       ├── code_execution_generic.yara
-│       ├── command_injection_generic.yara
-│       ├── credential_harvesting_generic.yara
-│       ├── prompt_injection_generic.yara
-│       ├── ... (13 .yara files in total)
-│       └── tool_chaining_abuse_generic.yara
-└── core/
-    └── rules/
-        ├── patterns.py               # RuleLoader - loads signatures.yaml
-        └── yara_scanner.py           # YaraScanner - loads *.yara files
+/usr/local/lib/python3.11/site-packages/skill_scanner/data/
+├── packs/
+│   └── core/
+│       ├── pack.yaml          # Authoritative metadata (category, severity) for every built-in rule
+│       ├── signatures/        # 11 regex signature files, for example command_injection.yaml
+│       └── yara/              # 16 .yara files, for example code_execution_generic.yara
+├── default_policy.yaml        # Policy presets: balanced (default), strict, permissive
+├── strict_policy.yaml
+└── permissive_policy.yaml
 ```
 
-**Loading logic**:
-- `RuleLoader` reads `data/rules/signatures.yaml` and compiles each regular expression.
-- `YaraScanner` reads every `.yara` file in `data/yara_rules/` and compiles them into a YARA rule set.
+Older notes referred to `data/rules/signatures.yaml` and `data/yara_rules/`. Those paths do not exist in 2.1.0.
+A volume mount or `COPY` onto them has no effect on scanning.
 
-Both loaders accept a custom path through their constructor, but the HTTP API layer does not expose this parameter.
+## What the HTTP API supports
 
----
+| Mechanism | API field | Effect | Use in HT PLUS |
+|---|---|---|---|
+| Policy YAML | `policy` (preset name or file path) | Tunes the built-in rules: `disabled_rules`, `severity_overrides`, `rule_scoping`, allowlists, file limits and analyzer thresholds | **Supported.** Set `SKILLHUB_SCANNER_CUSTOM_POLICY_PATH`; see [Configuration](./configuration.md#policycustom-policy-path) |
+| Custom YARA directory | `custom_rules` | **Replaces** all built-in YARA rules with the given directory, and the built-in `pack.yaml` metadata no longer applies to them | **Not used.** The backend does not send it, because it reduces coverage and changes built-in severities |
+| Trusted rule packs | `trusted_rule_packs` | Rejected by the API with 422; packs require local administrator configuration | Not available over HTTP |
 
-## Ways to inject custom rules
+### Recommended: tune with a policy file
 
-### Option A: Docker volume mount (recommended for development)
+Start from a copy of the bundled preset that is closest to the target, then edit it:
 
-Mount a local rule directory into the container in `docker-compose.yml` to override the package files:
+```bash
+docker compose run --rm --no-deps --entrypoint cat skill-scanner \
+  /usr/local/lib/python3.11/site-packages/skill_scanner/data/default_policy.yaml > scanner-policy.yaml
+```
+
+Typical changes are `disabled_rules` (rule IDs to switch off), `severity_overrides` (raise or lower one rule)
+and `rule_scoping`. Mount the file read-only under the scanner's allowed root and point the backend at it:
 
 ```yaml
-# docker-compose.yml
+# docker-compose.yml (excerpt)
 services:
   skill-scanner:
-    build: ./scanner
-    ports:
-      - "8000:8000"
     volumes:
-      # Append custom Regex rules (overrides the original signatures.yaml).
-      - ./scanner/rules/signatures.yaml:/usr/local/lib/python3.11/site-packages/skill_scanner/data/rules/signatures.yaml:ro
-      # Append custom YARA rules (overrides the whole yara_rules directory).
-      - ./scanner/rules/yara/:/usr/local/lib/python3.11/site-packages/skill_scanner/data/yara_rules/:ro
+      - ./scanner-policy.yaml:/etc/skillhub-scanner/policy.yaml:ro
+  server:
+    environment:
+      SKILLHUB_SCANNER_CUSTOM_POLICY_PATH: /etc/skillhub-scanner/policy.yaml
 ```
 
-**Advantage**: Restart the container after a rule change. No image rebuild is needed.
+The scanner image sets `SKILL_SCANNER_ALLOWED_ROOTS=/etc/skillhub-scanner`. A policy path outside that
+root returns HTTP 400 (`Unknown policy`), which the backend treats as a permanent scan failure after its
+retries; the version moves to `SCAN_FAILED`. Verify the path with one scan before rolling it out.
 
-**Disadvantage**: On a scanner upgrade, new official rules are not included automatically. You must merge them by hand.
+### Adding new detection rules (not wired)
 
-### Option B: Dockerfile COPY (recommended for production)
+There is currently no supported way to **add** rules while keeping every built-in rule over the HTTP API.
+The examples in [`../examples/vetter-rules/`](../examples/vetter-rules/) and
+[skill-vetter rules example](./skill-vetter-rules-example.md) are **not active** in any HT PLUS image.
+`examples/vetter-rules/yara/skillhub_vetter.yara` also does not compile under the YARA-X engine used by
+2.1.0 (`error[E022]: unused pattern $local_storage`); fix it before reusing it.
+Options, in order of preference:
 
-Copy the custom rules into the image during the Docker build:
+1. Ask for the detection upstream, or use a newer scanner release that exposes trusted packs over the API.
+2. Build a derived image that adds a schema-v2 rule pack and extends the wrapper in
+   `skillhub_scanner_app.py` to pass it as a trusted pack. This needs its own design and tests.
+3. Do not overwrite files inside `site-packages`: upgrades silently drop the change, and a rule without a
+   `pack.yaml` entry has no authoritative severity.
 
-```dockerfile
-FROM python:3.11-alpine
-
-WORKDIR /app
-
-RUN apk add --no-cache --virtual .build-deps gcc musl-dev libffi-dev && \
-    pip install --no-cache-dir cisco-ai-skill-scanner && \
-    apk del .build-deps && \
-    addgroup -S app && \
-    adduser -S app -G app && \
-    mkdir -p /tmp/skillhub-scans && \
-    chown app:app /tmp/skillhub-scans
-
-# Override Regex rules.
-COPY rules/signatures.yaml /usr/local/lib/python3.11/site-packages/skill_scanner/data/rules/signatures.yaml
-
-# Override the YARA rule directory.
-COPY rules/yara/ /usr/local/lib/python3.11/site-packages/skill_scanner/data/yara_rules/
-
-USER app
-
-EXPOSE 8000
-
-CMD ["skill-scanner-api", "--host", "0.0.0.0", "--port", "8000"]
-```
-
-**Advantage**: Rules are versioned with the image and can be traced and rolled back.
-
-**Disadvantage**: Every rule change needs an image rebuild.
-
-### Option C: Append instead of override (keep official rules and add extensions)
-
-To keep the official rules and add custom rules:
-
-**Regex rules**: Copy the official `signatures.yaml` content, append the custom rules at the end, and override the file with the result.
-
-**YARA rules**: Each official `.yara` file is independent. Put the custom `.yara` file in the same directory. The YARA loader scans every `.yara` file in the directory automatically.
-
-Recommended directory structure:
-
-```
-scanner/
-├── Dockerfile
-├── rules/
-│   ├── signatures.yaml          # Complete Regex rules (official + custom)
-│   └── yara/
-│       ├── code_execution_generic.yara          # Official rule (kept)
-│       ├── command_injection_generic.yara        # Official rule (kept)
-│       ├── credential_harvesting_generic.yara    # Official rule (kept)
-│       ├── ...                                   # Other official rules
-│       └── skillhub_custom.yara                  # Custom YARA rules
-└── README.md
-```
+The format sections below remain useful for writing rules for options 1 and 2.
 
 ---
 
@@ -388,35 +348,41 @@ rule skillhub_scan_evasion {
 
 ## Testing custom rules
 
+These checks compile rule files in the running scanner container. They validate syntax only; they do not
+make the rules active (see [Adding new detection rules](#adding-new-detection-rules-not-wired)).
+
 ### Validate Regex rule syntax
 
 ```bash
-# Check that signatures.yaml parses correctly inside the container.
-docker exec skillhub-skill-scanner-1 python3 -c "
-import yaml
-with open('/usr/local/lib/python3.11/site-packages/skill_scanner/data/rules/signatures.yaml') as f:
-    rules = yaml.safe_load(f)
-print(f'Loaded {len(rules)} rules')
-for r in rules:
-    print(f\"  {r['id']} [{r['severity']}] {r['category']}\")
-"
+# Parse a signature file and compile every pattern.
+docker compose exec -T skill-scanner python3 - <<'PY'
+import re, yaml
+from pathlib import Path
+root = Path('/usr/local/lib/python3.11/site-packages/skill_scanner/data/packs/core/signatures')
+for f in sorted(root.glob('*.yaml')):
+    rules = yaml.safe_load(f.read_text())
+    for r in rules:
+        for p in r.get('patterns', []):
+            re.compile(p)
+    print(f'  OK: {f.name} ({len(rules)} rules)')
+PY
 ```
 
 ### Validate YARA rule syntax
 
 ```bash
-# Check that every .yara file compiles inside the container.
-docker exec skillhub-skill-scanner-1 python3 -c "
-import yara
+# The 2.1.0 scanner uses YARA-X (python module yara_x), not yara-python.
+docker compose exec -T skill-scanner python3 - <<'PY'
+import yara_x
 from pathlib import Path
-rules_dir = Path('/usr/local/lib/python3.11/site-packages/skill_scanner/data/yara_rules')
-for f in sorted(rules_dir.glob('*.yara')):
+root = Path('/usr/local/lib/python3.11/site-packages/skill_scanner/data/packs/core/yara')
+for f in sorted(root.glob('*.yara')):
     try:
-        yara.compile(filepath=str(f))
+        yara_x.compile(f.read_text())
         print(f'  OK: {f.name}')
-    except yara.SyntaxError as e:
+    except yara_x.CompileError as e:
         print(f'  FAIL: {f.name} -> {e}')
-"
+PY
 ```
 
 ### End-to-end test
@@ -441,16 +407,17 @@ EOF
 
 cd /tmp/test-custom-rule && zip -r /tmp/test-custom.zip .
 
-# Submit the scan.
+# Submit the scan with the same policy the backend sends.
 curl -s -X POST http://localhost:8000/scan-upload \
-  -F "file=@/tmp/test-custom.zip" | python3 -m json.tool
+  -F "file=@/tmp/test-custom.zip" \
+  -F "policy=/etc/skillhub-scanner/policy.yaml" | python3 -m json.tool
 ```
 
 ---
 
 ## Notes
 
-1. **Version upgrades**: When you upgrade `cisco-ai-skill-scanner`, the official rules are overwritten. With Option A (volume mount), merge the new rules by hand. With Option B (Dockerfile COPY), copy them again in the Dockerfile.
+1. **Version upgrades**: When you upgrade `cisco-ai-skill-scanner`, re-check the rule layout, the policy YAML keys and whether the API now accepts trusted rule packs. Diff your custom policy file against the new bundled preset.
 
 2. **Regex rule ID uniqueness**: The `id` field of a Regex rule must be globally unique. Use the `SKILLHUB_` prefix for custom rules to avoid conflicts with official rules.
 

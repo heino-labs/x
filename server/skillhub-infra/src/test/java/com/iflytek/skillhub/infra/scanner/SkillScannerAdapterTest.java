@@ -8,6 +8,7 @@ import com.iflytek.skillhub.infra.http.HttpClient;
 import com.iflytek.skillhub.infra.http.HttpClientException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpHeaders;
 
@@ -87,6 +88,49 @@ class SkillScannerAdapterTest {
 
         assertThat(skillScannerService.lastUploadPath).isEqualTo(Path.of("/tmp/skill.zip"));
         assertThat(response.verdict()).isEqualTo(SecurityVerdict.BLOCKED);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            // isSafe, maxSeverity, failOnSeverity, expected verdict
+            "true, MEDIUM, high, SAFE",
+            "true, LOW, high, SAFE",
+            "true, SAFE, high, SAFE",
+            "false, HIGH, high, DANGEROUS",
+            "true, MEDIUM, medium, SUSPICIOUS",
+            "true, LOW, medium, SAFE",
+            "true, LOW, low, SUSPICIOUS",
+            "true, INFO, low, SAFE",
+            "false, HIGH, critical, SAFE",
+            "false, CRITICAL, critical, BLOCKED",
+    })
+    void scan_appliesConfiguredFailOnSeverity(boolean isSafe,
+                                              String maxSeverity,
+                                              String failOnSeverity,
+                                              SecurityVerdict expected) {
+        StubSkillScannerService skillScannerService = new StubSkillScannerService();
+        skillScannerService.uploadResponse = new SkillScannerApiResponse(
+                "scan-3", "test-skill", isSafe, maxSeverity, 1, List.of(), 1.0, "2026-03-22T07:00:00");
+        ScanOptions options = new ScanOptions(false, false, "anthropic", 1, "balanced", false,
+                false, "", false, false, false, "", failOnSeverity);
+        SkillScannerAdapter adapter = new SkillScannerAdapter(skillScannerService, "upload", options);
+
+        SecurityScanResponse response = adapter.scan(new SecurityScanRequest("task-1", 42L, "/tmp/skill.zip", Map.of()));
+
+        assertThat(response.verdict()).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"true, SAFE", "false, SUSPICIOUS"}, nullValues = "null")
+    void scan_keepsScannerVerdictWhenSeverityIsMissing(boolean isSafe, SecurityVerdict expected) {
+        StubSkillScannerService skillScannerService = new StubSkillScannerService();
+        skillScannerService.uploadResponse = new SkillScannerApiResponse(
+                "scan-4", "test-skill", isSafe, null, 0, List.of(), 1.0, "2026-03-22T07:00:00");
+        SkillScannerAdapter adapter = new SkillScannerAdapter(skillScannerService, "upload", ScanOptions.disabled());
+
+        SecurityScanResponse response = adapter.scan(new SecurityScanRequest("task-1", 42L, "/tmp/skill.zip", Map.of()));
+
+        assertThat(response.verdict()).isEqualTo(expected);
     }
 
     @ParameterizedTest

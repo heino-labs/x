@@ -28,6 +28,9 @@ class SkillScannerPropertiesBindingTest {
         assertTrue(properties.isEnabled());
         assertEquals("local", properties.getMode());
         assertEquals("http://localhost:8000", properties.getBaseUrl());
+        assertTrue(properties.getAnalyzers().isOsv());
+        assertEquals("", properties.getPolicy().getCustomPolicyPath());
+        assertEquals("high", properties.getPolicy().getFailOnSeverity());
     }
 
     @Test
@@ -52,7 +55,10 @@ class SkillScannerPropertiesBindingTest {
                         "SKILLHUB_SECURITY_SCANNER_URL", "http://scanner.internal:9000",
                         "SKILLHUB_SCANNER_USE_LLM", "true",
                         "SKILLHUB_SCANNER_LLM_PROVIDER", "openai",
-                        "SKILLHUB_SCANNER_USE_BEHAVIORAL", "true"
+                        "SKILLHUB_SCANNER_USE_BEHAVIORAL", "true",
+                        "SKILLHUB_SCANNER_USE_OSV", "false",
+                        "SKILLHUB_SCANNER_CUSTOM_POLICY_PATH", "/etc/skillhub-scanner/policy.yaml",
+                        "SKILLHUB_SCANNER_FAIL_ON_SEVERITY", "medium"
                 )
         );
 
@@ -62,6 +68,9 @@ class SkillScannerPropertiesBindingTest {
         assertEquals(true, properties.getAnalyzers().isLlm());
         assertEquals("openai", properties.getAnalyzers().getLlmProvider());
         assertEquals(true, properties.getAnalyzers().isBehavioral());
+        assertEquals(false, properties.getAnalyzers().isOsv());
+        assertEquals("/etc/skillhub-scanner/policy.yaml", properties.getPolicy().getCustomPolicyPath());
+        assertEquals("medium", properties.getPolicy().getFailOnSeverity());
     }
 
     private SkillScannerProperties bindProperties(List<String> resourceNames,

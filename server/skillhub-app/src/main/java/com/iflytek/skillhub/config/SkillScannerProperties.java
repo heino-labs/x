@@ -108,6 +108,7 @@ public class SkillScannerProperties {
         private String aiDefenseApiKey = "";
         private boolean virusTotal = false;
         private boolean trigger = false;
+        private boolean osv = false;
 
         public boolean isBehavioral() {
             return behavioral;
@@ -179,6 +180,14 @@ public class SkillScannerProperties {
 
         public void setTrigger(boolean trigger) {
             this.trigger = trigger;
+        }
+
+        public boolean isOsv() {
+            return osv;
+        }
+
+        public void setOsv(boolean osv) {
+            this.osv = osv;
         }
     }
 

@@ -46,7 +46,9 @@ public class SkillScannerService {
     }
 
     public SkillScannerApiResponse scanUpload(Path skillPackagePath, ScanOptions options) {
-        String uri = buildUploadUri(options);
+        // /scan-upload reads every option from the multipart form, so options are sent only as
+        // form parts and are not duplicated in the query string.
+        String uri = baseUrl + scanPath;
         log.info("Uploading skill package to scanner");
 
         MultiValueMap<String, Object> parts = new LinkedMultiValueMap<>();
@@ -72,11 +74,12 @@ public class SkillScannerService {
         body.put("use_llm", options.useLlm());
         body.put("llm_provider", options.llmProvider());
         body.put("llm_consensus_runs", options.llmConsensusRuns());
-        body.put("policy", options.policyPreset());
+        body.put("policy", options.effectivePolicy());
         body.put("enable_meta", options.enableMeta());
         body.put("use_aidefense", options.useAidefense());
         body.put("use_virustotal", options.useVirusTotal());
         body.put("use_trigger", options.useTrigger());
+        body.put("use_osv", options.useOsv());
         return body;
     }
 
@@ -85,23 +88,12 @@ public class SkillScannerService {
         parts.add("use_llm", Boolean.toString(options.useLlm()));
         parts.add("llm_provider", options.llmProvider());
         parts.add("llm_consensus_runs", Integer.toString(options.llmConsensusRuns()));
-        parts.add("policy", options.policyPreset());
+        parts.add("policy", options.effectivePolicy());
         parts.add("enable_meta", Boolean.toString(options.enableMeta()));
         parts.add("use_aidefense", Boolean.toString(options.useAidefense()));
         parts.add("use_virustotal", Boolean.toString(options.useVirusTotal()));
         parts.add("use_trigger", Boolean.toString(options.useTrigger()));
-    }
-
-    private String buildUploadUri(ScanOptions options) {
-        StringBuilder uri = new StringBuilder(baseUrl + scanPath);
-        uri.append("?use_behavioral=").append(options.useBehavioral());
-        uri.append("&use_llm=").append(options.useLlm());
-        uri.append("&llm_provider=").append(options.llmProvider());
-        uri.append("&enable_meta=").append(options.enableMeta());
-        uri.append("&use_aidefense=").append(options.useAidefense());
-        uri.append("&use_virustotal=").append(options.useVirusTotal());
-        uri.append("&use_trigger=").append(options.useTrigger());
-        return uri.toString();
+        parts.add("use_osv", Boolean.toString(options.useOsv()));
     }
 
     private HttpHeaders buildScannerHeaders(ScanOptions options) {

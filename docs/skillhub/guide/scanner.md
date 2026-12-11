@@ -44,7 +44,7 @@ The following is an illustrative report excerpt, not a result from a real instan
 
 | Machine verdict | Mapping rule | Decision basis | Notes |
 | --- | --- | --- | --- |
-| `SAFE` | Scanner returns `is_safe=true` | Still inspect content, dependencies, and intended usage | A machine classification, not a safety guarantee. |
+| `SAFE` | Maximum severity is below `SKILLHUB_SCANNER_FAIL_ON_SEVERITY` (default `high`, which equals the Scanner's `is_safe=true`); when severity is missing, the Scanner's `is_safe` | Still inspect content, dependencies, and intended usage | A machine classification, not a safety guarantee. |
 | `BLOCKED` | Otherwise, maximum severity is `CRITICAL` | Investigate the findings and dangerous operations | The enum name does not mean the registry automatically rejected the review. |
 | `DANGEROUS` | Otherwise, maximum severity is `HIGH` | Inspect risk evidence and revisions | Not an execution failure. |
 | `SUSPICIOUS` | Other non-`SAFE` results, including missing severity | Inspect concrete findings and report completeness | Lower severity alone does not establish publication eligibility. |
@@ -65,7 +65,9 @@ The complete configuration follows [application configuration](https://github.co
 | `SKILLHUB_SECURITY_SCANNER_URL` | Backend on host: `http://localhost:8000`; backend in Compose: `http://skill-scanner:8000` | Registry-to-Scanner address | Restart the backend. |
 | `SKILLHUB_SECURITY_SCANNER_MODE` | `local` by default; `make dev-all` uses `upload` | `local` requires the same directory path on both sides; `upload` transfers the package | Restart the backend. |
 | `SKILLHUB_SCANNER_POLICY_PRESET` | `balanced`; alternatives: `strict`, `permissive` | Analysis policy sent to Scanner | Restart the backend. |
-| `SKILLHUB_SCANNER_FAIL_ON_SEVERITY` | Declared as `high` | The current adapter does not pass this field into scan options | Do not treat it as an implemented automatic publication-blocking guarantee. |
+| `SKILLHUB_SCANNER_CUSTOM_POLICY_PATH` | Empty | Absolute `.yaml`/`.yml` policy path inside the Scanner container, sent instead of the preset | Must be under `/etc/skillhub-scanner` (the image's `SKILL_SCANNER_ALLOWED_ROOTS`); mount the file read-only there. Restart the backend. |
+| `SKILLHUB_SCANNER_FAIL_ON_SEVERITY` | `high`; alternatives: `critical`, `medium`, `low` | Lowest maximum severity that keeps a result from `SAFE`, and so from team automatic publication | `critical` lets `HIGH` findings count as `SAFE`; the backend logs a warning. Restart the backend. |
+| `SKILLHUB_SCANNER_USE_OSV` | `true`; set `false` to disable | OSV.dev lookup of pinned dependencies; a known CVE is usually a `HIGH` finding | The Scanner needs outbound HTTPS to `api.osv.dev`. When unreachable it skips OSV and logs `OSV query failed`. Restart the backend. |
 | `SKILLHUB_SCANNER_USE_BEHAVIORAL` / `SKILLHUB_SCANNER_USE_META` | `true` / `false` | Behavioral and metadata analyzers | Restart the backend. |
 | `SKILLHUB_SCANNER_USE_AI_DEFENSE` / `SKILLHUB_SCANNER_USE_VIRUSTOTAL` | Both `false` | Optional external detection engines | Configure the corresponding credentials as well as switches. |
 | `SKILLHUB_SCANNER_USE_LLM` / `SKILLHUB_SCANNER_LLM_PROVIDER` | `false` / `anthropic`; alternatives: `openai`, `azure` | Enable external model analysis | Set Scanner-side `SKILL_SCANNER_LLM_API_KEY`, optionally `SKILL_SCANNER_LLM_BASE_URL` and `SKILL_SCANNER_LLM_MODEL`. |

@@ -87,18 +87,31 @@ public class SkillScannerConfig {
 
     private ScanOptions buildScanOptions(SkillScannerProperties properties) {
         SkillScannerProperties.Analyzers analyzers = properties.getAnalyzers();
-        return new ScanOptions(
+        SkillScannerProperties.Policy policy = properties.getPolicy();
+        ScanOptions options = new ScanOptions(
                 analyzers.isBehavioral(),
                 analyzers.isLlm(),
                 analyzers.getLlmProvider(),
                 analyzers.getLlmConsensusRuns(),
-                properties.getPolicy().getPreset(),
+                policy.getPreset(),
                 analyzers.isMeta(),
                 analyzers.isAiDefense(),
                 analyzers.getAiDefenseApiKey(),
                 analyzers.isVirusTotal(),
-                analyzers.isTrigger()
+                analyzers.isTrigger(),
+                analyzers.isOsv(),
+                policy.getCustomPolicyPath(),
+                policy.getFailOnSeverity()
         );
+        log.info("Scanner options: behavioral={}, llm={}, meta={}, osv={}, policy={}, failOnSeverity={}",
+                options.useBehavioral(), options.useLlm(), options.enableMeta(), options.useOsv(),
+                options.customPolicyPath().isEmpty() ? options.policyPreset() : "custom-file",
+                options.failOnSeverity());
+        if ("critical".equals(options.failOnSeverity())) {
+            log.warn("Scanner fail-on-severity=critical treats HIGH findings as SAFE; "
+                    + "SAFE results can complete team automatic publication");
+        }
+        return options;
     }
 
     @Bean
