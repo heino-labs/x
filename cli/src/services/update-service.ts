@@ -1,6 +1,6 @@
 import { gt as semverGt } from 'semver'
 import { CLI_PACKAGE_NAME } from '../shared/constants'
-import type { InstallMode } from '../platform/package-manager'
+import { GLOBAL_UPDATE_COMMANDS, type InstallMode } from '../platform/package-manager'
 import type { UpdaterRunResult } from '../platform/updater'
 
 export interface UpdateServiceDeps {
@@ -52,48 +52,26 @@ export class UpdateService {
 
         // Determine install mode and update strategy
         const mode = this.deps.detectInstallMode()
+        const base = { available: true, currentVersion: current, latestVersion: latest }
 
-        switch (mode) {
-            case 'npx':
-                return {
-                    updated: false,
-                    available: true,
-                    currentVersion: current,
-                    latestVersion: latest,
-                    next: `Run: npx ${CLI_PACKAGE_NAME}@latest <command> or install globally: npm install -g ${CLI_PACKAGE_NAME}`
-                }
-
-            case 'npm-global': {
-                const result = await this.deps.run(['npm', 'install', '-g', `${CLI_PACKAGE_NAME}@latest`])
-                return {
-                    updated: result.success,
-                    available: true,
-                    currentVersion: current,
-                    latestVersion: latest,
-                    error: result.success ? undefined : result.output
-                }
+        if (mode === 'npx') {
+            return {
+                ...base,
+                updated: false,
+                next: `Run: npx ${CLI_PACKAGE_NAME}@latest <command> or install globally: npm install -g ${CLI_PACKAGE_NAME}`
             }
-
-            case 'bun-global': {
-                const result = await this.deps.run(['bun', 'add', '-g', `${CLI_PACKAGE_NAME}@latest`])
-                return {
-                    updated: result.success,
-                    available: true,
-                    currentVersion: current,
-                    latestVersion: latest,
-                    error: result.success ? undefined : result.output
-                }
-            }
-
-            case 'unknown':
-            default:
-                return {
-                    updated: false,
-                    available: true,
-                    currentVersion: current,
-                    latestVersion: latest,
-                    next: `Update manually: npm install -g ${CLI_PACKAGE_NAME}@latest or bun add -g ${CLI_PACKAGE_NAME}@latest`
-                }
         }
+
+        const command = GLOBAL_UPDATE_COMMANDS[mode]
+        if (!command) {
+            return {
+                ...base,
+                updated: false,
+                next: `Update manually: npm install -g ${CLI_PACKAGE_NAME}@latest or bun add -g ${CLI_PACKAGE_NAME}@latest`
+            }
+        }
+
+        const result = await this.deps.run(command)
+        return { ...base, updated: result.success, error: result.success ? undefined : result.output }
     }
 }
