@@ -1,3 +1,66 @@
 .vp-doc img[src*='/diagrams/'] {
   margin-inline: auto;
 }
+
+/* FAQ accordion: flat rows with a divider instead of separate boxes. */
+.faq-page .vp-doc h2 {
+  margin: 32px 0 8px;
+  padding-top: 0;
+  border-top: 0;
+  font-size: 18px;
+}
+
+.faq-page .vp-doc details.custom-block {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+  border-radius: 0;
+  background: transparent;
+  font-size: 15px;
+}
+
+.faq-page .vp-doc details.custom-block summary {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 10px 32px 10px 4px;
+  font-weight: 500;
+  line-height: 1.5;
+  list-style: none;
+}
+
+.faq-page .vp-doc details.custom-block summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-page .vp-doc details.custom-block summary::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--vp-c-text-2);
+  border-bottom: 1.5px solid var(--vp-c-text-2);
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.faq-page .vp-doc details.custom-block[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+.faq-page .vp-doc details.custom-block summary:hover {
+  color: var(--vp-c-brand-1);
+}
+
+.faq-page .vp-doc details.custom-block > :not(summary) {
+  margin-right: 4px;
+  margin-left: 4px;
+  color: var(--vp-c-text-2);
+}
+
+.faq-page .vp-doc details.custom-block > :last-child:not(summary) {
+  margin-bottom: 14px;
+}

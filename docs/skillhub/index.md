@@ -6,7 +6,8 @@ hero:
   text: Enterprise-Grade Agent Skill Registry
   tagline: Manage your team's AI skill packages as easily as npm
   image:
-    src: /diagrams/cover.png
+    light: /diagrams/cover.svg
+    dark: /diagrams/cover-dark.svg
     alt: HT PLUS
   actions:
     - theme: brand
@@ -15,9 +16,6 @@ hero:
     - theme: alt
       text: Browse Guides
       link: /guide/
-    - theme: alt
-      text: GitHub
-      link: https://github.com/heino-labs/x
 
 features:
   - icon: 🚀
@@ -35,15 +33,15 @@ features:
   - icon: ✅
     title: Review & Governance
     details: Skill and suite review workflows and reporting system to ensure skill package quality
-    link: /guide/review
+    link: /guide/namespace#review-submissions
   - icon: ⭐
     title: User Interaction & Social
     details: Starring, ratings, notification system — build an active skill package community
-    link: /guide/social
+    link: /guide/skill-discovery#stars-ratings-and-notifications
   - icon: 🛡️
     title: Security Scanning
     details: Built-in Skill Scanner with multi-engine security analysis, automatic detection of malicious code and security risks
-    link: /guide/scanner
+    link: /guide/namespace#understand-the-scan-result
   - icon: 🏢
     title: Enterprise Self-Hosting
     details: Fully self-hosted with complete data sovereignty, deploy with Docker Compose

@@ -26,54 +26,18 @@ export default defineConfig({
         items: [
           { text: 'Introduction', link: '/introduction' },
           { text: 'Quick start', link: '/quickstart' },
-          { text: 'Accounts and access tokens', link: '/guide/account-access' },
-          { text: 'Documentation map', link: '/guide/' },
           { text: 'FAQ', link: '/faq' },
         ],
       },
       {
-        text: 'Use skills',
+        text: 'Guides',
         items: [
-          { text: 'Find and install skills', link: '/guide/skill-discovery' },
-          { text: 'Source-grounded extraction with local Spark', link: '/guide/source-grounded-extraction' },
-          { text: 'Manage skill suites', link: '/guide/skill-suites' },
+          { text: 'Overview', link: '/guide/' },
+          { text: 'Accounts and tokens', link: '/guide/account-access' },
+          { text: 'Find and use skills', link: '/guide/skill-discovery' },
+          { text: 'Publish skills', link: '/guide/skill-publish' },
+          { text: 'Manage teams and reviews', link: '/guide/namespace' },
           { text: 'CLI reference', link: '/guide/cli' },
-          { text: 'Stars, ratings and notifications', link: '/guide/social' },
-        ],
-      },
-      {
-        text: 'Author skills',
-        collapsed: false,
-        items: [
-          { text: 'Publish and update skills', link: '/guide/skill-publish' },
-          { text: 'Import a bundle', link: '/guide/suite-bundle' },
-        ],
-      },
-      {
-        text: 'Team governance',
-        collapsed: false,
-        items: [
-          { text: 'Manage namespaces', link: '/guide/namespace' },
-          { text: 'Review submissions', link: '/guide/review' },
-          { text: 'Team-only automatic publication', link: '/guide/team-auto-publication' },
-          { text: 'Configure scanning', link: '/guide/scanner' },
-          { text: 'Skill avatars and moderation', link: '/guide/skill-avatars' },
-        ],
-      },
-      {
-        text: 'Deploy and operate',
-        collapsed: false,
-        items: [
-          { text: 'Run Locally', link: '/guide/deployment' },
-          { text: 'Homepage picks and collections', link: '/guide/homepage-recommendations' },
-          { text: 'Configure avatar machine moderation', link: '/guide/avatar-moderation-configuration' },
-        ],
-      },
-      {
-        text: 'Develop and integrate',
-        collapsed: false,
-        items: [
-          { text: 'Integrate a runtime', link: '/guide/runtime-integration' },
         ],
       },
     ],
@@ -81,10 +45,6 @@ export default defineConfig({
     lastUpdated: { text: 'Last updated' },
     docFooter: { prev: 'Previous', next: 'Next' },
     footer: { message: 'Copyright © HT PLUS' },
-
-    socialLinks: [
-      { icon: 'github', link: 'https://github.com/heino-labs/x' },
-    ],
 
     search: {
       provider: 'local',

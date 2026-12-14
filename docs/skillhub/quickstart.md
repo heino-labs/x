@@ -1,142 +1,124 @@
-# Quickstart: install and use a skill
+# Quick Start
 
-Start in the project directory you will open in Codex, with Node.js 18 or later and npm. Public skills are available from the default registry.
+Install your first skill and use it in your agent. This takes about 10 minutes.
 
-1. Install the CLI with `npm install -g @htplus/skillhub`, then run `htplus search pdf` to find a PDF skill.
-2. Copy a skill coordinate from the results. Replace `@team/example-skill` in `htplus install @team/example-skill --scope project --agent codex` with that coordinate.
-3. Open the same project in Codex. Ask it to use the skill by name on a sample file and check the output against the skill description.
+You need:
 
-![Sequence for selecting a registry, installing files, checking discovery and assessing execution](/diagrams/first-install-flow-en.svg)
+- the address of your company's HT PLUS, such as `https://skillhub.example.com`;
+- an agent, such as Claude Code or Codex;
+- Node.js 18 or later. Check it with `node --version`.
 
-Figure: each stage has its own completion criterion. A later failure should be diagnosed at that stage instead of reinstalling everything.
+In the examples, replace `https://skillhub.example.com` and `@team/example-skill` with your own address and skill.
 
-When the deployment enables springdoc, the API reference is served at `/swagger-ui/index.html`. The CLI uses `/api/cli/v1/*` with the same permissions and audit trail as the browser session.
-
-## Prerequisites
-
-Run commands in a terminal and first change to the project root that the target Agent will open. Prepare an accessible registry and an Agent supporting skill directories, such as Codex or Claude Code.
-
-| Item | Requirement or value | Check and activation |
-| --- | --- | --- |
-| Node.js | 18 or newer, with npm available | Run `node --version` and `npm --version`; reopen the terminal after changing the runtime environment |
-| Registry | Built-in address: `HTPLUS_DEFAULT_REGISTRY` at CLI build time, otherwise `http://localhost:3000` | Priority: command argument, `SKILLHUB_REGISTRY`, local configuration, built-in address; environment changes apply to the current terminal |
-| Installation scope | `project` or `user` | This page selects project scope explicitly; user scope is under the home directory and does not imply automatic discovery by every Agent |
-| Target Agent | This page uses `codex` | Use `claude-code` for Claude Code; the selection must match the Agent opening the project |
-
-`skillhub.example.com` and `@team/example-skill` are placeholders, not guaranteed resources. Replace them with the actual instance address and a coordinate returned by search. Runtime requirements and options are defined by the [CLI manifest](https://github.com/heino-labs/x/blob/main/cli/package.json) and [command definitions](https://github.com/heino-labs/x/blob/main/cli/src/index.ts).
-
-## 1. Install the CLI and select a registry
+## 1. Install the CLI
 
 ```bash
 npm install -g @htplus/skillhub
 htplus version
 ```
 
-The version command should display `HT PLUS CLI` followed by the installed version. If the command is unavailable, check that the npm global executable directory is on the current terminal's `PATH` before attempting skill installation.
+The second command shows `HT PLUS CLI` and a version number. If the command is not found, close the terminal, open a new one and try again.
 
-The default instance needs no address setting. For self-hosting, set the actual address in the current terminal and retain the same source for subsequent commands:
+## 2. Sign in
 
 ```bash
-export SKILLHUB_REGISTRY=https://skillhub.example.com
+htplus login --registry https://skillhub.example.com
 ```
 
-The PowerShell equivalent is:
+1. The browser opens. If it does not, open the URL shown in the terminal.
+2. Sign in with your company account if asked.
+3. Enter the code shown in the terminal and select **Authorize Device**.
 
-```powershell
-$env:SKILLHUB_REGISTRY="https://skillhub.example.com"
+Go back to the terminal and check that your account is shown:
+
+```bash
+htplus whoami
 ```
 
-A single command can instead specify `--registry https://skillhub.example.com`. Identically named skills on different instances have different sources. Changing the source does not relocate installed files.
+The CLI remembers the address and your login, so you do this only once.
 
-## 2. Search and verify identity
+## 3. Find a skill
 
 ```bash
 htplus search pdf
 ```
 
-Each output line contains namespace/slug, latest version and summary. An empty result displays `No skills found.`. Inspect the purpose, version, visibility and dependencies on the same instance's detail page, then copy the actual coordinate.
+Each result shows the address, the latest version and a short description. You can also search in **Skill Marketplace** on the website, where you can read the instructions and files first.
 
-Public skills support anonymous search and installation. Restricted resources require login and remain subject to resource permissions:
+Before installing, open the skill on the website and check what it does, which scripts it contains, and whether it needs other tools or keys.
 
-```bash
-htplus login
-htplus whoami
+## 4. Install it
+
+Go to the folder of the project in which you want to use the skill, then run the install command for your agent.
+
+::: code-group
+
+```bash [Claude Code]
+cd my-project
+htplus install @team/example-skill --scope project --agent claude-code
 ```
 
-When no Token is available from command arguments, environment variables or the registry's saved credentials, login starts device authorization and prints an authorization address and device code. Browser login must be followed by device-code confirmation; an existing browser session is not a CLI credential. An existing Token is verified first, without automatically selecting another account. Remote terminals can use `htplus login --no-open`. Available login methods and registration depend on instance configuration. `whoami` should identify the selected registry and account; see [accounts and access tokens](./guide/account-access.html).
-
-## 3. Install and inspect files and records
-
-Run from the target project root after replacing the placeholder coordinate:
-
-```bash
+```bash [Codex]
+cd my-project
 htplus install @team/example-skill --scope project --agent codex
-htplus list --agent codex --json
 ```
 
-The following is an output-format example, not a real download result. The installation path should match the current project. The directory must contain `SKILL.md`; other files depend on the package:
+:::
+
+The result shows where the skill was saved:
 
 ```text
-Installed team/example-skill -> /work/project/.codex/skills/example-skill (codex)
-
-/work/project/.codex/skills/example-skill/
-└── SKILL.md
+Installed team/example-skill -> /work/my-project/.claude/skills/example-skill (claude-code)
 ```
 
-The JSON returned by `list` should contain a matching record. This is a complete structure example; paths, time and version must be checked against actual output:
+For another agent, see [Agents and folders](./guide/cli.md#agents-and-folders). To use the skill in all your projects, replace `--scope project` with `--scope user`.
 
-```json
-{"ok":true,"items":[{"namespace":"team","slug":"example-skill","version":"1.0.0","agent":"codex","installDir":"/work/project/.codex/skills/example-skill","installedAt":"2026-11-03T08:00:00.000Z","status":"ok"}]}
-```
-
-Check the coordinate, Agent and `installDir`, then open that directory's `SKILL.md`. Status `ok` only establishes that the directory exists, not that its content executed; `missing` means that the recorded directory is absent. The list filters by the current registry, not only the current project, so the path must also be checked. Claude Code uses `.claude/skills/<slug>/` for project scope. With `--scope user`, installation is under the home directory and discovery follows the Agent's rules.
-
-Output definitions are in the [install command](https://github.com/heino-labs/x/blob/main/cli/src/commands/install.ts) and [list command](https://github.com/heino-labs/x/blob/main/cli/src/commands/list.ts).
-
-## 4. Verify Agent discovery and execute a task
-
-Open that project in the target Agent, then reload skills or create a session according to that product's loading mechanism. Check that the target name appears in the Agent's available skills, then provide a concrete task, input and expected artifact as required by the skill. The invocation name depends on the actual `name` in `SKILL.md` and the Agent's discovery result.
-
-| Stage | Observable completion criterion | What remains unproven |
-| --- | --- | --- |
-| File installation | `SKILL.md` exists at the installation path and the matching record has `status=ok` | Whether the Agent loaded the files |
-| Agent discovery | The Agent's skill list or session context contains the target skill | Whether external tools, credentials and business dependencies work |
-| Task execution | The Agent produces a verifiable result according to the instructions | Whether other inputs, environments or later versions are equally suitable |
-
-Installation does not execute skills or configure external tools. For cooperation between skills, inspect the entry and member instructions. Shared installation uses `htplus suite install`; see [Skill Suites](./guide/skill-suites.html).
-
-## 5. Verify rejection of invalid arguments
-
-The following command uses an invalid scope to demonstrate rejection by local argument validation:
+Check the installation:
 
 ```bash
-htplus install @team/example-skill --scope invalid --agent codex
+htplus list
 ```
 
-The expected standard-error output is shown below, with exit code 5. The command stops before reading installation configuration or downloading files, so it does not install the example skill:
+## 5. Use it
 
-```text
-Error: --scope must be "user" or "project"
-```
+1. Open the **same project folder** in your agent and start a new session, so that it loads the skill.
+2. Ask for a task and name the skill. For example:
 
-Restore `--scope project` and substitute a real coordinate before installation. Do not use `--force` to address an argument error. The message and execution order are defined by [installation argument validation](https://github.com/heino-labs/x/blob/main/cli/src/commands/install.ts).
+   > Use the example-skill skill to summarize report.pdf in five points.
 
-## Diagnose and resolve failures
+3. Check the result yourself, as you would with any work from an agent.
 
-| Symptom | Most likely cause | Diagnostic action | Resolution |
-| --- | --- | --- | --- |
-| Search does not return the target | Source, permissions or publication state differ | Check `htplus search pdf` and `htplus whoami` in the same terminal; inspect the coordinate on the same instance | Correct the source and publication state, and log in when required; do not reset the account to troubleshoot |
-| Installation reports an existing directory | An existing installation or manual files occupy the path | Compare the reported path with `installDir` in `htplus list --agent codex --json`, then read its `SKILL.md` | Back up and identify its source, then select the correct project or scope; do not overwrite unknown content |
-| The Agent does not discover the installed skill | The project, scope or target Agent differs | Check `agent`, `installDir` and `status` in the list and the project opened by the Agent | Correct the target and reload through the Agent's mechanism; do not interpret `ok` as successful loading |
-| The skill is discovered but execution fails | Missing dependencies, input or permissions | Read local `SKILL.md` and compare tool and credential requirements with the Agent's error | Supply dependencies in the target environment; do not place credentials in shared packages or public logs |
+Installing a skill does not run it, and does not install other tools that it needs. If something is missing, read the skill's `SKILL.md`.
 
-## Updates and subsequent tasks
+## 6. Keep it up to date
 
-After these checks, inspect an upgrade plan before choosing to apply it:
+A new version on HT PLUS does not change your copy. Check for updates from time to time:
 
 ```bash
+htplus outdated
 htplus upgrade @team/example-skill --check
 htplus upgrade @team/example-skill
 ```
 
-Local changes, shared directories or source protections may block an upgrade, so the plan must be read first. Do not add `--force` by default. This page ends with first use of one skill. Removal, version management and full options are in the [CLI reference](./guide/cli.html); authoring and deployment tasks start from the [documentation navigator](./guide/index.html).
+`--check` only shows what would change. If you edited the installed files, back them up before upgrading.
+
+To remove the skill, run `htplus remove @team/example-skill`.
+
+## If something goes wrong
+
+| Problem | What to do |
+| --- | --- |
+| `htplus` is not found | Open a new terminal. If that does not help, install the CLI again |
+| The CLI connects to `localhost` | Run `htplus login --registry` with your company's address |
+| The search finds nothing | Use a shorter keyword and check the address. For internal skills, sign in first |
+| The folder already exists | Something is already there. See what it is with `htplus list` before you replace it |
+| The agent does not see the skill | Check that `--agent` is the agent you use and that you ran the command in the project folder, then start a new session |
+| The agent finds the skill but fails | A tool, key or file is probably missing. Compare the error with the requirements in `SKILL.md` |
+
+More answers are in the [FAQ](./faq.md).
+
+## Next steps
+
+- [Find and use skills](./guide/skill-discovery.md): filters, updates, suites, stars and notifications
+- [Publish skills](./guide/skill-publish.md): share your own skill
+- [CLI reference](./guide/cli.md): all commands and options

@@ -1,114 +1,172 @@
-# Manage Namespaces
+# Manage Teams and Reviews
 
-This page covers team namespace creation, membership maintenance and lifecycle governance for authorized operators. Skill ownership, platform roles and namespace roles are managed separately. Creating or managing a namespace does not grant a platform role. Lifecycle actions on this page do not apply to `GLOBAL` or other non-team types.
+A namespace is a team's space on HT PLUS. It is the first part of a skill's address: in `@team/example-skill`, the namespace is `team`. This guide is mainly for team Owners and Admins.
 
-## Prerequisites and Responsibilities
+## Who can see a team's skills
 
-A namespace supplies the ownership segment of a Skill coordinate, such as `@team/example-skill`. This is an example coordinate, not a guaranteed available resource. The namespace slug is immutable after creation; authorized operators can change its display name.
+The author chooses the visibility when publishing. Each larger box also includes the people in the smaller ones.
 
-| Operation | Required identity | Entry and decision basis |
+![Private is for the skill's owner and the team's Owner and Admins, Namespace Only for all members, Public for everyone](/diagrams/skill-visibility.svg)
+
+In the `@global` namespace, **Namespace Only** is called **Logged-in Users Only** and means everyone who is signed in.
+
+## Roles
+
+| What you can do | Member | Admin | Owner |
+| --- | :---: | :---: | :---: |
+| Use the team's internal skills | Yes | Yes | Yes |
+| Publish skills to the team | Yes | Yes | Yes |
+| See the list of members | Yes | Yes | Yes |
+| Add and remove members, change roles | – | Yes | Yes |
+| Edit the team's name and description | – | Yes | Yes |
+| Review the team's submissions | – | Yes | Yes |
+| Freeze and unfreeze the team | – | Yes | Yes |
+| Archive, restore or delete the team | – | – | Yes |
+| Transfer ownership | – | – | Yes |
+
+Some people also have a platform role that covers all teams:
+
+- `SKILL_ADMIN` can create teams and review skills in every team.
+- `SUPER_ADMIN` can also manage the whole system.
+
+## Create a team
+
+Only a `SKILL_ADMIN` or `SUPER_ADMIN` can do this. If you do not see the button, ask one of them.
+
+1. Open **Dashboard → Namespaces** and select **Create Namespace**.
+2. Enter the **Namespace slug**, such as `team-ml`. Use 2 to 64 lowercase letters, numbers or hyphens. **It cannot be changed later**, because it is part of every skill's address.
+3. Enter the **Display name** and, if you like, a description. These can be changed later.
+4. Select **Create**. You become the Owner.
+
+## Add members
+
+Open **Dashboard → Namespaces**, select **Enter space** on the team and open **Members**. There are three ways to add people.
+
+### Add one person
+
+1. Select **Add Member**.
+2. Type at least 2 characters of the username, email address or user ID, and select the person. Someone who is already in the team does not appear in the results.
+3. Choose **MEMBER** or **ADMIN** and confirm. They can use the team's skills immediately.
+
+### Add many people
+
+1. Select **Batch Import** and download the CSV template.
+2. Fill in one user ID and role (`MEMBER` or `ADMIN`) per row, and upload the file.
+3. Check the preview, then import. The result shows which rows failed and why.
+
+### Send an invitation link
+
+1. Select **Invite member**, create the link and copy it immediately. You can copy it again only in the same browser tab.
+2. Send it privately. **Anyone who has the link can use it.**
+3. The person opens the link, signs in and selects **Confirm and join**. Opening the link alone does not add them.
+
+A link works for one person, expires after 24 hours and always adds them as a Member. Creating a new link cancels the old one. Use **Revoke invitation** if a link reaches the wrong person. **Invitation history** shows who created each link and who joined.
+
+## Change a role or the Owner
+
+To change a role, select **Change role** on the person's row, choose the role and save it.
+
+To make someone else the Owner, select **Transfer Ownership**, choose a member and type the team's slug to confirm. You become an Admin, and only the new Owner can reverse this. The team's skills do not change owner.
+
+## Remove a member
+
+Select **Remove** on the person's row, read the effects shown and confirm.
+
+- They immediately lose access to the team's internal skills, including the ones they created, on the website and in the CLI.
+- Published skills stay available to the team.
+- They can no longer update their skills in this team. If they join again, they regain access.
+- Submissions that are waiting continue with a normal review.
+- Files that they already downloaded cannot be recalled.
+
+Before someone leaves, ask them to finish their updates and to give you a copy of the source files of their skills.
+
+## Freeze, archive or delete a team
+
+Open the team's space and go to **Settings → Space lifecycle**. Only the actions that you are allowed to use are shown.
+
+| Action | Effect | Can it be undone? |
 | --- | --- | --- |
-| Create a team namespace | Platform Skill administrator (`SKILL_ADMIN`) or super administrator (`SUPER_ADMIN`) | Creation entry at `/dashboard/namespaces`; ordinary members cannot create one |
-| Maintain members and settings | Namespace Owner or Admin | Namespace is `ACTIVE` and the detail page exposes the action |
-| Publish Skills | Member or another authorized publisher | Select the namespace in the publishing form; scanning, review and Skill maintenance permissions still apply |
-| View members | Existing namespace member | Members tab; read access does not include membership mutation |
+| **Freeze** | Nobody can publish, review or change members. Existing skills can still be used | Yes, with **Unfreeze** |
+| **Archive** | Nobody can publish or change anything, and the team is hidden from public pages and search | Yes, with **Restore** |
+| **Delete** | The team is removed permanently | No |
 
-Sources: [creation service](https://github.com/heino-labs/x/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/service/NamespacePortalCommandAppService.java) and [namespace policy](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceAccessPolicy.java).
+A team can be deleted only when it has no skills, review requests, promotion requests or drafts.
 
-## Create a Namespace and Establish Collaboration
+## Review submissions
 
-1. An authorized creator opens the creation entry and supplies a display name, stable slug and purpose. The creator becomes the namespace Owner; this action does not add a platform role.
-2. Open Members in the namespace detail page and add an existing account or create an invitation. Select `MEMBER` or `ADMIN` when adding members. Use the separate ownership transfer entry for the namespace Owner; the ordinary role selector does not assign `OWNER`.
-3. Members select this namespace when publishing. Select namespace-member visibility (`NAMESPACE_ONLY`) for member sharing. Private (`PRIVATE`) content is not available to all members; public (`PUBLIC`) content does not require namespace membership for reading.
-4. An authorized reviewer handles the submission from the namespace review entry. The author follows My Review Progress. Membership does not prove publication or review completion.
+Public and team skills are published only after someone approves them. Reviewers are the team's Owner and Admins, and `SKILL_ADMIN` or `SUPER_ADMIN` for any team.
 
-![Responsibilities from namespace creation and member acceptance to publishing and review](/diagrams/namespace-membership-flow-en.svg)
+### Find requests
 
-Figure: Creation, membership acceptance and publishing are separate actions. An invitation grants membership, not publication.
+Open **Reviews** in your team's space, or open **Review center** from the menu under your name. Use the filters for the name, status, team, request type, source or scan result, then select **Search**. The filters take effect only after you select **Search**.
 
-The following creation and membership requests use placeholder names, slugs and user identifiers. Programmatic callers must also satisfy the instance authentication and CSRF requirements.
+A request can be a first publication, a new version, a suite, a change of visibility or a change of avatar.
 
-```http
-POST /api/v1/namespaces
-Content-Type: application/json
+### Check a request
 
-{"displayName":"Example Team","slug":"example-team","description":"Shared authoring"}
-```
+1. Select **View** to open it. Check who submitted it, the version, the team and the **visibility**. Make sure that internal information is not about to become public.
+2. Under **Skill Content**, read the description and overview, then the original package files. Read `SKILL.md` and every script. Ask yourself what the agent will do, which data it can reach, and whether it sends data outside the company.
+3. Under **Changes**, compare it with the published version.
+4. Under **Source & Security**, read the [scan result](#understand-the-scan-result). For a skill from GitHub, also check the source and the license.
+5. Under **Review History**, see whether earlier comments were addressed.
 
-```http
-POST /api/v1/namespaces/{slug}/members
-Content-Type: application/json
+For a suite, check the entry skill and each member version. Approving the skills does not approve the suite.
 
-{"userId":"example-user","role":"MEMBER"}
-```
+If a file is too large to show, download the package and check it there. Do not approve something that you could not read.
 
-## Invitations, Role Changes and History
+### Decide
 
-Create an invitation under Members → Invite Members in an `ACTIVE` team namespace, then share it through a controlled channel. The holder must complete login and existing admission checks, verify the target, account and `MEMBER` role, and confirm acceptance. Opening the link does not create membership. Links are not restricted to a particular email or account and must not be published in public channels.
+- **Approve:** the version is published immediately. A comment is optional.
+- **Reject:** a comment is required. Name the file, the problem and what must change, so that the author can fix it the first time. For example: *"scripts/upload.py line 12 contains a real API key. Replace it with a placeholder and change the key."*
 
-| Item | Current rule | Effect and boundary |
+You cannot approve while the scan is running. Team Owners and Admins can approve their own submissions, but a second person is safer. A `SKILL_ADMIN` who is not an Owner or Admin of the team cannot approve their own.
+
+### Understand the scan result
+
+| Result | Meaning | What to do |
 | --- | --- | --- |
-| Lifetime and use count | 24 hours from creation; one new member can use it once | Fixed rule; expiration or use prevents further joining |
-| Replacement and revocation | Confirmation immediately invalidates the old link | Existing members retain membership |
-| Web invitation history | Five entries per page, with pagination | Fixed web presentation; full account identifier is available on hover |
-| History API pagination | 1–50 entries per page | Controlled by request parameters; no invitation code or hash is returned |
-| History retention | Retained while the namespace exists | Permanent namespace deletion removes invitation business records; operation audit follows its existing retention rules |
+| `SAFE` | Nothing at or above the configured level was found, `HIGH` by default | Still read the content |
+| `SUSPICIOUS` | Less serious or unclear findings | Check each finding |
+| `DANGEROUS` | The most serious finding is `HIGH` | Approve only if you can explain why it is acceptable |
+| `BLOCKED` | The most serious finding is `CRITICAL` | Normally reject. The system does not reject it for you |
 
-Links use `/join#invite=invitation-code`. The creator's account in the same browser tab temporarily retains the link. After a refresh, reopening the dialog validates that the link is still active before enabling copying. Another account, tab or device cannot recover it from this temporary storage. History does not expose the original code. If the original link is lost, creating a new invitation requires confirming replacement. Login redirects do not contain the invitation Token.
+Each finding shows the file, the line, the reason and a suggested fix. **Scan failed** means that the check did not finish; it says nothing about the skill. Try again later or ask an administrator.
 
-History displays the creator, creation and expiration times, status, and accepted account. Account renaming or membership removal does not rewrite the original joining fact; history is not a current membership list. Only namespace Owners and Admins can read it; frozen or archived namespaces expose read-only history. Upgrades migrate only a verifiable current invitation and mark it as a legacy record; earlier history is not inferred.
+## Automatic approval
 
-In `TEAM` namespaces the member table also shows the Team-only automatic publication grant state. Owners and Admins can grant or revoke it for ordinary members from a browser session; API tokens cannot. See [Team-only Automatic Publication](./team-auto-publication.html) for scope, revocation effects and troubleshooting.
+You can let a Member you trust publish to the team without waiting for a reviewer.
 
-To change a role, select the member-row role edit action and save from the actions column, then re-read the role. Member removal and namespace ownership transfer require separate confirmation. Transferring a namespace does not transfer its Skills. Sources: [invitation service](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceInvitationService.java) and [history presentation](https://github.com/heino-labs/x/blob/main/web/src/features/namespace/invitation-history.tsx).
+1. Open **Members** in the team's space on the website.
+2. In the **Team-only automatic publication** column, select **Grant** on the person's row and confirm.
 
-## Lifecycle Governance
+From then on, what they submit is published automatically if all of these are true:
 
-The following matrices apply to `TEAM`. Server permissions and dependency checks take precedence over role names.
+- the visibility is **Namespace Only**, and for an existing skill it does not change;
+- the scan result is `SAFE`;
+- they are still a Member and still have the grant.
 
-| Namespace state | Namespace role | Available actions | Restrictions |
-| --- | --- | --- | --- |
-| `ACTIVE` | Owner | Edit settings, manage members, transfer ownership, freeze, archive, delete | Deletion also requires no dependencies |
-| `ACTIVE` | Admin | Edit settings, manage members, freeze | Cannot archive, delete or transfer ownership |
-| `ACTIVE` | Member | None of these governance actions | Skill ownership does not add namespace governance permission |
-| `FROZEN` | Owner | Unfreeze, archive, delete | Membership management is read-only; deletion also requires no dependencies |
-| `FROZEN` | Admin | Unfreeze | Cannot archive or delete |
-| `FROZEN` | Member | None of these governance actions | No writes |
-| `ARCHIVED` | Owner | Restore to `ACTIVE`, delete | Deletion also requires no dependencies |
-| `ARCHIVED` | Admin or Member | None of these governance actions | Previous edit permission does not grant restoration |
+Everything else needs a normal review: public skills, changes of visibility, suites, bundle imports and skills from GitHub. The grant also covers uploads made with the person's API tokens.
 
-| Namespace state | Platform identity | Dedicated platform governance entry | Restrictions |
-| --- | --- | --- | --- |
-| `ACTIVE` | Super administrator | Freeze, archive | Membership is not required; no permanent deletion entry |
-| `FROZEN` | Super administrator | Unfreeze, archive | Membership is not required |
-| `ARCHIVED` | Super administrator | Restore to `ACTIVE` | Membership is not required |
-| Any | Skill administrator or user administrator | These platform roles alone grant none of the dedicated actions above | Apply the previous table if the account also has a namespace role |
+Select **Revoke** to stop it. Requests that are waiting then go to normal review, and published versions stay. Granting it again applies only to new submissions. Approved requests show **System automatic approval** instead of a reviewer's name.
 
-Freezing pauses writes; it does not retrieve files already installed on clients. Existing versions remain readable under their access rules. Archiving removes the namespace from search while preserving existing Skill access. Permanent deletion is Owner-only and requires no Skills, review tasks, promotion requests targeting the namespace, or authoring drafts. Archiving does not remove these dependencies.
+## Share a skill with the whole company
 
-Sources: [namespace service](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/namespace/NamespaceService.java) and [platform governance controller](https://github.com/heino-labs/x/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/admin/AdminNamespaceController.java).
+1. Open the skill from **My Skills** and select **Promote to Global**. The skill's owner, or the team's Owner or Admin, can do this.
+2. Choose a published version and submit it.
+3. A `SKILL_ADMIN` or `SUPER_ADMIN` decides. After approval, the skill is also available as `@global/skill-name`.
 
-## Completion Criteria and Failure Handling
+The global copy is separate: to update it, submit a newer version again.
 
-After creation, the list must show the target slug, `ACTIVE`, and the creator's Owner role. After acceptance, the member list must include the actual account with `MEMBER`. Re-read namespace details after governance actions and verify the target state, such as `ACTIVE` after unfreezing. A used invitation record does not prove that its account is still a member.
+To take it back, select **Request global revocation**. After approval, the whole global skill is deleted with its versions, ratings and statistics. The team's skill stays. You must do this before you can delete the team's skill.
 
-| Symptom | Likely cause | Diagnosis | Resolution |
-| --- | --- | --- | --- |
-| Creation entry is absent | Required platform role is missing | Compare platform roles with the current page identity | Contact an authorized creator; do not repeatedly register accounts |
-| Invitation cannot be accepted | Expired, used, revoked or namespace is not writable | Read invitation status in the dialog and namespace status in Settings | The original operator creates a new invitation if required; do not reuse the invalid link |
-| Link cannot be copied after refresh | Temporary tab storage is unavailable or the link is invalid | Reopen the dialog in the original account and tab; read validation result | Retry validation first; confirm replacement if the code cannot be recovered; do not treat history as an invitation code |
-| Member actions are unavailable | Account is not Owner/Admin or namespace is frozen/archived | Check member role, state and read-only message | An authorized operator restores the namespace if appropriate; do not modify browser requests to bypass permission |
-| Permanent deletion is rejected | One of the four dependency types remains | Follow the response to Skills, reviews, promotions or drafts | Handle each resource through its own workflow first; do not delete database records directly |
+## Troubleshooting
 
-## Membership Removal and Maintenance Boundaries
-
-Removing a member does not delete, move or transfer their Skills. Published content retains its original visibility. Access to the namespace's internal content ends when the member is removed, including for Skills they still own: private and namespace-only content, unpublished versions, drafts and protected files are no longer available to them, from the website, the API or the CLI. Opening such a Skill explains that access ended when they left the namespace. Published public content stays readable as for anyone, and My Skills lists only those public Skills, with a read-only message. Upload, republishing, avatar or visibility changes, withdrawal, archiving and deletion are unavailable on the basis of that ownership alone. A download link issued before the removal may keep working until it expires (10 minutes for Skill package downloads); files already downloaded cannot be recalled.
-
-Rejoining restores access and maintenance under the original rules if ownership is unchanged. Disabled accounts cannot act; re-enabling an account does not restore removed membership. Existing submissions continue normal review and are not automatically approved or withdrawn; removal revokes the member's team-only automatic publication grant and moves tasks awaiting automatic approval to normal review. Existing namespace and platform governance permissions remain unchanged. This version does not add Skill transfer, self-service departure or permanent account deletion. The [owner access policy](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/skill/SkillOwnerAccessPolicy.java) does not replace other management permissions.
-
-## Further Reading
-
-- [Publish and Update Skills](./skill-publish.html): Submit versions for the intended visibility.
-- [Review Skills and Suites](./review.html): Identify pending objects and their results.
-- [Team-only Automatic Publication](./team-auto-publication.html): Let ordinary members' safe team-only submissions be approved by the system.
-- [Accounts and Access Tokens](./account-access.html): Separate login identities from API credentials.
+| Problem | What to do |
+| --- | --- |
+| The invitation link does not work | It has expired, been used or been replaced. Create a new one |
+| You cannot find the person to add | They need an account first, or they are already in the team |
+| You cannot change members | You are not an Owner or Admin, or the team is frozen or archived |
+| **Approve** is not available | The scan is still running, the content did not load, the team is not active, or you are not allowed to review this request |
+| The decision fails because of a conflict | Someone else has already handled the request. Refresh the page |
+| Automatic approval did not work | Check that it was granted before the upload, that the visibility is **Namespace Only** and that the scan result is `SAFE` |
+| The team cannot be deleted | Remove its skills, review requests, promotion requests and drafts first |

@@ -1,45 +1,49 @@
-# Documentation map
+# User Guide
 
-Select the required task. [Quick Start](../quickstart.html) covers the first installation; deployment and development guides are not prerequisites.
+HT PLUS is the company's shared library of skills for AI agents such as Claude Code and Codex. A skill is a folder of instructions, with optional scripts and reference files, that teaches an agent how to do a task. You find a skill on HT PLUS, install it on your computer, and then ask your agent to use it.
 
-## Start
+If this is your first time, follow the [Quick start](../quickstart.md) and come back here for details.
 
-- [Accounts and access tokens](./account-access.html): web sign-in, CLI authorization, token expiry, and password reset.
-- [Introduction](../introduction.html): understand the registry's purpose.
-- [Quick start](../quickstart.html): find, install, and use a skill in the target Agent.
-- [FAQ](../faq.html): troubleshoot login, installation, and configuration.
+## Choose a guide
 
-## Use skills
-
-| Task | Read |
+| I want to | Read |
 | --- | --- |
-| Find a skill and inspect its versions and visibility | [Find and install skills](./skill-discovery.html) |
-| Extract cited facts with local Spark and verify each quote and value | [Source-grounded extraction with local Spark](./source-grounded-extraction.html) |
-| Install pinned members together and start with their entry skill | [Manage skill suites](./skill-suites.html) |
-| Choose an Agent and scope; update, remove, or sync a workspace | [CLI reference](./cli.html) |
-| Save and rate skills, and check notifications | [Stars, ratings and notifications](./social.html) |
+| Sign in, connect the CLI, create a token, change my password | [Accounts and tokens](./account-access.md) |
+| Find a skill, install it, update it, use a suite | [Find and use skills](./skill-discovery.md) |
+| Share my own skill or suite with others | [Publish skills](./skill-publish.md) |
+| Add team members, review submissions | [Manage teams and reviews](./namespace.md) |
+| Look up a command or an option | [CLI reference](./cli.md) |
 
-## Author skills
+If something does not work, check the troubleshooting section at the end of each guide, then the [FAQ](../faq.md).
 
-Prepare `SKILL.md` and its supporting files, then submit. An accepted submission still needs its scan, review, and final version state checked.
+## Words used in this guide
 
-- [Publish and update skills](./skill-publish.html): package structure, metadata, uploading, and version management.
-- [Import a bundle](./suite-bundle.html): upload content as an author, inspect member changes, and confirm. To install an existing suite, use the guide above.
+| Word | Meaning |
+| --- | --- |
+| Registry | The HT PLUS website and the skills stored on it |
+| Skill | One package with a `SKILL.md` file |
+| Skill suite | A fixed set of skill versions that are installed together |
+| Namespace | The space that a skill belongs to, usually a team. `@global` is the company-wide space |
+| Coordinate | The full address of a skill: `@namespace/skill-name`, such as `@team/example-skill` |
+| Agent | The AI tool that uses the skill, such as Claude Code, Codex or Cursor |
+| CLI | The `htplus` command that you run in a terminal |
 
-## Team governance
+## Where things are on the website
 
-- [Manage namespaces](./namespace.html): members, roles, and resource visibility.
-- [Review submissions](./review.html): handle Skill and Suite applications.
-- [Configure scanning](./scanner.html): connect the scanning service and interpret results.
-- [Skill avatars and moderation](./skill-avatars.html): skill-owner submissions, authorized review, and moderation policy managed by super administrators.
+The top menu has **Home**, **Publish**, **Skill Marketplace**, **Open-source Skills**, **Skill Suites** and **Dashboard**. **Publish** and **Dashboard** require you to sign in.
 
-## Deploy and operate
+The **Dashboard** has a side menu for your own work:
 
-These guides apply to self-hosted registry operation. Select a deployment method before configuring optional integrations.
+| Menu item | What it is for |
+| --- | --- |
+| Profile, Security, Notifications | Your name, password and notification settings |
+| My Skills, My Suites | Everything you have published or uploaded |
+| Publish | Upload a skill |
+| Namespaces | Your teams |
+| My Stars, Subscriptions | Skills you saved or follow |
+| API Tokens | Keys for scripts and the CLI |
+| Review Progress | The status of what you submitted for review |
 
-- [Deploy with Docker](./deployment.html): installation, configuration, upgrades, and backups.
-- [Configure avatar machine moderation](./avatar-moderation-configuration.html): provider selection, private credentials, service updates, and actual-call acceptance for deployment operators.
-
-## Develop and integrate
-
-- [Integrate a runtime](./runtime-integration.html): registry API contracts for external runtimes.
+::: tip
+The examples use `https://skillhub.example.com`, `@team/example-skill` and `sk_xxx`. Replace them with your company's HT PLUS address, a real skill and your own token.
+:::

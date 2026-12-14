@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 480" width="420" height="480" fill="none" color="#f7f5f3">
+  <rect width="420" height="480" fill="#1c1a17"/>
+  <rect x="1" y="1" width="418" height="478" stroke="currentColor" stroke-opacity="0.16"/>
+  <path d="M14 32V14h20M406 14h-20M14 448v18h20M406 466v-18h-20" stroke="currentColor" stroke-opacity="0.5" stroke-width="1.25"/>
+  <g stroke="currentColor">
+    <circle cx="210" cy="240" r="72" stroke-opacity="0.32" stroke-dasharray="2 7"/>
+    <circle cx="210" cy="240" r="114" stroke-opacity="0.3" stroke-width="1.25"/>
+    <circle cx="210" cy="240" r="156" stroke-opacity="0.18"/>
+    <circle cx="210" cy="240" r="164" stroke-opacity="0.4" stroke-dasharray="1 9"/>
+  </g>
+  <g stroke="currentColor" stroke-opacity="0.22">
+    <line x1="264" y1="240" x2="300" y2="240"/>
+    <line x1="312" y1="240" x2="350" y2="240"/>
+    <line x1="366" y1="240" x2="374" y2="240" stroke-opacity="0.55"/>
+    <line x1="256.77" y1="213" x2="287.94" y2="195"/>
+    <line x1="298.33" y1="189" x2="331.24" y2="170"/>
+    <line x1="345.1" y1="162" x2="352.03" y2="158" stroke-opacity="0.55"/>
+    <line x1="237" y1="193.23" x2="255" y2="162.06"/>
+    <line x1="261" y1="151.67" x2="280" y2="118.76"/>
+    <line x1="288" y1="104.9" x2="292" y2="97.97" stroke-opacity="0.55"/>
+    <line x1="210" y1="186" x2="210" y2="150"/>
+    <line x1="210" y1="138" x2="210" y2="100"/>
+    <line x1="210" y1="84" x2="210" y2="76" stroke-opacity="0.55"/>
+    <line x1="183" y1="193.23" x2="165" y2="162.06"/>
+    <line x1="159" y1="151.67" x2="140" y2="118.76"/>
+    <line x1="132" y1="104.9" x2="128" y2="97.97" stroke-opacity="0.55"/>
+    <line x1="163.23" y1="213" x2="132.06" y2="195"/>
+    <line x1="121.67" y1="189" x2="88.76" y2="170"/>
+    <line x1="74.9" y1="162" x2="67.97" y2="158" stroke-opacity="0.55"/>
+    <line x1="156" y1="240" x2="120" y2="240"/>
+    <line x1="108" y1="240" x2="70" y2="240"/>
+    <line x1="54" y1="240" x2="46" y2="240" stroke-opacity="0.55"/>
+    <line x1="163.23" y1="267" x2="132.06" y2="285"/>
+    <line x1="121.67" y1="291" x2="88.76" y2="310"/>
+    <line x1="74.9" y1="318" x2="67.97" y2="322" stroke-opacity="0.55"/>
+    <line x1="183" y1="286.77" x2="165" y2="317.94"/>
+    <line x1="159" y1="328.33" x2="140" y2="361.24"/>
+    <line x1="132" y1="375.1" x2="128" y2="382.03" stroke-opacity="0.55"/>
+    <line x1="210" y1="294" x2="210" y2="330"/>
+    <line x1="210" y1="342" x2="210" y2="380"/>
+    <line x1="210" y1="396" x2="210" y2="404" stroke-opacity="0.55"/>
+    <line x1="237" y1="286.77" x2="255" y2="317.94"/>
+    <line x1="261" y1="328.33" x2="280" y2="361.24"/>
+    <line x1="288" y1="375.1" x2="292" y2="382.03" stroke-opacity="0.55"/>
+    <line x1="256.77" y1="267" x2="287.94" y2="285"/>
+    <line x1="298.33" y1="291" x2="331.24" y2="310"/>
+    <line x1="345.1" y1="318" x2="352.03" y2="322" stroke-opacity="0.55"/>
+  </g>
+  <g stroke="currentColor" stroke-opacity="0.55">
+    <circle cx="290.61" cy="159.39" r="7"/>
+    <circle cx="290.61" cy="159.39" r="2" fill="currentColor" stroke="none"/>
+    <circle cx="129.39" cy="159.39" r="7"/>
+    <circle cx="129.39" cy="159.39" r="2" fill="currentColor" stroke="none"/>
+    <circle cx="129.39" cy="320.61" r="7"/>
+    <circle cx="129.39" cy="320.61" r="2" fill="currentColor" stroke="none"/>
+    <circle cx="290.61" cy="320.61" r="7"/>
+    <circle cx="290.61" cy="320.61" r="2" fill="currentColor" stroke="none"/>
+  </g>
+  <g stroke="currentColor" stroke-opacity="0.7">
+    <rect x="362" y="236" width="8" height="8" transform="rotate(45 366 240)"/>
+    <rect x="206" y="80" width="8" height="8" transform="rotate(45 210 84)"/>
+    <rect x="50" y="236" width="8" height="8" transform="rotate(45 54 240)"/>
+    <rect x="206" y="392" width="8" height="8" transform="rotate(45 210 396)"/>
+  </g>
+  <circle cx="210" cy="240" r="28" stroke="currentColor" stroke-opacity="0.35" stroke-dasharray="1 5"/>
+  <circle cx="210" cy="240" r="11" fill="#1c2de3"/>
+  <circle cx="210" cy="240" r="19" stroke="#1c2de3" stroke-opacity="0.55"/>
+  <path d="M210 240C246 240 258 212 292 204s52 2 74-16" stroke="#1c2de3" stroke-opacity="0.85" stroke-width="1.5" stroke-dasharray="3 6" stroke-linecap="round"/>
+  <g stroke="currentColor">
+    <line x1="32" y1="414" x2="388" y2="414" stroke-opacity="0.35"/>
+    <line x1="32" y1="414" x2="32" y2="400" stroke-opacity="0.6"/>
+    <line x1="42" y1="414" x2="42" y2="407" stroke-opacity="0.3"/>
+    <line x1="52" y1="414" x2="52" y2="407" stroke-opacity="0.3"/>
+    <line x1="62" y1="414" x2="62" y2="407" stroke-opacity="0.3"/>
+    <line x1="72" y1="414" x2="72" y2="407" stroke-opacity="0.3"/>
+    <line x1="82" y1="414" x2="82" y2="407" stroke-opacity="0.3"/>
+    <line x1="92" y1="414" x2="92" y2="400" stroke-opacity="0.6"/>
+    <line x1="102" y1="414" x2="102" y2="407" stroke-opacity="0.3"/>
+    <line x1="112" y1="414" x2="112" y2="407" stroke-opacity="0.3"/>
+    <line x1="122" y1="414" x2="122" y2="407" stroke-opacity="0.3"/>
+    <line x1="132" y1="414" x2="132" y2="407" stroke-opacity="0.3"/>
+    <line x1="142" y1="414" x2="142" y2="407" stroke-opacity="0.3"/>
+    <line x1="152" y1="414" x2="152" y2="400" stroke-opacity="0.6"/>
+    <line x1="162" y1="414" x2="162" y2="407" stroke-opacity="0.3"/>
+    <line x1="172" y1="414" x2="172" y2="407" stroke-opacity="0.3"/>
+    <line x1="182" y1="414" x2="182" y2="407" stroke-opacity="0.3"/>
+    <line x1="192" y1="414" x2="192" y2="407" stroke-opacity="0.3"/>
+    <line x1="202" y1="414" x2="202" y2="407" stroke-opacity="0.3"/>
+    <line x1="212" y1="414" x2="212" y2="400" stroke-opacity="0.6"/>
+    <line x1="222" y1="414" x2="222" y2="407" stroke-opacity="0.3"/>
+    <line x1="232" y1="414" x2="232" y2="407" stroke-opacity="0.3"/>
+    <line x1="242" y1="414" x2="242" y2="407" stroke-opacity="0.3"/>
+    <line x1="252" y1="414" x2="252" y2="407" stroke-opacity="0.3"/>
+    <line x1="262" y1="414" x2="262" y2="407" stroke-opacity="0.3"/>
+    <line x1="272" y1="414" x2="272" y2="400" stroke-opacity="0.6"/>
+    <line x1="282" y1="414" x2="282" y2="407" stroke-opacity="0.3"/>
+    <line x1="292" y1="414" x2="292" y2="407" stroke-opacity="0.3"/>
+    <line x1="302" y1="414" x2="302" y2="407" stroke-opacity="0.3"/>
+    <line x1="312" y1="414" x2="312" y2="407" stroke-opacity="0.3"/>
+    <line x1="322" y1="414" x2="322" y2="407" stroke-opacity="0.3"/>
+    <line x1="332" y1="414" x2="332" y2="400" stroke-opacity="0.6"/>
+    <line x1="342" y1="414" x2="342" y2="407" stroke-opacity="0.3"/>
+    <line x1="352" y1="414" x2="352" y2="407" stroke-opacity="0.3"/>
+    <line x1="362" y1="414" x2="362" y2="407" stroke-opacity="0.3"/>
+    <line x1="372" y1="414" x2="372" y2="407" stroke-opacity="0.3"/>
+    <line x1="382" y1="414" x2="382" y2="407" stroke-opacity="0.3"/>
+  </g>
+  <text x="32" y="446" fill="currentColor" fill-opacity="0.55" font-size="10" letter-spacing="4" font-family="'DM Mono', 'SFMono-Regular', Menlo, monospace">INDEX 01—12</text>
+</svg>
