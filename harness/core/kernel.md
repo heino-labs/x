@@ -58,7 +58,7 @@ Check: the hook or command that stops a break. A dash: you are the check.
 | --- | --- | --- | --- |
 | G1 | The plan: goal, questions, decisions, impact, checks, approved files | The person sends only `approve <TASK>` or `duyệt <TASK>` as the full message, after the last change of the plan files. "ok" is not G1. Then `mf.mjs approve <TASK>` writes one line with the plan hash and these words. | K-03, K-04. The G1 hook also blocks a `g1` line that you write by hand. |
 | G2 | Each external action | The person approves the exact action in the tool prompt | K-05, K-06 |
-| Evidence gate | The evidence for the approved plan, before review | CI checks it | `mr.md` and `mf.mjs ci` |
+| Evidence gate | The evidence for the approved plan, before review | `mf.mjs done` checks it. The reviewer of the merge request reads it. | `mr.md` and the trail |
 
 - Only the main session asks for a gate and writes the task files. A sub-agent returns its result.
 - Two sub-agents do not change the same file.

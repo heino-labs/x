@@ -5,10 +5,13 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { loadSchemas, resolveProcess, validate } from "./contracts.mjs";
-import { BEFORE_G1, decisionLenses, escalatedFromKey, filesBelow, g1Problems, HOTFIX_REASON, matchesEntry, planBundle, planHash, planPathOf, protectedBranches, readApprovedFiles, readinessProblems, readProject, readRepositoryRows, readTask, requiredLenses, scopesOverlap, stateValue, taskBranch, taskKey, taskOfBranch } from "../hooks/lib.mjs";
+import { BEFORE_G1, decisionLenses, escalatedFromKey, filesBelow, g1Problems, matchesEntry, pinProject, PLAN_REQUIRED, planBundle, planHash, planPathOf, protectedBranches, readApprovedFiles, readinessProblems, readProject, readRepositoryRows, readTask, requiredLenses, scopesOverlap, stateValue, taskBranch, taskKey, taskOfBranch } from "../hooks/lib.mjs";
 
+// The harness that holds this script. In CI it is the copy of the target branch, not the copy of the merge request.
+const HARNESS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const RISK = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
 // The results that leave an item open. `done` refuses them. Other results go to mr.md.
 // `not_done` is the word of the agent mf-reviewer for a missing requirement.
@@ -17,6 +20,9 @@ const OPEN_GAPS = ["missing", "contradicts", "not_done"];
 const OPEN_FINDINGS = ["open", "plan", "design"];
 // Lock files and generated files do not count for the Op limits (ARCHITECTURE §15, Phase 0).
 const NOT_COUNTED = [/^\.mindforge\/(harness|tasks)\//, /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|composer\.lock|Cargo\.lock|poetry\.lock|go\.sum)$/, /\.min\.(js|css)$/, /(^|\/)(dist|build|vendor)\//];
+// The files that decide how a merge request is judged. CI reports a change. The code owners of the code host approve it (install.md §5).
+// CI files in other folders are not here: the harness does not follow an `include` or a script that a job calls.
+export const POLICY_FILES = [".mindforge/harness/**", ".mindforge/project.json", ".github/**", ".gitlab/**", ".gitlab-ci.yml", "CODEOWNERS", "docs/CODEOWNERS"];
 
 export class RuntimeError extends Error {}
 
@@ -88,7 +94,7 @@ function taskProcess(root, code) {
 }
 
 function currentProcess(root) {
-    const { problems, process } = resolveProcess(join(root, ".mindforge", "harness"), readProject(root));
+    const { problems, process } = resolveProcess(HARNESS, readProject(root));
     if (problems.length) throw new RuntimeError(problems.map((p) => `.mindforge/project.json: ${p}`).join("\n"));
     return process;
 }
@@ -260,13 +266,13 @@ function resultRows(text) {
 /** The accept check (C-07): each requirement has a row, and no row is an open gap. */
 function acceptProblems(dir) {
     const file = join(dir, "evidence", "accept.md");
-    if (!existsSync(file)) return "evidence/accept.md is missing. Run converge in a fresh context.";
+    if (!existsSync(file)) return "evidence/accept.md is missing. Run the step accept in a fresh context.";
     const rows = resultRows(readFileSync(file, "utf8"));
     if (rows.length === 0) return "evidence/accept.md has no result rows.";
     const absent = requirementNames(dir).filter((n) => !rows.some(([item]) => item.toLowerCase().includes(n.toLowerCase())));
     const open = rows.filter(([, result]) => OPEN_GAPS.includes(firstWord(result)));
     const problems = [...absent.map((n) => `no row for the requirement "${n}"`), ...open.map(([item, result]) => `${item}: ${result}`)];
-    return problems.length === 0 || `${problems.join("; ")}. Fix it in build, or return to design.`;
+    return problems.length === 0 || `${problems.join("; ")}. Run: mf.mjs return <TASK> code, or decision if the plan is wrong.`;
 }
 
 const firstWord = (text) => text.toLowerCase().split(/[^a-z_]/)[0];
@@ -454,7 +460,7 @@ export function done(root, code, stepId, flags = {}) {
         if (result !== true) problems.push(`${give}: ${result}`);
     }
     if (problems.length) throw new RuntimeError(`${stepId} is not done:\n${problems.join("\n")}`);
-    // A person approves G1 and G2 in the local flow. CI checks the evidence.
+    // A person approves G1 and G2 in the local flow.
     const person = ["G1", "G2"].includes(n.step.gate);
     const event = n.step.gate ? { event: "gate", step: stepId, gate: n.step.gate, ...(person ? { approval: "person" } : {}) } : { event: "step", step: stepId };
     trail(root, code, { ...event, ...(proof ? { proof } : {}) });
@@ -479,11 +485,11 @@ export function guided(root, result) {
 }
 
 /**
- * After G1 of a MEDIUM or higher task, a new session builds from the approved files, without the context of the analysis.
+ * After G1 of a HIGH or higher task, a new session builds from the approved files, without the context of the analysis.
  * approve gives this advice because it runs in the session of the analysis. An unknown risk counts as high.
  */
 export function newSessionAdvice(root, code) {
-    if ((riskOf(root, code) ?? RISK.length) < RISK.indexOf("MEDIUM")) return null;
+    if ((riskOf(root, code) ?? RISK.length) < RISK.indexOf("HIGH")) return null;
     return `Stop here. Tell the person: start a new session (/clear), then say "resume ${code}". The approved files hold the plan.`;
 }
 
@@ -496,40 +502,70 @@ function setStage(root, code, stage) {
 }
 
 /**
- * The CI check of a merge request (ARCHITECTURE §10). The local hooks can be bypassed, so CI checks the real diff.
- * A commit without a `Task:` trailer is an Op. An Op diff over the limits or on a floor fails.
- * Mixed trailers, or more than one task, fail too, because the route of the merge request is not clear.
+ * Judge the merge request by the overlay of the target branch, and return the commit that gave it.
+ * The target has no overlay only before the install is merged. Then the overlay of this branch counts.
  */
-export function ciCheck(root, flags = {}) {
-    const result = measure(root, flags);
-    const range = `${tryGit(root, ["merge-base", result.base, "HEAD"]) ?? result.base}..HEAD`;
-    const format = "%H%x09%(trailers:key=Task,valueonly,separator=%x2C)%x09%(trailers:key=Hotfix,valueonly,separator=%x20)%x09%(trailers:key=Escalated-from,valueonly,separator=%x2C)%x09%(trailers:key=Plan,valueonly,separator=%x2C)";
-    const commits = git(root, ["log", `--format=${format}`, range]).split("\n").filter(Boolean)
-        .map((l) => l.split("\t")).map(([sha, task, hotfix, from, plan]) => ({
-            sha: sha.slice(0, 8), task: (task ?? "").trim(), hotfix: (hotfix ?? "").trim(), from: (from ?? "").trim(), plan: (plan ?? "").trim(),
-        }));
+function pinPolicy(root, base) {
+    const sha = git(root, ["rev-parse", "--verify", `${base}^{commit}`]);
+    if (!git(root, ["ls-tree", "--name-only", sha, "--", ".mindforge/project.json"])) return `this branch, because ${base} has no .mindforge/project.json`;
+    pinProject(JSON.parse(git(root, ["show", `${sha}:./.mindforge/project.json`])));
+    return `${base} ${sha}`;
+}
+
+/** The process rules on the real diff. It reads the merge request as data, and runs none of its code. */
+function ciPolicy(root, base) {
+    // Without a merge base, such as in a shallow clone, the diff would be empty and pass.
+    const range = `${git(root, ["merge-base", base, "HEAD"])}..HEAD`;
+    const result = measure(root, { base });
+    const format = "%H%x09%(trailers:key=Task,valueonly,separator=%x2C)%x09%(trailers:key=Escalated-from,valueonly,separator=%x2C)%x09%(trailers:key=Plan,valueonly,separator=%x2C)";
+    const commits = git(root, ["log", "--no-merges", `--format=${format}`, range]).split("\n").filter(Boolean)
+        .map((l) => l.split("\t")).map(([sha, task, from, plan]) => ({ sha: sha.slice(0, 8), task: (task ?? "").trim(), from: (from ?? "").trim(), plan: (plan ?? "").trim() }));
     // The log is newest first. The commits without Task, older than the oldest task commit with Escalated-from, are the Op.
     // A task commit older than that commit is not an Op commit, so CI still checks its Plan trailer.
     const mark = commits.findLastIndex((c) => c.task && c.from);
     const opCommits = new Set(mark < 0 ? [] : commits.slice(mark + 1).filter((c) => !c.task).map((c) => c.sha));
-    const overrides = commits.filter((c) => HOTFIX_REASON.test(c.hotfix)).map((c) => `${c.sha}: ${c.hotfix}`);
     const tasks = [...new Set(commits.map((c) => c.task).filter(Boolean))];
-    const bare = commits.filter((c) => !c.task && !HOTFIX_REASON.test(c.hotfix) && !opCommits.has(c.sha));
+    const bare = commits.filter((c) => !c.task && !opCommits.has(c.sha));
     const problems = [];
     if (tasks.length > 1) problems.push(`more than one task in one merge request: ${tasks.join(", ")}`);
     if (tasks.length && bare.length) problems.push(`commits without a Task trailer in the task ${tasks[0]}: ${bare.map((c) => c.sha).join(", ")}. Amend them on the task branch.`);
-    const route = tasks.length ? "task" : overrides.length && !bare.length ? "hotfix" : "op";
-    if (route === "task" && tasks.length === 1) problems.push(...planTrailerProblems(root, commits, opCommits, tasks[0]), ...planProofProblems(root, tasks[0], commits, range));
-    if (route === "op" && result.route === "task") {
+    if (tasks.length === 1) {
+        problems.push(...planTrailerProblems(root, commits, opCommits, tasks[0]), ...planProofProblems(root, tasks[0], commits, range));
+        const missing = result.floors.length ? PLAN_REQUIRED.filter((f) => !existsSync(join(taskDir(root, tasks[0]), f))) : [];
+        if (missing.length) problems.push(`the diff of ${tasks[0]} is on a floor, so the risk is High: ${result.floors.join(", ")}. Commit ${missing.join(" and ")} with the plan.`);
+    }
+    if (!tasks.length && result.route === "task") {
         problems.push(`an Op that needs a Task: ${result.reasons.join("; ")}. Run: mf.mjs escalate <TASK>, then follow the task steps.`);
     }
-    // The local `done build` can be skipped, so CI runs the proof commands on each route: Op, Task, or hotfix.
-    // A CI job starts with no dependencies, so install runs first. If install fails, the other commands do not run.
+    const changed = git(root, ["diff", "--name-only", "--no-renames", range]).split("\n").filter(Boolean);
+    return {
+        route: tasks.length ? "task" : "op", task: tasks[0] ?? null, commits: commits.length, files: result.files, lines: result.lines, floors: result.floors,
+        policy_changes: changed.filter((f) => POLICY_FILES.some((p) => globRe(p).test(f))), problems,
+    };
+}
+
+/**
+ * The project commands on the code of the merge request. The target names the commands, but the merge request can change what they run.
+ * So exit 0 proves only that they ran and passed. A CI job starts with no dependencies, so install runs first.
+ */
+function ciProduct(root) {
     const install = runCommands(root, ["install"]);
     const checks = install.some((r) => r.exit !== 0) ? install : [...install, ...runCommands(root, PROOF_COMMANDS)];
-    problems.push(...failedText(checks));
     return {
-        route, task: tasks[0] ?? null, commits: commits.length, files: result.files, lines: result.lines, floors: result.floors, overrides,
-        checks: checks.map(({ check, exit }) => ({ check, exit })), problems,
+        checks: checks.map(({ check, exit }) => ({ check, exit })),
+        not_run: PROOF_COMMANDS.filter((name) => !checks.some((r) => r.check === name)), problems: failedText(checks),
     };
+}
+
+/**
+ * The CI check of a merge request (ARCHITECTURE §10). The local hooks can be bypassed, so CI checks the real diff.
+ * `--only policy` and `--only product` split it into two jobs, so that the code of the merge request never runs beside the policy check.
+ */
+export function ciCheck(root, flags = {}) {
+    if (![undefined, "policy", "product"].includes(flags.only)) throw new RuntimeError("--only takes policy or product.");
+    const base = baseRef(root, flags);
+    const source = { policy: pinPolicy(root, base), validator: `${HARNESS}${sep}`.startsWith(`${realpathSync(root)}${sep}`) ? "this branch" : HARNESS };
+    const policy = flags.only === "product" ? {} : ciPolicy(root, base);
+    const product = flags.only === "policy" ? {} : ciProduct(root);
+    return { ...source, ...policy, ...product, problems: [...(policy.problems ?? []), ...(product.problems ?? [])] };
 }

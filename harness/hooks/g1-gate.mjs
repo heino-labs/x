@@ -77,7 +77,7 @@ function fileProblem(filePath, input, root) {
     const t = readTask(root, code);
     if (!t.stateText || taskEnded(t.stateText)) return null;
 
-    if (isInside(target, mindforge)) return `G1 gate (K-20): ${code} is a task. Do not change the harness or the manifest in a task. Propose the change in mr.md.`;
+    if (isInside(target, join(mindforge, "harness")) || target === join(mindforge, "project.json")) return `G1 gate (K-20): ${code} is a task. Do not change the harness or the manifest in a task. Propose the change in mr.md.`;
     const problems = g1Problems(t);
     if (problems.length > 0) return problems.map((p) => `G1 gate (${p.replace(": ", "): ")}`).join("\n");
     return scopeProblem(t, git, root);

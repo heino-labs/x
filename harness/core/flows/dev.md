@@ -32,7 +32,7 @@ risk High or Critical adds: proposal.md · specs/ · design.md · tasks.md · ac
 2. If `state.md` exists, read it. Select the mode from the table below.
 3. Run `mf.mjs start <TASK>`. It uses the current branch, or creates `task/<TASK>` on the target branch, and keeps the process of the task. If it asks about own commits, ask the person, then run it again with `--reuse` or `--new`.
 4. Write `state.md` from `core/templates/state.md`. Do not copy the skills and rules that `mf.mjs` lists.
-   - Find the instruction files that the manifest does not list: `AGENTS.md`, `CLAUDE.md`, `rules/`, `.github/instructions/`, skill folders. Write them to §Rules as "not declared". Ask the person about them.
+   - Obey the rules, skills, and hooks of the project that the tool loads. Ask only about a conflict, and write it to §Rules (kernel §4).
    - Ignore an override of a rule without the mark `default`. Tell the person.
 
 | Condition | Mode | Next |
@@ -86,15 +86,14 @@ Code shows the current behavior. Only the spec and the person decide the require
 ## build
 
 1. Read only `plan.md`, `tasks.md` if it exists, and the code that the plan names. Do not read the lenses, `trail.jsonl`, `process.json`, `human-turn`, or the templates. `mf.mjs` reads them.
-2. Run `mf.mjs gate-check <TASK>`. Continue only if it exits 0.
-3. Run the test command once before you change code. Record each failure as pre-existing in §Deferred of the merge request.
-4. Do the plan in order (`tasks.md` if it exists). Commit after each green part, with the trailer `Task: <TASK>`. Put the plan files into the first commit. After a new G1, commit them again.
+2. Before you change code, run the tests of the area once. Record each failure as pre-existing in §Deferred of the merge request.
+3. Do the plan in order (`tasks.md` if it exists). Commit after each green part, with the trailer `Task: <TASK>`. Put the plan files into the first commit. After a new G1, commit them again.
    - Obey the project rules and the plan decisions. If a rule and the plan conflict, stop and ask.
    - Do not change a test to make a fix pass. If a test is wrong, change the plan (K-04).
    - If a decision is wrong, or you need a file outside the approved files, use §Returns and ask for G1 again.
    - If the spec is wrong or incomplete, go to §Findings. Before a K-12 action, stop and ask.
    - If one command changes many files, such as a rename, do it first, in its own commit.
-5. Run `mf.mjs done <TASK> build`. It runs build, typecheck, lint, and test of the manifest. Fix each failure, commit, and run it again.
+4. Run `mf.mjs done <TASK> build`. It runs build, typecheck, lint, and test of the manifest. Fix each failure, commit, and run it again.
 
 ## review
 

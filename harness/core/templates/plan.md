@@ -26,7 +26,7 @@ status: active
 
 ## Decisions
 
-<!-- Widest effect first. The G1 hook looks for each selected lens here. `assumed` marks a reversible choice. -->
+<!-- Widest effect first. Name a lens only if it shapes the decision. A lens that the project requires for a path must be here (L-11). `assumed` marks a reversible choice. -->
 
 | Point | Lens | Chosen | Reason | Rejected (why) |
 | --- | --- | --- | --- | --- |

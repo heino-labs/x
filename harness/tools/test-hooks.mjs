@@ -15,6 +15,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { newSessionAdvice } from "../bin/runtime.mjs";
 import { planBundle, planHash, readTask, TASK_CODE, taskOfBranch } from "../hooks/lib.mjs";
 
 const HARNESS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -32,8 +33,8 @@ const ENV = { ...process.env, HOME, USERPROFILE: HOME, CLAUDE_PROJECT_DIR: REPO,
 
 const results = [];
 
-function run(cmd, args, input) {
-    const r = spawnSync(cmd, args, { cwd: REPO, env: ENV, input, encoding: "utf8", timeout: 30000 });
+function run(cmd, args, input, env = {}) {
+    const r = spawnSync(cmd, args, { cwd: REPO, env: { ...ENV, ...env }, input, encoding: "utf8", timeout: 30000 });
     return { code: r.status, out: r.stdout ?? "", err: r.stderr ?? "" };
 }
 const git = (...args) => run("git", args);
@@ -119,20 +120,27 @@ function g1Cases() {
     test("approve fails if plan.md is newer than the message", run(process.execPath, [MF, "approve", TASK]), { code: 1 });
     agePlan();
     say(`duyệt ${TASK}`);
-    // approve runs in the session of the analysis. It ends the step and asks for a new session for the build.
+    // approve also ends its step. At Medium, the build goes on in the same session.
     test("start keeps the process for the G1 cases", run(process.execPath, [MF, "start", TASK]), { code: 0 });
     const at = new Date().toISOString();
     writeFileSync(join(TASK_DIR, "trail.jsonl"), ["start", "plan"].map((step) => JSON.stringify({ at, task: TASK, event: "step", step })).join("\n") + "\n");
     agePlan();
     say(`duyệt ${TASK}`);
-    test("approve writes the g1 line from the words of the person", run(process.execPath, [MF, "approve", TASK]), { code: 0, out: /approved .* plan [0-9a-f]{12} "duyệt CR-1"[\s\S]*step approve: done[\s\S]*Stop here/ });
+    test("approve writes the g1 line from the words of the person", run(process.execPath, [MF, "approve", TASK]), { code: 0, out: /approved .* plan [0-9a-f]{12} "duyệt CR-1"[\s\S]*step approve: done(?![\s\S]*Stop here)/ });
     test("after approve the next step is build", run(process.execPath, [MF, "next", TASK]), { code: 0, out: /"id": "build"/ });
     for (const f of ["process.json", "trail.jsonl"]) rmSync(join(TASK_DIR, f), { force: true });
+    const stateFile = join(TASK_DIR, "state.md");
+    const approved = readFileSync(stateFile, "utf8");
+    writeFileSync(stateFile, approved.replace("| risk | Medium |", "| risk | High |"));
+    test("at High, approve asks for a new session", { code: 0, out: newSessionAdvice(REPO, TASK) ?? "", err: "" }, { out: /Stop here/ });
+    writeFileSync(stateFile, approved);
     allowed("gate-check passes after G1", run(process.execPath, [MF, "gate-check", TASK]));
 
     allowed("G1 allows an approved file", edit("src/app.js"));
     blocked("G1 blocks a file outside the approved list", edit("README.md"));
-    blocked("G1 blocks a harness edit in a task (K-20)", edit(".mindforge/project.json"));
+    blocked("G1 blocks a manifest edit in a task (K-20)", edit(".mindforge/project.json"));
+    blocked("G1 blocks a harness edit in a task (K-20)", edit(".mindforge/harness/core/kernel.md"));
+    test("G1 asks for approval of a project part, and does not forbid it", edit(".mindforge/custom/skills/a/SKILL.md"), { code: 2, out: /K-04.*custom\/skills/ });
     blocked("G1 blocks a hand-written g1 line", edit(`.mindforge/tasks/${TASK}/state.md`, { new_string: "| g1 | approved 2026 plan abcdef123456 \"x\" |" }));
     blocked("G1 blocks a write to human-turn", edit(`.mindforge/tasks/${TASK}/human-turn`));
     const patch = `*** Begin Patch\n*** Update File: ${join(REPO, "README.md")}\n@@\n-# test\n+# changed\n*** End Patch\n`;
@@ -237,41 +245,26 @@ function readinessCases() {
     const refusedRow = (name, text) => {
         decisions = text;
         plan("src/payment/a.js");
-        refused(name, /L-05: .*no decision for the lenses concurrency/);
+        refused(name, L11);
     };
-    refusedRow("approve refuses a lens without a decision row", head + row("security"));
+    refusedRow("approve refuses a required lens without a decision row", head + row("security"));
     refusedRow("approve refuses a lens row without a choice", head + row("security") + row("concurrency", ""));
     refusedRow("approve refuses a lens row without a reason", head + row("security") + row("concurrency", "lock", "<reason>"));
     refusedRow("approve refuses a lens row in a comment", `${head}${row("security")}\n<!--\n${row("concurrency")}-->\n`);
     const template = readFileSync(join(REPO, ".mindforge", "harness", "core", "templates", "plan.md"), "utf8");
     const templateTable = template.slice(template.indexOf("| Point | Lens |")).split("\n\n")[0];
     refusedRow("approve refuses the row of the template", `${templateTable}\n${row("security")}`);
+    state("security, concurrency, load");
     decisions = head + row("security, concurrency");
     plan("src/payment/a.js");
     writeFileSync(join(dir, "proposal.md"), "## Why\n\nPay.\n");
     refused("approve refuses a message that is older than the proposal", /older than .*proposal\.md/);
     impact();
     say(`approve ${code}`);
-    allowed("approve accepts one decision row with two lenses", approve());
+    allowed("approve accepts one row with two lenses, and needs no row for a lens that decides nothing", approve());
     allowed("gate-check passes for the final plan", run(process.execPath, [MF, "gate-check", code]));
     plan("src/payment/a.js", "src/payment/b.js");
     test("a lens that changes the plan after G1 needs G1 again", run(process.execPath, [MF, "gate-check", code]), { code: 1, out: /K-04/ });
-
-    // scope-check reads real commits: a move from a file that is not approved to an approved folder.
-    // pre-commit blocks this commit. --no-verify is the bypass that scope-check and CI must still find.
-    plan("src/payment/**");
-    mkdirSync(join(REPO, "src", "payment"), { recursive: true });
-    git("mv", "src/app.js", "src/payment/app.js");
-    git("commit", "-q", "--no-verify", "-m", "move app");
-    const scope = () => run(process.execPath, [MF, "scope-check", code, "--base", "main"]);
-    test("scope-check reports the old path of a move", scope(), { code: 1, out: /outside: .*\/src\/app\.js/ });
-    plan("src/app.js", "src/payment/**");
-    allowed("scope-check passes if both paths of the move are approved", scope());
-    git("add", `.mindforge/tasks/${code}/plan.md`);
-    git("commit", "-q", "--no-verify", "-m", "plan");
-    allowed("scope-check does not count the committed plan file", scope());
-    state("security");
-    test("scope-check reports L-11 for a moved file", scope(), { code: 1, out: /L-11: the diff touches .*concurrency/ });
 
     require(["concurrency", "src/payment/**", "money"]);
     test("doctor fails if a required scope names no repository", run(process.execPath, [MF, "doctor"]), { code: 1, out: /L-11.*"src" is not in repositories/ });
@@ -690,6 +683,130 @@ function ciCases() {
     git("checkout", "-q", `task/${TASK}`);
 }
 
+// Each merge request here tries to change its own judge. The validator and the policy come from main, as in the CI jobs of install.md §5.
+function ciTrustCases() {
+    const base = mkdtempSync(join(tmpdir(), "mf-trust-"));
+    const [repo, trusted] = ["app", "trusted"].map((name) => join(base, name));
+    const at = (cmd, ...args) => {
+        const r = spawnSync(cmd, args, { cwd: repo, env: { ...ENV, CLAUDE_PROJECT_DIR: repo }, encoding: "utf8", timeout: 30000 });
+        return { code: r.status, out: r.stdout ?? "", err: r.stderr ?? "" };
+    };
+    const g = (...args) => at("git", ...args);
+    const put = (path, text) => {
+        mkdirSync(dirname(join(repo, path)), { recursive: true });
+        writeFileSync(join(repo, path), text);
+    };
+    const manifest = (change) => {
+        const file = join(repo, ".mindforge", "project.json");
+        writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, "utf8")), ...change }, null, 4));
+    };
+    const branch = (name) => g("checkout", "-q", "-b", name, "main");
+    const commit = (...message) => {
+        g("add", "-A");
+        g("commit", "-q", "--no-verify", ...message.flatMap((m) => ["-m", m]));
+    };
+    const ci = (only) => {
+        rmSync(trusted, { recursive: true, force: true });
+        mkdirSync(trusted);
+        at("sh", "-c", `git archive main .mindforge/harness | tar -x -C "${trusted}"`);
+        return at(process.execPath, join(trusted, ".mindforge", "harness", "bin", "mf.mjs"), "ci", "--base", "main", ...(only ? ["--only", only] : []));
+    };
+    const broken = () => put("src/app.js", "bad\n");
+    const migration = () => put("db/migrations/1.sql", "drop table t;\n");
+    const definition = ".mindforge/harness/core/workflows/dev.json";
+    try {
+        mkdirSync(repo);
+        g("init", "-q", "-b", "main");
+        put("src/app.js", "ok\n");
+        at(process.execPath, join(HARNESS, "bin", "mf.mjs"), "install", "--agents", "claude", "--kind", "none", "--target", "main");
+        manifest({ commands: { test: "grep -q ok src/app.js" } });
+        commit("base");
+
+        branch("good");
+        put("src/app.js", "ok 2\n");
+        commit("good");
+        test("ci passes a good Op, and names the commands that did not run", ci(), { code: 0, out: /"policy": "main [0-9a-f]{40}"[\s\S]*"not_run": \[\s*"build",\s*"typecheck",\s*"lint"\s*\]/ });
+
+        branch("no-test");
+        broken();
+        manifest({ commands: {} });
+        commit("no test");
+        test("a merge request cannot remove the test command", ci("product"), { code: 1, out: /test \(exit 1\)/ });
+        test("ci reports a manifest change, and the code owner decides", ci("policy"), { code: 0, out: /"policy_changes": \[\s*"\.mindforge\/project\.json"\s*\]/ });
+        test("--only policy runs no project command", ci("policy"), { code: 0, out: /^(?![\s\S]*"checks")/ });
+
+        branch("own-workflow");
+        put(".github/workflows/mindforge.yml", "jobs: {}\n");
+        put(".gitlab/ci/security.yml", "x: 1\n");
+        commit("own workflow");
+        test("ci reports a change of the CI files", ci("policy"), { code: 0, out: /\.github\/workflows\/mindforge\.yml"[\s\S]*\.gitlab\/ci\/security\.yml"/ });
+        const doctor = () => {
+            const r = at(process.execPath, join(HARNESS, "bin", "mf.mjs"), "doctor");
+            const text = r.out + r.err;
+            return { code: 0, out: /no code owner for ([^:]*):/.exec(text)?.[1] ?? (text.includes("settings of the code host") ? "all owned" : text), err: "" };
+        };
+        test("doctor names each policy file without an owner", doctor(), { out: /^\.mindforge\/harness\/\*\*, \.mindforge\/project\.json, \.github\/\*\*, \.gitlab\/\*\*$/ });
+        put("CODEOWNERS", "* @team\n/.github/ # no owner\n");
+        test("doctor: the last CODEOWNERS line wins", doctor(), { out: /^\.github\/\*\*$/ });
+        put("CODEOWNERS", "/.mindforge/ @a\n/.github/ @a\n/.gitlab/ @a\n/CODEOWNERS @a\n");
+        test("doctor accepts an owner for each policy file", doctor(), { out: /^all owned$/ });
+        rmSync(join(repo, "CODEOWNERS"));
+
+        branch("no-floor");
+        migration();
+        put(definition, readFileSync(join(repo, definition), "utf8").replace(/"floors": \[.*\]/, '"floors": []'));
+        commit("no floor");
+        test("a merge request cannot remove a floor", ci("policy"), { code: 1, out: /dev\.json[\s\S]*floor: db\/migrations\/1\.sql/ });
+
+        branch("own-validator");
+        migration();
+        put(".mindforge/harness/bin/mf.mjs", "process.exit(0);\n");
+        commit("own validator");
+        test("a merge request cannot replace the validator", ci("policy"), { code: 1, out: /floor: db\/migrations\/1\.sql/ });
+
+        branch("hotfix");
+        migration();
+        commit("hotfix", "Hotfix: because I say so");
+        test("a Hotfix trailer gives no right", ci("policy"), { code: 1, out: /an Op that needs a Task/ });
+
+        branch("task/CR-1");
+        migration();
+        put(".mindforge/tasks/CR-1/plan.md", "# Plan\n\n## Approved files\n\n- app/db/migrations/1.sql\n");
+        commit("task", `Task: CR-1\nPlan: ${planHash(planBundle(readTask(repo, "CR-1")).text)}`);
+        test("a Task on a floor needs the full plan files", ci("policy"), { code: 1, out: /the risk is High[\s\S]*proposal\.md and tasks\.md/ });
+
+        branch("task/CR-2");
+        put("src/app.js", "ok 3\n");
+        put(".mindforge/tasks/CR-2/plan.md", "# Plan\n\n## Approved files\n\n- app/src/app.js\n");
+        commit("task", `Task: CR-2\nPlan: ${planHash(planBundle(readTask(repo, "CR-2")).text)}`);
+        g("checkout", "-q", "main");
+        put("README.md", "new\n");
+        commit("the target moves");
+        g("checkout", "-q", "task/CR-2");
+        g("merge", "-q", "--no-edit", "--no-verify", "main");
+        test("a merge of the target into a Task needs no trailer", ci("policy"), { code: 0, out: /"task": "CR-2"/ });
+
+        g("checkout", "-q", "main");
+        manifest({ required_lenses: [{ lens: "concurrency", scope: "app/src/pay/**", reason: "money" }] });
+        commit("required lens");
+        branch("task/CR-3");
+        put(".mindforge/tasks/CR-3/plan.md", "# Plan\n\n## Approved files\n\n- app/src/pay/**\n");
+        mkdirSync(join(repo, "src", "pay"));
+        g("mv", "src/app.js", "src/pay/app.js");
+        commit("move", `Task: CR-3\nPlan: ${planHash(planBundle(readTask(repo, "CR-3")).text)}`);
+        test("ci finds the old path of a move, and a required lens without a decision", ci("policy"), { code: 1, out: /app\/src\/app\.js is not in plan\.md[\s\S]*L-11.*concurrency/ });
+
+        g("checkout", "-q", "main");
+        manifest({ floors: ["src/**"] });
+        commit("new floor");
+        g("checkout", "-q", "good");
+        test("a green merge request fails after the target adds a floor", ci("policy"), { code: 1, out: /floor: src\/app\.js/ });
+        test("ci fails if the target does not exist", at(process.execPath, join(trusted, ".mindforge", "harness", "bin", "mf.mjs"), "ci", "--base", "nope"), { code: 1 });
+    } finally {
+        rmSync(base, { recursive: true, force: true });
+    }
+}
+
 // `mf escalate` makes no commit. The task commits carry Escalated-from, so CI accepts the Op commits before them.
 function escalateCases() {
     const ci = () => run(process.execPath, [MF, "ci", "--base", "main"]);
@@ -808,6 +925,16 @@ function gitHookCases() {
     git("add", "src/key.js");
     test("pre-commit blocks a secret", git("commit", "-m", "add key"), { code: 1 });
     git("rm", "-q", "--cached", "src/key.js");
+    // A stand-in for gitleaks, so that the test needs no install. It gives the exit code of the variable.
+    const bin = mkdtempSync(join(tmpdir(), "mf-bin-"));
+    const withGitleaks = (exit) => {
+        writeFileSync(join(bin, "gitleaks"), `#!/bin/sh\necho RuleID\nexit ${exit}\n`, { mode: 0o755 });
+        return run(process.execPath, [join(HOOKS, "git", "pre-commit.mjs")], undefined, { PATH: `${bin}:${process.env.PATH}` });
+    };
+    test("pre-commit blocks a secret that gitleaks finds", withGitleaks(3), { code: 1, out: /gitleaks:\nRuleID/ });
+    test("pre-commit passes if gitleaks finds nothing", withGitleaks(0), { code: 0, out: /^$/ });
+    test("a gitleaks that fails does not stop the commit", withGitleaks(1), { code: 0, out: /gitleaks did not run/ });
+    rmSync(bin, { recursive: true, force: true });
     rmSync(join(REPO, "src", "key.js"));
     writeFileSync(join(REPO, "src", "app.js"), "export const a = 2;\n");
     git("add", "src/app.js");
@@ -838,6 +965,8 @@ function gitHookCases() {
     const sha = git("rev-parse", "HEAD").out.trim();
     const prePush = (ref) => run(process.execPath, [join(HOOKS, "git", "pre-push.mjs"), "origin", "x"], `refs/heads/x ${sha} refs/heads/${ref} ${"0".repeat(40)}\n`);
     test("pre-push blocks a protected branch", prePush("main"), { code: 1 });
+    git("commit", "-q", "--allow-empty", "--no-verify", "-m", "fix", "-m", "Hotfix: the payment page is down");
+    test("pre-push blocks a protected branch with a Hotfix trailer", run(process.execPath, [join(HOOKS, "git", "pre-push.mjs"), "origin", "x"], `refs/heads/x ${git("rev-parse", "HEAD").out.trim()} refs/heads/main ${sha}\n`), { code: 1 });
     allowed("pre-push allows the task branch", prePush(`task/${TASK}`));
 }
 
@@ -857,6 +986,7 @@ try {
     packCases();
     preCommitG1Cases();
     ciCases();
+    ciTrustCases();
     escalateCases();
     runtimeCases();
     gitHookCases();

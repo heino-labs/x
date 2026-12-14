@@ -11,6 +11,7 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isOpen, lensPolicyProblems, readProject, sectionLines, stateValue, TASKS_IGNORE, taskSource } from "../hooks/lib.mjs";
 import { CUSTOM_DIR, PROJECT_FILE, resolveProcess } from "./contracts.mjs";
+import { globRe, POLICY_FILES } from "./runtime.mjs";
 
 const SOURCE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 // The server and the local harness use one lens catalogue. The install copies it into the pinned copy.
@@ -1169,6 +1170,18 @@ function componentProblems(root, effective, project) {
     return { errors, warnings };
 }
 
+/** The policy files of this project that have no owner in CODEOWNERS. The first file counts, and its last line that matches wins. */
+function unownedPolicyFiles(root) {
+    const file = [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS", ".gitlab/CODEOWNERS"].find((f) => existsSync(join(root, f)));
+    const lines = (file ? readText(join(root, file)) : "").split("\n").map((l) => l.replace(/#.*/, "").trim().split(/\s+/)).filter(([pattern]) => pattern);
+    const matches = (pattern, path) => {
+        const glob = (/\/./.test(pattern) ? "" : "**/") + pattern.replace(/^\/|\/$/g, "");
+        return globRe(glob).test(path) || (!glob.endsWith("*") && globRe(`${glob}/**`).test(path));
+    };
+    return POLICY_FILES.filter((p) => p.startsWith(".mindforge/") || p === file || existsSync(join(root, p.replace("/**", ""))))
+        .filter((p) => !lines.findLast(([pattern]) => matches(pattern, p.replace("**", "any/file")))?.[1]);
+}
+
 export async function doctor(flags) {
     const root = resolveRoot(flags);
     const errors = [];
@@ -1216,6 +1229,10 @@ export async function doctor(flags) {
             log.warn(`${PROJECT_FILE} has no test command. \`done build\` cannot prove a change. Add a test runner, or characterization tests for old code.`);
         }
     }
+    if (run("gitleaks", ["version"]) === null) log.warn("gitleaks is not on this machine. It is optional: pre-commit then finds only common secrets (install.md §5).");
+    const open = unownedPolicyFiles(root);
+    if (open.length) log.warn(`no code owner for ${open.join(", ")}: a merge request can change its own rules with no owner approval (install.md §5)`);
+    console.log("Doctor does not see the settings of the code host. Test them with a merge request (install.md §6).");
     const ignored = readText(join(root, ".gitignore")) ?? "";
     if (TASKS_IGNORE.every((line) => ignored.includes(line)) && !/^\/?\.mindforge\/tasks\/?$/m.test(ignored)) log.ok(".gitignore keeps the plan files and ignores the other task files");
     else fail(`.gitignore needs these lines, and no line /.mindforge/tasks/: ${TASKS_IGNORE.join(" ")}. Run upgrade.`);

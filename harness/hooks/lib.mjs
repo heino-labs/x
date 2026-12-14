@@ -13,13 +13,14 @@ const PATCH_FILE = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/
 const SHELL_WRAPPER = /^(?:\/bin\/|\/usr\/bin\/)?(?:bash|sh|zsh|dash)$/;
 const G1_LINE = /^approved (\S+) plan ([0-9a-f]{12}) /;
 
-export const HOTFIX_REASON = /\S.{8,}\S/;
 // The steps before G1 commit the code map here. G1 does not cover it.
 export const BEFORE_G1 = /^\.mindforge\/custom\/memory\//;
+// A task does not change these files (K-20). The project owns `custom/`, so a task can change it through the approved files.
+export const COMPANY_FILES = /^\.mindforge\/(harness\/|project\.json$)/;
 
 // `mf escalate` keeps the Op branch name in the local config of the task branch. commit-msg writes it as `Escalated-from`.
 export const escalatedFromKey = (branch) => `branch.${branch}.mindforgeEscalatedFrom`;
-// `mf.mjs start` and `mf.mjs branch` bind a branch of any name to a task with this key.
+// `mf.mjs start` binds a branch of any name to a task with this key.
 export const taskKey = (branch) => `branch.${branch}.mindforgeTask`;
 export const TASK_CODE = /^(?:[A-Za-z][A-Za-z0-9_]*-)*\d+(?:-\d+)*$/;
 
@@ -60,8 +61,15 @@ export function readText(path) {
     return existsSync(path) ? readFileSync(path, "utf8") : "";
 }
 
+// `mf ci` reads the overlay of the target branch, so a merge request cannot change the policy that judges it.
+let pinnedProject = null;
+export function pinProject(project) {
+    pinnedProject = project;
+}
+
 /** The project overlay `.mindforge/project.json` (ARCHITECTURE §7), or an empty object. The hooks read project facts only from it. */
 export function readProject(root) {
+    if (pinnedProject) return pinnedProject;
     try {
         return JSON.parse(readFileSync(join(root, ".mindforge", "project.json"), "utf8"));
     } catch {
@@ -189,7 +197,7 @@ export function taskEnded(stateText) {
 }
 
 /**
- * The problems that stop G1 before the approval: lenses, plan, lens decisions.
+ * The problems that stop G1 before the approval: the plan files, the risk, the lens security, and the lenses that the project requires.
  * `mf.mjs approve` refuses while one exists, so the person approves only the final plan.
  */
 export function readinessProblems(t) {
@@ -212,20 +220,11 @@ export function readinessProblems(t) {
         }
     }
     const decided = decisionLenses(planText);
-    const missing = lenses.filter((id) => !decided.has(id));
-    if (missing.length > 0) out.push(`L-05: plan.md of ${t.task} has no decision for the lenses ${missing.join(", ")}. Add each lens to the row that it shapes in §Decisions, or write one row: none and the reason.`);
     const entries = readApprovedFiles(planText);
-    for (const r of missingRequiredLenses(t, entries.map((e) => ({ repo: e.repo, path: e.pattern })))) {
-        out.push(`L-11: the approved files touch ${r.repo}/${r.pattern}, so the manifest requires the lens ${r.lens}. Add it to the lenses row, use it in §Decisions, and update the plan.`);
+    for (const r of requiredLenses(t.root).filter((r) => !decided.has(r.lens) && entries.some((e) => e.repo === r.repo && scopesOverlap(e.pattern, r.pattern)))) {
+        out.push(`L-11: the approved files touch ${r.repo}/${r.pattern}, so the manifest requires the lens ${r.lens}. Use it, and name it in a filled row of plan.md §Decisions.`);
     }
     return out;
-}
-
-/** The required lenses (L-11) that the paths touch and that the lenses row does not hold. A path can be a glob. */
-export function missingRequiredLenses(t, paths) {
-    if (!t.root) return [];
-    const lenses = selectedLenses(stateValue(t.stateText, "lenses"));
-    return requiredLenses(t.root).filter((r) => !lenses.includes(r.lens) && paths.some((p) => p.repo === r.repo && scopesOverlap(p.path, r.pattern)));
 }
 
 /**
