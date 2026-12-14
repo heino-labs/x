@@ -38,7 +38,7 @@ The row order is not a priority. A lens has the priority of the part that it hel
 | L-02 | Show the lenses to the person at G1. The person can add or remove a lens, except `security`. Record the reason of each removal. |
 | L-03 | If a later step finds a new signal or a wider effect, add the lens and order only the affected parts again. |
 | L-04 | Use §Situation of a lens to find its facts in the spec and the code. Do not write a separate analysis. |
-| L-05 | Use only the questions that can change a decision. Put the lens and the evidence in that row of `plan.md` §Decisions. If the repository can show a fact, do not write `assumed`. If a lens changes no decision, write one row: `none` and the reason. |
+| L-05 | Use only the questions that can change a decision. Put the lens and the evidence in that row of `plan.md` §Decisions. If the repository can show a fact, do not write `assumed`. A lens that changes no decision needs no row, unless L-11 requires it. |
 | L-06 | For each decision that a lens raises, the plan writes the chosen option. If more options are valid, it writes a rejected option and the break condition. |
 | L-07 | Write each lens invariant as one sentence that a test or a check can fail: `I-<prefix><n>`. The plan gives it a test or a check in §Checks. `done build` runs it. |
 | L-08 | Copy the decisions that apply into a brief for code. For analysis, copy the lens questions that are still open. Do not add them to a review. |

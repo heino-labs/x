@@ -17,9 +17,7 @@ import { definitionErrors, validate } from "../bin/contracts.mjs";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 const CONFIG = {
-    // Files without harness front matter: tool formats, pointer files, the change log.
     noFrontMatter: [/^CHANGELOG\.md$/, /-snippet\.md$/, /^adapters\/claude\/claude-rules\.md$/, /^adapters\/[^/]+\/agents\//, /^adapters\/[^/]+\/skills\//, /^packs\/[^/]+\/skills\//],
-    // Files whose rule IDs are history, not live references.
     noReferenceCheck: [/^CHANGELOG\.md$/, /^ARCHITECTURE\.md$/],
     kinds: ["kernel", "flow", "profile", "source", "lens", "lens-router", "template", "adapter", "meta"],
     statuses: ["draft", "active", "deprecated"],
@@ -34,13 +32,7 @@ const CONFIG = {
     },
     lensHeadings: ["Purpose", "Situation", "Questions", "Output"],
     lensMaxQuestions: 6,
-    // Rule tables: the prefix and the file that defines it.
     ruleOwners: { K: "core/kernel.md", C: "core/flows/contract.md", L: "core/lenses/README.md" },
-    // Runtime words: the files that an agent can load, so not `load: never-at-runtime`.
-    // A task loads the kernel, one flow, and only the selected lenses. So each lens has its own cap.
-    // The runtime cap limits the size of the whole catalogue.
-    // runtime 12000: the dev flow writes the change files of a task (0.10.0).
-    // runtime 12500: the integration and ui lenses. A task reads a lens only when a signal selects it.
     budgets: { kernel: 1500, flow: 3500, lens: 400, runtime: 12500 },
     totalSkip: [/^CHANGELOG\.md$/, /^ARCHITECTURE\.md$/],
     contract: {
@@ -48,7 +40,6 @@ const CONFIG = {
         "core/templates/plan.md": ["## Approved files", "## Decisions", "| Point | Lens | Chosen | Reason |"],
         "core/lenses/README.md": ["## Router", "| Lens | File | Index | Signals |"],
     },
-    // A skill description loads in every session, and the body loads at each use. Keep both short.
     skillBudgets: { description: 40, body: 300 },
     sharedSnippets: ["adapters/claude/claude-rules.md", "adapters/codex/agents-md-snippet.md"],
     sharedSections: ["### Code comments (default)"],
@@ -59,7 +50,6 @@ const CONFIG = {
 // ---------- Load files ----------
 
 function walk(dir) {
-    // Skip hidden folders. `.github/` holds reference clones, not harness files.
     return readdirSync(dir).filter((name) => !name.startsWith(".") && name !== "node_modules").flatMap((name) => {
         const full = join(dir, name);
         return statSync(full).isDirectory() ? walk(full) : [full];
@@ -96,9 +86,7 @@ function lineOf(file, needle) {
 }
 
 function runtimeWords() {
-    // A pack skill is not harness flow text. Its own budget is in the check "packs".
     const all = MD.filter((f) => /^(core|adapters|packs)\//.test(f) && !/^packs\/[^/]+\/skills\//.test(f) && frontMatter(f)?.load !== "never-at-runtime").reduce((sum, f) => sum + words(TEXT.get(f)), 0);
-    // A shared section has one copy in each pointer file, and a tool loads one pointer file. Count it once.
     const shared = (f, heading) => words(`${heading}\n${TEXT.get(f)?.split(`\n${heading}\n`)[1]?.split("\n#")[0] ?? ""}`);
     const copies = CONFIG.sharedSnippets.slice(1).reduce((sum, f) => sum + CONFIG.sharedSections.reduce((n, h) => n + shared(f, h), 0), 0);
     return all - copies;
@@ -115,8 +103,6 @@ function definedRules() {
 }
 
 // ---------- Checks ----------
-
-// ---------- Contracts ----------
 
 function parseJson(file, out) {
     try {
@@ -282,7 +268,6 @@ const CHECKS = [
         return out;
     }],
     ["snippets", () => {
-        // Claude Code reads .claude/rules/ and Codex reads AGENTS.md, so each pointer file has a copy of the shared sections.
         const [first, ...rest] = CONFIG.sharedSnippets;
         const section = (f, heading) => TEXT.get(f)?.split(`\n${heading}\n`)[1]?.split("\n#")[0].trim() ?? null;
         const out = [];
@@ -308,7 +293,6 @@ const CHECKS = [
             if (n > CONFIG.budgets.lens) out.push({ file: f, line: 1, msg: `${n} words, the budget is ${CONFIG.budgets.lens}` });
         }
         const runtime = runtimeWords();
-        // Warn before the limit, so that a release does not stop at the last minute.
         if (runtime > CONFIG.budgets.runtime * 0.95 && runtime <= CONFIG.budgets.runtime) {
             process.stdout.write(`WARN README.md:1  budget: the runtime files have ${runtime} words, ${Math.round((runtime / CONFIG.budgets.runtime) * 100)}% of ${CONFIG.budgets.runtime}\n`);
         }
@@ -316,7 +300,6 @@ const CHECKS = [
         return out;
     }],
     ["flow-steps", () => {
-        // Each flow names its steps with `##` headings in the order of its definition. Other `##` headings come after them.
         const out = [];
         for (const f of MD.filter((f) => frontMatter(f)?.kind === "flow" && f.startsWith("core/flows/"))) {
             const def = TEXT.get(`core/workflows/${frontMatter(f).role}.json`);
@@ -344,6 +327,13 @@ const CHECKS = [
             if (!doc) continue;
             for (const msg of validate(doc, { $ref: "definition.schema.json" }, "", schemas, "definition.schema.json")) out.push({ file: f, line: 1, msg });
             for (const msg of definitionErrors(doc)) out.push({ file: f, line: 1, msg });
+            for (const step of doc.steps ?? []) {
+                for (const { file } of Object.values(step.context ?? {}).flat()) {
+                    if (/[{*]/.test(file) || file.startsWith(".mindforge/")) continue;
+                    const [path, section] = file.split(" §");
+                    if (!TEXT.has(path) || (section && !TEXT.get(path).includes(`\n## ${section}\n`))) out.push({ file: f, line: 1, msg: `context of ${step.id}: ${file} does not exist` });
+                }
+            }
         }
         return out;
     }],

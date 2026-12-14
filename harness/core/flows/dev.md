@@ -22,17 +22,17 @@ risk High or Critical adds: proposal.md · specs/ · design.md · tasks.md · ac
 - Read narrow first: the spec of the task, the code map of the area, then its code. For a wide search, use one read-only sub-agent that returns `file:line` facts.
 - After a change, run `mf.mjs return <TASK> <reason>` (§Returns). Do again only the work that depends on the change.
 - `mf.mjs` means `node .mindforge/harness/bin/mf.mjs`, run from the repository root. Run it without arguments to list its commands. Do not read its source.
-- `mf.mjs start`, `next`, and `done` give the next step with `guide`, its part of this flow. Follow the guide. Load §Findings or §Returns only when you need them.
+- `mf.mjs start`, `next`, and `done` give the next step with `guide`, its part of this flow, and `context`, the files that it needs (kernel §5). Do not open this flow or the templates yourself.
 - After a step, run `mf.mjs done <TASK> <step>`. It runs the checks, checks the outputs, and writes the trail. If an output has no file, give `--proof`.
 - Do not copy code, scripts, or command output into task files. The trail keeps the exit codes.
 
 ## start
 
-1. Get the task package from the task source (`core/sources/<source>.md`).
+1. Get the task package as the task source in `context` says.
 2. If `state.md` exists, read it. Select the mode from the table below.
-3. Run `mf.mjs start <TASK>`. It uses the current branch, or creates `task/<TASK>` on the target branch, and keeps the process of the task. If it asks about own commits, ask the person, then run it again with `--reuse` or `--new`.
+3. Run `mf.mjs start <TASK>`. It uses the current branch, or creates `task/<TASK>` on the target branch, and keeps the process of the task. To move a started task to `task/<TASK>`, use `--new`. If it asks about own commits, ask the person, then run it again with `--reuse` or `--new`.
 4. Write `state.md` from `core/templates/state.md`. Do not copy the skills and rules that `mf.mjs` lists.
-   - Find the instruction files that the manifest does not list: `AGENTS.md`, `CLAUDE.md`, `rules/`, `.github/instructions/`, skill folders. Write them to §Rules as "not declared". Ask the person about them.
+   - Obey the rules, skills, and hooks of the project that the tool loads. Ask only about a conflict, and write it to §Rules (kernel §4).
    - Ignore an override of a rule without the mark `default`. Tell the person.
 
 | Condition | Mode | Next |
@@ -51,7 +51,7 @@ Code shows the current behavior. Only the spec and the person decide the require
 
 1. Read the request and the spec parts that hold behavior. Read `.mindforge/custom/memory/code-map.md` §System and §<area>. If the area has no map, or its code changed after it, map that area in 15 lines or fewer, with `file:line`. The next task uses it.
 2. Read the code of the current behavior, its callers, and the code that it calls. Find code with the same business rule. Check a code pattern against the spec and the project rules before you follow it.
-3. Select the lenses (`core/lenses/README.md` §Router). Read only those lenses. Write them to `lenses` in `state.md`. For a new signal, use L-03.
+3. Select each lens whose `when` in `context` is true. Write them to `lenses` in `state.md`. Open the file of a lens only if its concern has a decision that the code and the project rules do not settle. For a new signal, use L-03.
 4. Run the skill `clarify`. Sort each open item. Use the first row that applies.
 
    | Class | Condition | Action |
@@ -78,29 +78,30 @@ Code shows the current behavior. Only the spec and the person decide the require
 ## approve
 
 1. Show one screen: the goal and what is out of scope, the questions with your proposals, the decisions and the risk, the approved files.
-2. The person answers the questions. Write each answer to §Questions at once, with the exact words. A new session reads it there. Update the plan, and show only the change.
-3. Ask for G1 with the phrase of kernel §3, as a chat message. Do not use a question dialog.
-4. After that message, run `mf.mjs approve <TASK>`. It also ends this step.
-5. If `approve` says "Stop here", stop and tell it to the person.
+2. On the same screen, ask for G1 with the phrase of kernel §3, as a chat message. Say that `duyệt` also accepts each proposal. Do not use a question dialog.
+3. If the person approves, do not change the plan files. Run `mf.mjs approve <TASK>`. It also ends this step. An open answer then means: the proposal.
+4. If the person gives an answer or a change, write it to §Questions at once, with the exact words. Update the plan, show only the change, and ask for G1 again.
+5. Go on with `build` in the same session.
 
 ## build
 
-1. Read only `plan.md`, `tasks.md` if it exists, and the code that the plan names. Do not read the lenses, `trail.jsonl`, `process.json`, `human-turn`, or the templates. `mf.mjs` reads them.
-2. Run `mf.mjs gate-check <TASK>`. Continue only if it exits 0.
-3. Run the test command once before you change code. Record each failure as pre-existing in §Deferred of the merge request.
-4. Do the plan in order (`tasks.md` if it exists). Commit after each green part, with the trailer `Task: <TASK>`. Put the plan files into the first commit. After a new G1, commit them again.
+1. Read only `plan.md`, `tasks.md` if it exists, and the code that the plan names. Do not read again what this session already holds. Do not read the lenses, `trail.jsonl`, `process.json`, `human-turn`, or the templates. `mf.mjs` reads them.
+2. Before you change code, run the tests of the area once. Record each failure as pre-existing in §Deferred of the merge request.
+3. Do the plan in order (`tasks.md` if it exists). Commit after each green part.
+   - Commit: `git add <changed files> .mindforge/tasks/<TASK>`, then `git commit`. Git takes only the plan files of that folder. The git hooks add the trailers, and stop a secret or a file outside the approved files.
+   - Tick a line of `tasks.md` in the commit of its work. A tick does not change G1.
    - Obey the project rules and the plan decisions. If a rule and the plan conflict, stop and ask.
    - Do not change a test to make a fix pass. If a test is wrong, change the plan (K-04).
    - If a decision is wrong, or you need a file outside the approved files, use §Returns and ask for G1 again.
    - If the spec is wrong or incomplete, go to §Findings. Before a K-12 action, stop and ask.
    - If one command changes many files, such as a rename, do it first, in its own commit.
-5. Run `mf.mjs done <TASK> build`. It runs build, typecheck, lint, and test of the manifest. Fix each failure, commit, and run it again.
+4. Run `mf.mjs done <TASK> build`. It runs build, typecheck, lint, and test of the manifest. Fix each failure, commit, and run it again.
 
 ## review
 
 `mf.mjs next` decides if this step runs. If the person asks for a review, run it too.
 
-1. Run `mf-reviewer` with the job `review`. Give it only the diff of the task, `plan.md`, `specs/` if it exists, and the result file `evidence/review.md`. Do not give it `state.md` or your summary.
+1. Run `mf-reviewer` with the `brief` of `mf.mjs` as its prompt. Do not add `state.md` or your summary.
 2. It reports the lines that break the plan, and definite bugs. The full code review of the tool runs on the merge request, not here.
 3. Fix a defect of this change and a missing plan item now. Put a defect that was there before in §Deferred of the merge request. Send a plan flaw to §Returns.
 4. Set the Result of each row in `evidence/review.md`: `fixed`, `deferred`, `invalid`, `plan`, or `open`. `done` refuses `plan` and `open`.
@@ -110,8 +111,8 @@ Code shows the current behavior. Only the spec and the person decide the require
 Only for risk High or Critical.
 
 1. Run `mf-reviewer` with the job `requirements` on the final code. If it does not exist, use one fresh sub-agent: is each requirement done (C-07)?
-2. Give it the change files, the answers of the person, the exclusions, and the result file `evidence/accept.md`. Do not give it `state.md` or your summary.
-3. It writes one row for each requirement. Do not rewrite its rows. Finish each `NOT_DONE` row in `build`, and check again only that row. Do not ask for G1 again for a `PARTIAL` or `UNPROVEN` row: `mr.md` §Traceability shows it, and the person decides at G2.
+2. Its prompt is the `brief` of `mf.mjs`. Add only how to run the project and what it must not touch. Do not add `state.md` or your summary.
+3. It writes one row or more for each requirement. Each Item starts with the exact name from `specs/`. Correct only a name, not a result. Finish each `NOT_DONE` row in `build`, and check again only that row. Do not ask for G1 again for a `PARTIAL` or `UNPROVEN` row: `mr.md` §Traceability shows it, and the person decides at G2.
 
 ## evidence
 

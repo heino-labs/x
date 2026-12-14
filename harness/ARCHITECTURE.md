@@ -33,10 +33,11 @@ Three ideas hold the design:
 | Holder | Holds | Trust | Status |
 | --- | --- | --- | --- |
 | Local hooks and CLI | Guardrails: secrets in a commit, pushes, files outside the plan, lint after an edit | A developer can bypass them. They are not enforcement. | [Now] |
-| CI (`mf ci`) | The route, the floors, the `Plan:` trailer, the project commands on the real diff | It runs on the code host, out of reach of the developer | [Now] |
-| Code host | Branch protection. `mf ci` as a required check. A hotfix override by an owner, with a reason in the commit. | The hard stop | [Now] |
+| CI (`mf ci`) | The route, the floors, the `Plan:` trailer, the project commands on the real diff | The validator and the policy come from the target branch. The CI file and the tests come from the merge request. Thus a code owner approves a change of the CI file, and a person reviews the tests. | [Now] |
+| Code host | Branch protection, required checks on the newest target, code owners for the rules, and the bypass right for a hotfix | The hard stop. The harness cannot set it. | Settings in `install.md` §5. The team sets them. |
 
 - Do not claim that the local harness cannot be bypassed.
+- Trust comes from outside the change that is judged. A merge request does not choose its rules, its validator, or who can skip them.
 - A task source gives only the task and the spec. The gates stay in the harness for each source.
 
 ## 2. Operating model
@@ -177,7 +178,7 @@ Measured on one real task (a screen with money rules, about 1 200 lines): the pl
 | 4 | `build` | default | always | Commits inside the approved files. `done build` runs build, typecheck, lint, and test of the manifest | check | — |
 | 5 | `review` | default | risk Medium or more | Code defects and plan items that the code does not do | agent in a fresh context | — |
 | 6 | `accept` | fixed | risk High or more | One result for each requirement | agent in a fresh context | — |
-| 7 | `evidence` | fixed | risk High or more | `mr.md` with the requirements and the results | CI | Evidence gate |
+| 7 | `evidence` | fixed | risk High or more | `mr.md` with the requirements and the results | `mf done`, then the reviewer of the merge request | Evidence gate |
 | 8 | `deliver` | fixed | always | Push, merge request (`mr.md` §Short below High), report | person | G2 for each action |
 
 Why this shape:
@@ -186,7 +187,7 @@ Why this shape:
 - Each fact has one file. A Low or Medium task writes one plan file. The full change files pay only where a wrong requirement is expensive.
 - The questions sit in the plan, so the person answers and approves on one screen.
 - `review` checks the code and the plan together below High. `accept` and the full record run only where traceability pays.
-- A new session starts the build from the approved files, so the build does not carry the context of the analysis.
+- The build goes on in the same session. The approved files hold the plan, so the person can start a new session, but a new session must read the code again.
 
 The traceability chain for High and Critical: requirement → scenario → task (`for:`) → test → result (`evidence/accept.md`) → `mr.md` §Traceability. `plan-check` checks it before G1. `mf done accept` refuses a requirement with no row, and a `missing`, `contradicts`, `partial`, or `not_done` row. `mf done review` refuses an `open` or `plan` finding.
 
@@ -233,10 +234,10 @@ Each gate has one meaning across the harness, the server, and the tools.
 | --- | --- | --- | --- |
 | G1 | The plan is approved before edits. It binds to the plan hash. | A person. Or a policy: a person with the right sets the rule before, for example LOW risk on `IN_CHARGE`. | The trail records `person` or `policy`, and the policy ID. |
 | G2 | An action that leaves the machine is approved | A person, for this task | The trail. The tool prompt is the mechanism, not the record. |
-| Evidence gate | The evidence is complete before review | The server or CI | Server events |
+| Evidence gate | The evidence is complete before review | `mf done`, or the server. CI does not see the evidence files, because Git ignores them. | Trail, or server events |
 
 - A policy approval is the only exception to "a person approves the plan". The kernel names it.
-- G1 accepts only a message that is the approval phrase: `approve <TASK>` or `duyệt <TASK>`. A message older than the plan does not count.
+- G1 accepts only a message that is the approval phrase: `approve` or `duyệt`, with or without `<TASK>`. It also accepts the proposals of the open questions. A message older than the plan does not count.
 - G1 proves that a decision row exists for each required lens. The person judges if the decision is good.
 - An edit outside the approved files needs G1 again.
 - An Op has no G1. Its G2 is the git hooks and the merge request review.
@@ -303,7 +304,7 @@ The manifest is the registry. It binds components to steps by ID, never by text 
 
 - A step is done only if each of its checks exits 0. A check is a sensor. A skill is a guide.
 - `mf resolve --step <id>` and `mf next` give the IDs and the commands of the checks.
-- `mf sync` is the one writer of the tool files of skills and agents. It records each file in `.mindforge/generated.json`, and removes a generated file whose source is gone. It never changes a team file that it did not write.
+- `mf sync` is the one writer of the tool files of skills and agents. It records each file in `.mindforge/generated.json`, and removes a generated file whose source is gone. It never changes a team file that it did not write. If a pack and the project have a skill with the same name, the project skill wins.
 - `doctor` checks both ways: each ID of a step exists, and each project skill or agent has a step or is in `standalone`. It fails if a generated file differs from its source. CI runs `mf sync --check`.
 - To move a file, change only its path. The ID stays, so no reference breaks.
 - A skill that two projects use moves to a pack. The ID stays.
@@ -376,7 +377,7 @@ mf start "<request or TASK>"
   → the agent reads the code · mf route measures the signals
   → Op:   change → checks → merge request
   → Task: for each step
-            mf next   step ID, required outputs, skill, rule, and lens IDs, gate needs
+            mf next   step ID, required outputs, skill IDs, gate needs, guide, context
             mf done   check the outputs · write a trail event
             mf return go back to the first affected step (§4 Returns)
           G1 and G2 stop for a person
@@ -384,7 +385,13 @@ mf start "<request or TASK>"
 CI: check the diff against the route and the floors · check the trailers · run the project commands
 ```
 
-- `mf next` gives IDs, not content. The tool loads each skill and rule in its native way (§2.2).
+- `mf next` answers two questions: what to do (`guide`), and what to know (`context`). The definition holds the files of each step in three groups:
+  - `required`: the least that the step needs. A harness file comes with its text, so the agent does not open it.
+  - `conditional`: only the path and its condition, for example a lens or a rule with `paths`.
+  - `on_demand`: only the path.
+- For `review` and `accept`, it also gives the `brief` of the reviewer: the diff, the files, the requirement names, and the result file.
+- After G1, the approved files decide the project rules: a rule of another path is not in `context`.
+- A project file and a skill come as a path or an ID, because they can be long. The tool loads them in its native way (§2.2).
 - A task keeps the definition version that it started with. An upgrade applies to new tasks only.
 - A tool without hooks gets a short pointer: "Run `mf next`". CI is the hard stop for that tool.
 - One task has one folder (`.mindforge/tasks/<code>/`) and one branch (`task/<code>`). The hooks find the task from the branch. A task does not read the state of another task.
@@ -415,7 +422,7 @@ A lens names a concern. The model already knows the concern. The lens makes it a
 | Domain | A project or an industry | A project lens in `.mindforge/custom/lenses/` |
 
 - `SessionStart` gives the index once for each new context. A tool without this hook gets no index. That is an accepted limit.
-- A required lens uses a project path, not a word list (L-11). `approve` refuses a plan that touches the path without the lens and its decision row. `scope-check` and `mf ci` do the same check on the real diff [Now].
+- A required lens uses a project path, not a word list (L-11). `approve` refuses a plan that touches the path without a decision row of the lens. `mf ci` does the same check on the real diff [Now].
 - A lens file with §Questions gives only that section to a task.
 
 Do not add:
@@ -445,11 +452,11 @@ Candidates for a new lens. Add one only when a real task shows a gap (L-10):
 | Human turn | Each message of the person | Keep the last message for G1 | [Now] |
 | Sub-agent start | A sub-agent starts | Give it the task code, its limits, and the lens questions | [Now] |
 | After edit | A file edit | Run the short format or lint command of the project | [Now] |
-| pre-commit | A commit | Scan the diff for secrets. On `task/<TASK>`, block a staged product file before G1, after a plan change, or outside the approved files. It covers a file that a shell command wrote. | [Now] |
+| pre-commit | A commit | Scan the diff for secrets, with gitleaks too if the machine has it. On `task/<TASK>`, block a staged product file before G1, after a plan change, or outside the approved files. It covers a file that a shell command wrote. | [Now] |
 | commit-msg | A commit on `task/<TASK>` | Add the `Task:` trailer. With a valid G1, set `Plan: <hash>`. After `mf escalate`, set `Escalated-from`. Other branches stay as they are. | [Now] |
 | pre-push | A push | Block a push to a protected branch | [Now] |
-| CI | A merge request | `mf ci`: check the route, the floors, and the trailers. For a local task, each product commit needs `Plan:`. Run `install`, then `build`, `typecheck`, `lint`, and `test` of the manifest, on each route. A command that the project does not declare does not run. | [Now]. The CI job of each code host [Target]. |
-| Code host | A merge | The required status check | [Target] |
+| CI | A merge request | `mf ci --only policy`: check the route, the floors, the trailers, and the committed plan. Report each change of a policy file. The project runs its own light checks in its CI file. Optional, `mf ci --only product`: run `install`, then `build`, `typecheck`, `lint`, and `test` of the manifest on the target. `not_run` names a command that the project does not declare. | [Now]. Job templates for GitHub and GitLab: `install.md` §5. |
+| Code host | A merge | The required status checks, up to date with the target, and the code owner approval | The team sets them: `install.md` §5 |
 
 - The git hooks work for each tool and for a person. If the project sets `core.hooksPath`, the install adds a marked block to the tracked hooks.
 - `--no-verify` skips a git hook. The code host stays the hard stop.
@@ -518,13 +525,13 @@ The kernel holds the invariants of every work type. The tools load it in each se
 | --- | --- | --- |
 | Definition | [Now] `core/workflows/dev.json`. `mf` and `dev.md` follow it. | The company layer |
 | Resolver | [Now] `mf resolve`, `doctor`. | — |
-| Runtime | [Now] `start`, `route`, `next`, `done`, `escalate`, plus `approve`, `gate-check`, `scope-check` | — |
+| Runtime | [Now] `start`, `route`, `next`, `done`, `escalate`, plus `approve`, `gate-check` | — |
 | Trail | [Now] `trail.jsonl` with the definition hash, the `Task:` trailer | The server reads the trail |
 | Gates | [Now] One meaning for each gate (§5) | — |
 | Task source | `prompt`, `mindforge` | The task package as a written contract |
 | Project part | [Now] `.mindforge/project.json`: slots, inserts, rules, floors | — |
 | Zones (§6.2) | [Now] `harness/`, `custom/`, `project.json`, `mf sync` | The hash check of `harness/`, the `mf-` prefix |
-| Checkpoints | Hooks, git hooks, [Now] `mf ci` | A required status check on the code host |
+| Checkpoints | Hooks, git hooks, [Now] `mf ci` with the policy of the target | The settings of each code host. `doctor` checks only `CODEOWNERS`. `install.md` §6 tests the settings. |
 
 Open questions:
 
@@ -545,7 +552,7 @@ Open questions:
 | B2 | A task in Redmine, Jira, or Backlog | The `prompt` source. A tracker adapter later. | Text [Now], adapter [Target] |
 | B3 | Comments on a merge request | FEEDBACK mode, returns (§4) | [Now] |
 | B4 | A new release of the spec in a task | RESYNC. The server gives `changedScopes`. | [Now] |
-| B5 | An urgent hotfix, or a lead pushes directly | A person adds `Hotfix: <reason>` to each new commit. The pre-push hook and `mf ci` let it pass and print the reason. Git history is the audit. The code host decides who can push. The G2 hook still stops an agent. | [Now] |
+| B5 | An urgent hotfix | A merge request. A person with the bypass right of the code host merges it when the policy job fails. A `Hotfix:` trailer is only a note. | [Now] |
 | B6 | A tool without hooks | CI and the required status check | [Target] |
 | B7 | The customer asks for delivery evidence | The server events and `mr.md` | [Now] |
 | C1 | Old code without docs or tests | `doctor` warns. Characterization tests first. | Part [Now] |

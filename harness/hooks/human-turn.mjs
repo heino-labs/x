@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Human turn hook. Use it as a UserPromptSubmit hook: Claude Code, Codex CLI.
-// It keeps the last message of the person for the task of the current branch in `.mindforge/tasks/<TASK>/human-turn`.
-// `mf.mjs approve` writes G1 only from these words, so the agent cannot approve its own plan in the chat (K-03).
-// The hook proves that a prompt came in. It does not prove who typed it. It always exits 0, so it never blocks the person.
+// UserPromptSubmit hook for Claude Code and Codex CLI.
+// It stores the last message of the person for the task of the current branch in `.mindforge/tasks/<TASK>/human-turn`.
+// `mf.mjs approve` writes G1 only from these words, so the agent cannot approve its own plan (K-03).
+// The hook proves that a prompt came in, not who typed it. It always exits 0.
 
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

@@ -1,34 +1,26 @@
 #!/usr/bin/env node
-// Harness CLI. It does the deterministic steps, so that the agent does not compute hashes or edit gate lines by hand.
-// It works with any tool that runs Node 18 or later. Run it from the repository or from a worktree of it.
+// Harness CLI. It runs the deterministic steps, so the agent does not compute hashes or edit gate lines by hand.
+// It works with any tool that runs Node 18 or later. Run it from the repository or from a worktree.
 //
 // Exit codes: 0 done · 1 check failed · 2 usage error.
 
-import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { resolveProcess } from "./contracts.mjs";
 import { doctor, INSTALL_USAGE, install, installGitHooks, sync } from "./mf-install.mjs";
 import { ciCheck, done, escalate, goBack, guided, newSessionAdvice, next, route, runChecks, RuntimeError, start } from "./runtime.mjs";
 import {
-    BEFORE_G1,
     findRoot,
     g1Problems,
     humanTurn,
     listTasks,
-    matchesEntry,
-    missingRequiredLenses,
     planBundle,
     planHash,
-    planPathOf,
-    readApprovedFiles,
     readProject,
     readinessProblems,
-    readRepositoryRows,
     readTask,
     TASK_CODE,
     taskAnchor,
-    taskBranch,
     taskEnded,
 } from "../hooks/lib.mjs";
 
@@ -38,30 +30,31 @@ ${INSTALL_USAGE}
 
   status [TASK]                          The anchor of TASK, or of each open task
   approve TASK [--who NAME]              Write the G1 line with the plan hash into state.md (K-03).
-                                         The last message of the person must be only "approve TASK" or "duyệt TASK".
+                                         The last message of the person must be only "approve" or "duyệt", with or without TASK.
   approve TASK --manual --words TEXT     For a person in a terminal. The G2 hook blocks it for an agent.
   gate-check TASK                        Exit 0 only if product files can change now (K-03, K-04)
-  scope-check TASK [--base REF]          Compare the task diff with plan.md §Approved files
   resolve [--step ID]                    Print the process of this project: the definition with .mindforge/project.json.
                                          With --step: that step and the project steps after it
 
   start TASK [--reuse|--new] [--base REF] Choose the branch of TASK, keep its process, and print the next step.
                                          On the target branch: create task/TASK. On another branch without own commits: use it.
                                          With own commits: ask the person, then give --reuse (keep it) or --new (task/TASK).
+                                         For a started task, --new moves it to task/TASK, and --reuse to the current branch.
   route [TASK] [--base REF]              Measure the diff: files, lines, floors. Print op or task.
   next TASK                              The next step: its outputs, gate, skills, rules, and agents (IDs only)
   check TASK STEP [--sid ID] [--report F] Run the checks of a step and of the project steps after it. Exit 1 if one fails
   done TASK STEP [--proof TEXT]          Check the outputs of STEP and record it in the trail
   return TASK REASON|STEP                 Go back after a change (dev §Returns). Reasons: goal, scope, decision, code, none.
   escalate TASK                          Close the Op on this branch. Open TASK on the same branch with the diff.
-  ci [--base REF]                        For CI: check the route of the merge request, the floors, and the Task trailers. Run the project commands`;
+  ci [--base REF] [--only policy|product] For CI, with the policy of the target branch. policy: the route, the floors, the trailers, the plan.
+                                         product: run the project commands. Without --only: both.`;
 
 function fail(code, message) {
     process.stderr.write(`${message}\n`);
     process.exit(code);
 }
 
-/** One step of the process, and the project steps that follow it until the next base step. */
+/** One step of the process, and the project steps after it until the next base step. */
 function stepView(effective, id) {
     const at = effective.steps.findIndex((s) => s.id === id);
     if (at < 0) fail(2, `Unknown step "${id}". Steps: ${effective.steps.map((s) => s.id).join(", ")}.`);
@@ -105,14 +98,14 @@ function status(root, code) {
 }
 
 const APPROVAL_WORDS = ["approve", "duyệt"];
-// NFC: a keyboard can send "ệ" as one code point or as more.
 const norm = (text) => text.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 const clean = (text) => text.replace(/\r?\n/g, " ").replace(/\|/g, "/").replace(/"/g, "'").trim();
 
 /**
  * Write the `g1` line from the words of the person (K-03).
  * The words come from the human-turn hook: the last message of the person, after the last change of the plan.
- * The full message must be an approval phrase. A part of a message can have the opposite meaning, such as "không duyệt".
+ * The full message must be an approval phrase. The task code is optional, because the hook keeps the message for the task of the branch.
+ * A part of a message can have the opposite meaning, such as "không duyệt".
  * `--manual` is for a person in a terminal without that hook. The G2 hook blocks it for an agent.
  */
 function approve(root, code, flags) {
@@ -121,7 +114,6 @@ function approve(root, code, flags) {
     const bundle = planBundle(t);
     if (!bundle) fail(1, `${code} has no plan.md.`);
     if (!/^\|\s*g1\s*\|/m.test(t.stateText)) fail(1, `state.md of ${code} has no g1 row in §Header.`);
-    // The person approves only the final plan: each required lens is selected and analyzed first.
     const notReady = readinessProblems(t);
     if (notReady.length > 0) fail(1, `G1 is not ready. Fix these, show the final plan, and ask again:\n${notReady.join("\n")}`);
     if (flags.words !== undefined && !flags.manual) fail(2, "Use --words only with --manual. Without it, approve reads the message of the person.");
@@ -132,14 +124,13 @@ function approve(root, code, flags) {
     } else {
         const turn = humanTurn(t);
         if (!turn) fail(1, `K-03: no message of the person is recorded for ${code}. Show the plan, wait for the answer, then run approve again.`);
-        // An analysis that is newer than the message can change the plan, so the person must see the result first.
         for (const file of bundle.files) {
             if (Date.parse(turn.time) < statSync(file).mtimeMs) fail(1, `K-03: the last message of the person (${turn.time}) is older than ${relative(root, file)}. Show the current plan, and wait for the answer.`);
         }
-        const phrases = APPROVAL_WORDS.map((word) => `${word} ${code}`);
+        const phrases = APPROVAL_WORDS.flatMap((word) => [word, `${word} ${code}`]);
         const message = norm(turn.prompt).replace(/\.$/, "");
         if (!phrases.some((phrase) => norm(phrase) === message)) {
-            fail(1, `K-03: the last message of the person is not a G1 approval. To approve, the person sends only: ${phrases.join(" or ")}. If the person refuses or asks for a change, do not ask for this phrase. Update the plan first.`);
+            fail(1, `K-03: the last message of the person is not a G1 approval. To approve, the person sends only: ${APPROVAL_WORDS.join(" or ")}, with or without ${code}. If the person refuses or asks for a change, do not ask for this phrase. Update the plan first.`);
         }
         words = `${clean(turn.prompt)}"`;
     }
@@ -147,7 +138,6 @@ function approve(root, code, flags) {
     const line = `approved ${new Date().toISOString()} plan ${planHash(bundle.text)} "${words}${who}`;
     writeFileSync(join(t.dir, "state.md"), t.stateText.replace(/^(\|\s*g1\s*\|)[^|\n]*\|/m, `$1 ${line} |`));
     process.stdout.write(`g1: ${line}\n`);
-    // approve also ends the approve step, so the agent needs no second call.
     if (existsSync(join(t.dir, "process.json")) && next(root, code).step?.id === "approve") {
         try {
             done(root, code, "approve");
@@ -167,46 +157,6 @@ function gateCheck(root, code) {
     const problems = g1Problems(t);
     if (problems.length > 0) fail(1, problems.join("\n"));
     process.stdout.write(`G1 holds for ${code}.\n`);
-}
-
-function git(dir, args) {
-    return execFileSync("git", ["-C", dir, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 15000 });
-}
-
-function scopeCheck(root, code, flags) {
-    const planPath = join(readTask(root, code).dir, "plan.md");
-    if (!existsSync(planPath)) fail(1, `${code} has no plan.md.`);
-    const t = readTask(root, code);
-    const entries = readApprovedFiles(readFileSync(planPath, "utf8"));
-    let extra = 0;
-    for (const { name: repo, path, target } of readRepositoryRows(root)) {
-        const branch = taskBranch(path, code);
-        try {
-            git(path, ["rev-parse", "--verify", "--quiet", branch]);
-        } catch {
-            continue;
-        }
-        const base = typeof flags.base === "string" ? flags.base : `origin/${target ?? "main"}`;
-        let changed;
-        try {
-            // --no-renames lists a move as a removal and an addition, so the old path is checked too.
-            changed = git(path, ["diff", "--name-only", "--no-renames", `${base}...${branch}`]).split("\n").filter((f) => f && !planPathOf(code).test(f) && !BEFORE_G1.test(f));
-        } catch (err) {
-            fail(1, `${repo}: git diff ${base}...${branch} failed. ${String(err.stderr ?? err.message).trim()}`);
-        }
-        const mine = entries.filter((e) => e.repo === repo);
-        const outside = changed.filter((f) => !mine.some((e) => matchesEntry(f, e.pattern)));
-        const unused = mine.filter((e) => !changed.some((f) => matchesEntry(f, e.pattern)));
-        extra += outside.length;
-        process.stdout.write(`${repo} (${base}...${branch}): ${changed.length} changed · ${outside.length} outside the list · ${unused.length} approved entries not changed\n`);
-        for (const f of outside) process.stdout.write(`  outside: ${repo}/${f}\n`);
-        for (const e of unused) process.stdout.write(`  not changed: ${repo}/${e.pattern}\n`);
-        for (const r of missingRequiredLenses(t, changed.map((f) => ({ repo, path: f })))) {
-            extra += 1;
-            process.stdout.write(`  L-11: the diff touches ${repo}/${r.pattern}, and the lens ${r.lens} is not selected\n`);
-        }
-    }
-    if (extra > 0) process.exit(1);
 }
 
 function runtime(root, command, rest, flags) {
@@ -280,9 +230,6 @@ switch (command) {
         break;
     case "gate-check":
         gateCheck(root, requireTask(rest[0]));
-        break;
-    case "scope-check":
-        scopeCheck(root, requireTask(rest[0]), flags);
         break;
     case "start":
     case "route":

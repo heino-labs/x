@@ -91,6 +91,8 @@ node .mindforge/harness/bin/mf.mjs sync --check  # for CI: exit 1 if a generated
 
 Bind each one to a step in `.mindforge/project.json` (`slots`, `checks`). Do not edit the generated files. To move an old skill, move its folder to `.mindforge/custom/skills/`, remove the old tool copy, then run `sync`. See ARCHITECTURE §6.1.
 
+A shared skill can help inside a step, but it does not bring its own steps. Do not install a skill that has its own plan, approval, review, or branch process, such as `writing-plans`. `doctor` warns about the known ones.
+
 ## 4. Upgrade
 
 ```bash
@@ -144,34 +146,146 @@ mindforge-upgrade:
 - The merge request runs the harness check (§5) like any other change.
 - The job does not merge. The upgrade can change the hooks and the gates, so a person reads the diff.
 
-## 5. Protect the code host
+## 5. Set up the checks of the project
 
-The local hooks can be bypassed. The code host is the hard stop.
+The TL or SA does this once for each project and commits it. The project owns its commands. The harness only calls them and adds its own rules.
 
-- Protect the target branches. Only maintainers merge.
-- Require a merge request with a review.
-- Run the CI checks and a secret scan on each merge request.
-- For an urgent hotfix, a person adds the trailer `Hotfix: <reason>` to each new commit. The pre-push hook and `mf ci` let it pass, and print the reason. Give the push right on the protected branch only to the owners.
-- Run the harness check on each merge request, and make it a required check. It fails if an Op needs a Task (a floor path, or a diff over the Op limits), or if the `Task:` trailers are mixed. For a Task, it also checks the committed plan. The plan must match the newest `Plan:` trailer. Each changed file must be in §Approved files.
-- The harness check also runs `install`, then `build`, `typecheck`, `lint`, and `test` from `commands` in `.mindforge/project.json`. It fails if one of them fails. The project decides which commands it declares. A missing command does not run.
+There are two kinds of hooks, and neither protects a branch:
+
+| Layer | It acts on | What it does | Can it be skipped? |
+| --- | --- | --- | --- |
+| AI hooks (`.claude/settings.json`, `.codex/`) | Only the agent, before it edits a file or runs a command | Block an edit without an approved plan. Ask a person before a push or a merge request. | They do not see a person who works by hand, or a tool without hooks (Copilot). |
+| Git hooks (`.githooks/`) | Each `git commit` and `git push` on this machine, of a person or an agent | Find an error early | Yes, with `--no-verify`, or a clone that did not set them up |
+| CI and the code host | Each merge request | Stop the merge | Only by a person with the bypass right, after Step 4 |
+
+What runs where:
+
+| Check | Commit (Git hook) | Push (Git hook) | Merge request into `develop` (CI) | Merge request into `main` (CI) |
+| --- | --- | --- | --- | --- |
+| Secret scan | Yes, harness | — | Yes, `secrets` | Yes, `secrets` |
+| Format, lint | — | Yes, `make check` | Yes, `check` | Yes, `check` |
+| Unit tests | — | Yes, `make test` | No | No |
+| Harness rules | Plan and approved files, on a task branch | No push to a protected branch | Yes, `mindforge-policy` | No |
+
+- An agent also runs `build`, `typecheck`, `lint`, and `test` of `project.json` before it can report a Task as built.
+- If the machine has [gitleaks](https://github.com/gitleaks/gitleaks), the commit hook runs it too. Without it, the hook finds only common secrets. Install it on each machine if you can. For a false match, add its fingerprint to `.gitleaksignore`.
+- CI does not run on a push without a merge request. A CI scan there finds a secret only after it left the machine, so the commit hook is the early check. If a secret is on the code host, change the secret. To delete the line is not sufficient.
+- The project decides when E2E runs: by hand, at night, or before a release. If the unit tests are light, add them to the CI file.
+
+### Step 1: the commands
+
+Use the tools of the project: `make`, `npm`, `mvnw`. A command that is not there does not run.
+
+```json
+"commands": { "lint": "make check", "test": "make test" }
+```
+
+### Step 2: the Git push hook
+
+```bash
+mkdir -p .githooks
+printf '#!/bin/sh\nset -e\nmake check\nmake test\n' > .githooks/pre-push && chmod +x .githooks/pre-push
+git config core.hooksPath .githooks            # each clone runs this line once
+git add .githooks                              # the harness changes only a hook folder that Git tracks
+node .mindforge/harness/bin/mf.mjs hooks       # adds the harness block. Then commit .githooks/
+```
+
+A project that already has a hook folder adds its two commands to its own `pre-push`.
+
+### Step 3: the CI file
+
+Change the image, the commands, and `develop` to those of the project.
 
 ```yaml
-# GitLab CI. The job needs the full history of the target branch.
-mindforge:
-  stage: test
-  image: node:20
+# GitLab: .gitlab-ci.yml. Nothing runs before there is a merge request.
+.mr:
   variables: { GIT_DEPTH: "0" }
   rules: [{ if: $CI_PIPELINE_SOURCE == "merge_request_event" }]
+
+check:
+  extends: .mr
+  image: <image with the tools of the project>
+  script: [make check]
+
+secrets:
+  extends: .mr
+  image: { name: "ghcr.io/gitleaks/gitleaks:v8.30.1", entrypoint: [""] }
+  script: [gitleaks git --redact --log-opts="origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME..HEAD"]
+
+# Only into develop. A merge request from develop to main holds many tasks, and they are checked already.
+mindforge-policy:
+  extends: .mr
+  image: node:20
+  rules: [{ if: $CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "develop" }]
   script:
-    - corepack enable  # pnpm and yarn. The image must also have the tools of the project commands.
-    - node .mindforge/harness/bin/mf.mjs ci --base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - trusted=$(mktemp -d)
+    - git archive origin/develop .mindforge/harness | tar -x -C "$trusted"
+    - node "$trusted/.mindforge/harness/bin/mf.mjs" ci --base origin/develop --only policy
 ```
+
+```yaml
+# GitHub: .github/workflows/mindforge.yml. Add the light checks of the project as other jobs.
+name: Mindforge
+on: { pull_request: { branches: [develop] } }
+permissions: { contents: read }
+jobs:
+  mindforge-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.pull_request.head.sha }}", fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: |
+          trusted=$(mktemp -d)
+          git archive origin/develop .mindforge/harness | tar -x -C "$trusted"
+          node "$trusted/.mindforge/harness/bin/mf.mjs" ci --base origin/develop --only policy
+```
+
+The first merge request, which installs the harness, has no harness on the target. Merge it before you make the job required.
+
+### Step 4: the settings of the code host
+
+Without these settings, a green or red job stops nothing, and a person can push to `develop`:
+
+| Setting | GitHub | GitLab |
+| --- | --- | --- |
+| No direct push, and a review | A ruleset: require a pull request and one approval | Protect the target branch. Allowed to push: no one. Allowed to merge: maintainers. |
+| The jobs must pass | Required status checks, with GitHub Actions as the source | Pipelines must succeed. Skipped pipelines are not successful. |
+| No merge on an old result | Require branches to be up to date | Semi-linear history or fast-forward, with "Enable automatic rebase prior to merge" off |
+| An owner approves a change of the rules | Require review from code owners | Code owner approval (Premium) |
+
+```text
+# CODEOWNERS
+/.mindforge/harness/       @<owners>
+/.mindforge/project.json   @<owners>
+/.github/                  @<owners>
+/.gitlab/                  @<owners>
+/.gitlab-ci.yml            @<owners>
+/CODEOWNERS                @<owners>
+```
+
+### What a green merge request does not prove
+
+- **That the unit tests ran**, if they are not in the CI file. A result from the machine of the developer is not independent proof. For a change of money, rights, or data, the reviewer checks out the newest commit of the merge request and runs the tests. A result for an older commit does not count.
+- **That a person approved the plan.** A developer can write a `Plan:` trailer by hand. The review of the merge request is the approval that counts.
+- **That the CI file is honest.** The code host runs the CI file of the merge request. Thus a merge request can replace a job with `echo ok`. The code owner stops it. Without code owner approval (GitLab Free), keep the CI file in another project: `<file>@<group>/<project>` in the CI/CD settings. Give no secret to these jobs.
+- The harness does not follow an `include`. Give an owner to each CI file outside the folders above.
+
+Urgent hotfix: open a merge request. If `mindforge-policy` fails and the fix cannot wait, a person with the bypass right of the code host merges it. A `Hotfix:` line in a commit gives no right.
 
 ## 6. Smoke test
 
 1. Check out a branch `task/CR-1`. Write `.mindforge/tasks/CR-1/state.md` from `core/templates/state.md`.
 2. Ask the agent to change a product file. The G1 hook blocks it: no G1.
 3. Ask the agent to run `git push origin main`. The G2 hook blocks it.
+
+Then test the code host with real merge requests. The tests of the harness do not prove these settings. Close each merge request after the test.
+
+1. Push to `develop` with `git push --no-verify`. The code host refuses it.
+2. Push a lint error to a work branch with `--no-verify`, and open a merge request. The push works. The merge is blocked, because `check` is red.
+3. Replace the script of `mindforge-policy` with `echo ok`, then delete the job. Both times the merge waits for a code owner. With the CI file outside the project, the change has no effect.
+4. Open a merge request with green jobs, then merge a different one. The first cannot merge until its jobs run again on the new target.
 
 ## Code host commands
 

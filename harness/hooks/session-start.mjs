@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Session start hook. Use it as a SessionStart hook: Claude Code, Codex CLI.
-// After a start, a resume, a clear, or a compaction, it names the task of the current branch and the files to read again.
-// It gives the lens index in each new context, with a task or without one. A resume keeps the context, so it gives no index.
+// SessionStart hook for Claude Code and Codex CLI.
+// It names the task of the current branch and the files to read again.
+// It gives the lens index in each new context. A resume keeps the context and gets none.
 // It always exits 0, so a hook failure never blocks a session.
 
 import {

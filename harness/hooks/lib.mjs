@@ -1,4 +1,4 @@
-// Shared readers for the hooks and the CLI. Every hook reads the task files in the same way, so this file is their single source.
+// Shared readers for the hooks and the CLI. This file is the single source for the task files.
 // A task is found from the git branch `task/<TASK>`. There are no session locks.
 
 import { execFileSync } from "node:child_process";
@@ -13,13 +13,14 @@ const PATCH_FILE = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/
 const SHELL_WRAPPER = /^(?:\/bin\/|\/usr\/bin\/)?(?:bash|sh|zsh|dash)$/;
 const G1_LINE = /^approved (\S+) plan ([0-9a-f]{12}) /;
 
-export const HOTFIX_REASON = /\S.{8,}\S/;
 // The steps before G1 commit the code map here. G1 does not cover it.
 export const BEFORE_G1 = /^\.mindforge\/custom\/memory\//;
+// A task does not change these files (K-20). The project owns `custom/`, so a task changes it through approved files.
+export const COMPANY_FILES = /^\.mindforge\/(harness\/|project\.json$)/;
 
 // `mf escalate` keeps the Op branch name in the local config of the task branch. commit-msg writes it as `Escalated-from`.
 export const escalatedFromKey = (branch) => `branch.${branch}.mindforgeEscalatedFrom`;
-// `mf.mjs start` and `mf.mjs branch` bind a branch of any name to a task with this key.
+// `mf.mjs start` binds a branch of any name to a task with this key.
 export const taskKey = (branch) => `branch.${branch}.mindforgeTask`;
 export const TASK_CODE = /^(?:[A-Za-z][A-Za-z0-9_]*-)*\d+(?:-\d+)*$/;
 
@@ -60,8 +61,15 @@ export function readText(path) {
     return existsSync(path) ? readFileSync(path, "utf8") : "";
 }
 
-/** The project overlay `.mindforge/project.json` (ARCHITECTURE §7), or an empty object. The hooks read project facts only from it. */
+// `mf ci` reads the overlay of the target branch, so a merge request cannot change the policy that judges it.
+let pinnedProject = null;
+export function pinProject(project) {
+    pinnedProject = project;
+}
+
+/** The project overlay `.mindforge/project.json` (ARCHITECTURE §7), or an empty object. Hooks read project facts only from it. */
 export function readProject(root) {
+    if (pinnedProject) return pinnedProject;
     try {
         return JSON.parse(readFileSync(join(root, ".mindforge", "project.json"), "utf8"));
     } catch {
@@ -69,12 +77,11 @@ export function readProject(root) {
     }
 }
 
-/** True if the folder has a project overlay. */
 export function hasProject(dir) {
     return existsSync(join(dir, ".mindforge", "project.json"));
 }
 
-/** An install writes `TODO` for a value that it cannot find. A `<name>` slot is a template value. Both count as empty. */
+/** True if a value is empty, `TODO`, or a `<name>` slot. An install writes `TODO` when it cannot find a value. */
 export function isOpen(value) {
     return typeof value !== "string" || value.trim() === "" || /^TODO\b/.test(value.trim()) || value.trim().startsWith("<");
 }
@@ -133,7 +140,7 @@ export function planHash(planText) {
     return createHash("sha256").update(planText.replace(CHECKBOX, "$1[ ]")).digest("hex").slice(0, 12);
 }
 
-// The plan files of a task, as repository paths. Git keeps them, so CI can check the plan. Git ignores the other task files.
+// The plan files of a task, as repository paths. Git keeps them and ignores the other task files, so CI can check the plan.
 export const planPathOf = (code) => new RegExp(`^\\.mindforge/tasks/${code.replace(/[.+?^${}()|[\]\\]/g, "\\$&")}/(plan\\.md|proposal\\.md|design\\.md|tasks\\.md|specs/.+)$`);
 export const TASKS_IGNORE = ["/.mindforge/tasks/*/*", "!/.mindforge/tasks/*/plan.md", "!/.mindforge/tasks/*/proposal.md", "!/.mindforge/tasks/*/design.md", "!/.mindforge/tasks/*/tasks.md", "!/.mindforge/tasks/*/specs/"];
 
@@ -152,8 +159,8 @@ export function filesBelow(dir) {
 }
 
 /**
- * The text that G1 approves: `plan.md`, `proposal.md`, `design.md`, `tasks.md`, and `specs/` of the task.
- * `files` are the absolute paths, so `approve` can compare their times with the message of the person.
+ * The text that G1 approves: the plan files and `specs/` of the task.
+ * `files` are absolute paths, so `approve` can compare their times with the message of the person.
  */
 export function planBundle(t) {
     const planPath = join(t.dir, "plan.md");
@@ -189,7 +196,7 @@ export function taskEnded(stateText) {
 }
 
 /**
- * The problems that stop G1 before the approval: lenses, plan, lens decisions.
+ * The problems that stop G1 before approval: plan files, risk, the security lens, and required lenses.
  * `mf.mjs approve` refuses while one exists, so the person approves only the final plan.
  */
 export function readinessProblems(t) {
@@ -212,20 +219,11 @@ export function readinessProblems(t) {
         }
     }
     const decided = decisionLenses(planText);
-    const missing = lenses.filter((id) => !decided.has(id));
-    if (missing.length > 0) out.push(`L-05: plan.md of ${t.task} has no decision for the lenses ${missing.join(", ")}. Add each lens to the row that it shapes in §Decisions, or write one row: none and the reason.`);
     const entries = readApprovedFiles(planText);
-    for (const r of missingRequiredLenses(t, entries.map((e) => ({ repo: e.repo, path: e.pattern })))) {
-        out.push(`L-11: the approved files touch ${r.repo}/${r.pattern}, so the manifest requires the lens ${r.lens}. Add it to the lenses row, use it in §Decisions, and update the plan.`);
+    for (const r of requiredLenses(t.root).filter((r) => !decided.has(r.lens) && entries.some((e) => e.repo === r.repo && scopesOverlap(e.pattern, r.pattern)))) {
+        out.push(`L-11: the approved files touch ${r.repo}/${r.pattern}, so the manifest requires the lens ${r.lens}. Use it, and name it in a filled row of plan.md §Decisions.`);
     }
     return out;
-}
-
-/** The required lenses (L-11) that the paths touch and that the lenses row does not hold. A path can be a glob. */
-export function missingRequiredLenses(t, paths) {
-    if (!t.root) return [];
-    const lenses = selectedLenses(stateValue(t.stateText, "lenses"));
-    return requiredLenses(t.root).filter((r) => !lenses.includes(r.lens) && paths.some((p) => p.repo === r.repo && scopesOverlap(p.path, r.pattern)));
 }
 
 /**
@@ -337,9 +335,8 @@ function gitOut(dir, args) {
 }
 
 /**
- * The task code of a branch, or null. A branch that `start` bound to a task wins.
- * Else the name `task/<TASK>` or `task/<TASK>-<words>` gives the code.
- * A description can look like a part of the code, as in `task/CR-12-2-steps`. So the longest code with a local task wins.
+ * The task code of a branch, or null. A branch that `start` bound to a task wins; else `task/<TASK>` gives the code.
+ * A description can look like part of the code, as in `task/CR-12-2-steps`, so the longest local task code wins.
  * @param dir - The repository of the branch. The default is the project root.
  */
 export function taskOfBranch(branch, root, dir = root) {
@@ -461,10 +458,15 @@ function globsMeet(a, b) {
     return meet(0, 0);
 }
 
+/** The rows of the lens router: [lens, file, index, signals]. */
+export function lensRows(root) {
+    const router = sectionLines(readText(join(root, ".mindforge", "harness", "core", "lenses", "README.md")), "Router");
+    return router.map((l) => l.split("|").slice(1, -1).map((c) => c.trim())).filter((c) => c.length >= 3 && /^[a-z][a-z0-9-]*$/.test(c[0]));
+}
+
 /** The lens index from the router (the Index column), and the required lenses of the manifest. */
 export function lensIndex(root) {
-    const router = sectionLines(readText(join(root, ".mindforge", "harness", "core", "lenses", "README.md")), "Router");
-    const rows = router.map((l) => l.split("|").slice(1, -1).map((c) => c.trim())).filter((c) => c.length >= 3 && /^[a-z][a-z0-9-]*$/.test(c[0]));
+    const rows = lensRows(root);
     if (rows.length === 0) return [];
     const file = "`.mindforge/harness/core/lenses/<lens>.md`";
     const how = `read ${file} and apply its questions before you edit.`;

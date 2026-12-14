@@ -29,7 +29,7 @@ status: active
 
 ## Rules
 
-<!-- Only the instruction files that the manifest does not list, and each conflict. -->
+<!-- Only a conflict between two rules, and the answer of the person. -->
 
 | File | Scope | Status |
 | --- | --- | --- |

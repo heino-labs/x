@@ -1,14 +1,13 @@
 #!/usr/bin/env node
-// G1 gate (K-03, K-04). Use it as a PreToolUse hook on file edit tools.
-// Tools: Claude Code (Edit, Write, NotebookEdit), Codex CLI (apply_patch).
-// Exit 0 allows the edit. Exit 2 blocks it, and the tool shows stderr to the agent.
+// G1 gate (K-03, K-04) as a PreToolUse hook on file edit tools.
+// Tools: Claude Code (Edit, Write, NotebookEdit) and Codex CLI (apply_patch).
+// Exit 0 allows the edit. Exit 2 blocks it and shows stderr to the agent.
 //
 // The branch of the edited file names the task: `task/<TASK>`, or a branch that `mf start` bound.
-// On the branch of an open task, the edit needs G1 and an approved path.
-// On any other branch, the hook allows the edit. The session does not run a task there.
-// Edits in `.mindforge/tasks/` and `.mindforge/custom/memory/` stay allowed, because the steps before G1 write there.
-// G1 binds the plan files by their hash, so an edit there after G1 blocks the next product edit (K-04).
-// In `.mindforge/tasks/`, the hook blocks a hand-written `g1` line and any write to `human-turn` (K-03).
+// On an open task branch, the edit needs G1 and an approved path. Other branches are allowed.
+// Edits in `.mindforge/tasks/` and `.mindforge/custom/memory/` are allowed, because earlier steps write there.
+// G1 hashes the plan files, so an edit there after G1 blocks the next product edit (K-04).
+// In `.mindforge/tasks/`, a hand-written `g1` line and any write to `human-turn` are blocked (K-03).
 
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
@@ -33,6 +32,7 @@ function block(message) {
     process.exit(2);
 }
 
+/** The G1 scope problem for a file, or null when the approved files cover it. */
 function scopeProblem(t, git, root) {
     const entries = readApprovedFiles(readFileSync(join(t.dir, "plan.md"), "utf8"));
     const repo = readRepositoryRows(root).find((r) => r.path === git.mainRoot)?.name;
@@ -41,7 +41,7 @@ function scopeProblem(t, git, root) {
     return `G1 gate (K-04): ${where} is not in plan.md §Approved files of ${t.task}. Stop. Show the person the change, and ask for G1 again.`;
 }
 
-/** The text that an edit tool writes: Edit, MultiEdit, Write, or the added lines of a patch. */
+/** Text written by an edit tool: Edit, MultiEdit, Write, or the added lines of a patch. */
 function newText(tool) {
     const parts = [tool.new_string, tool.content, ...(tool.edits ?? []).map((e) => e.new_string)];
     const patch = tool.patch ?? tool.patchText ?? tool.command;
@@ -50,8 +50,8 @@ function newText(tool) {
 }
 
 /**
- * Task files stay open for the steps before G1, with two exceptions (K-03).
- * Only the human-turn hook writes `human-turn`. Only `mf.mjs approve` writes an approved `g1` line.
+ * The problem with a write to a task file, or null (K-03).
+ * Only the human-turn hook writes `human-turn`, and only `mf.mjs approve` writes an approved `g1` line.
  */
 function recordProblem(target, input) {
     if (basename(target) === "human-turn") return "G1 gate (K-03): only the human-turn hook writes this file.";
@@ -64,7 +64,7 @@ function recordProblem(target, input) {
     return null;
 }
 
-/** The decision for one file. Returns a problem text, or null to allow. */
+/** The problem for one file, or null to allow the edit. */
 function fileProblem(filePath, input, root) {
     const target = resolve(input.cwd ?? root, filePath);
     const mindforge = join(root, ".mindforge");
@@ -77,7 +77,7 @@ function fileProblem(filePath, input, root) {
     const t = readTask(root, code);
     if (!t.stateText || taskEnded(t.stateText)) return null;
 
-    if (isInside(target, mindforge)) return `G1 gate (K-20): ${code} is a task. Do not change the harness or the manifest in a task. Propose the change in mr.md.`;
+    if (isInside(target, join(mindforge, "harness")) || target === join(mindforge, "project.json")) return `G1 gate (K-20): ${code} is a task. Do not change the harness or the manifest in a task. Propose the change in mr.md.`;
     const problems = g1Problems(t);
     if (problems.length > 0) return problems.map((p) => `G1 gate (${p.replace(": ", "): ")}`).join("\n");
     return scopeProblem(t, git, root);
@@ -87,7 +87,7 @@ const input = readInput();
 const root = projectRoot(input);
 const open = listTasks(root).filter((t) => !taskEnded(t.stateText));
 
-// If the input cannot be read while a task is open, the hook cannot prove that the edit is safe.
+// Without input, the hook cannot prove a safe edit while a task is open.
 if (!input) {
     if (open.length > 0) block("G1 gate: the hook input cannot be read. The edit is blocked while a task is open.");
     process.exit(0);

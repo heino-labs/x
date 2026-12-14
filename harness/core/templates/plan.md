@@ -18,7 +18,7 @@ status: active
 
 ## Questions
 
-<!-- Only `critical` HOW items. WHAT items go to a finding. Write the answer of the person with the exact words. -->
+<!-- Only `critical` HOW items. WHAT items go to a finding. Write the answer of the person with the exact words. If G1 comes with an `open` answer, the proposal holds. -->
 
 | ID | Question | Options | Proposal | Answer |
 | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ status: active
 
 ## Decisions
 
-<!-- Widest effect first. The G1 hook looks for each selected lens here. `assumed` marks a reversible choice. -->
+<!-- Widest effect first. Name a lens only if it shapes the decision. A lens that the project requires for a path must be here (L-11). `assumed` marks a reversible choice. -->
 
 | Point | Lens | Chosen | Reason | Rejected (why) |
 | --- | --- | --- | --- | --- |

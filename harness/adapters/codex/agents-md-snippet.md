@@ -5,7 +5,7 @@
 For a task (a code like `CR-12`, or "run the harness on …"):
 
 1. Read `.mindforge/harness/core/kernel.md`. Follow its load order (§5).
-2. Run `node .mindforge/harness/bin/mf.mjs start <TASK>`. Then `mf.mjs next <TASK>` gives each step of `.mindforge/harness/core/flows/dev.md`, and `mf.mjs done <TASK> <step>` records it.
+2. Run `node .mindforge/harness/bin/mf.mjs start <TASK>` before you read other harness files. It also resumes a task. Each result gives the next step with its `guide` and `context`, and `mf.mjs done <TASK> <step>` records it.
 
 - The harness controls the process. This file and the other project rules still decide how to write code.
 - Ask a person before any push, merge request, or MCP write tool (G2).

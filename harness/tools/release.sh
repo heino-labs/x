@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publish harness/ as the tag harness-v<version>: a commit whose root is the harness folder.
-# Plain git only, so any CI (GitHub Actions, GitLab CI) can run it from the repository root.
+# It uses plain git, so any CI (GitHub Actions, GitLab CI) can run it from the repository root.
 # Usage: bash harness/tools/release.sh [remote]   (default remote: origin; set DRY_RUN=1 to skip the push)
 set -euo pipefail
 

@@ -56,9 +56,9 @@ Check: the hook or command that stops a break. A dash: you are the check.
 
 | Gate | Covers | Approval | Check |
 | --- | --- | --- | --- |
-| G1 | The plan: goal, questions, decisions, impact, checks, approved files | The person sends only `approve <TASK>` or `duyệt <TASK>` as the full message, after the last change of the plan files. "ok" is not G1. Then `mf.mjs approve <TASK>` writes one line with the plan hash and these words. | K-03, K-04. The G1 hook also blocks a `g1` line that you write by hand. |
+| G1 | The plan: goal, questions, decisions, impact, checks, approved files | The person sends only `approve` or `duyệt` as the full message, with or without `<TASK>`, after the last change of the plan files. "ok" is not G1. Then `mf.mjs approve <TASK>` writes one line with the plan hash and these words. | K-03, K-04. The G1 hook also blocks a `g1` line that you write by hand. |
 | G2 | Each external action | The person approves the exact action in the tool prompt | K-05, K-06 |
-| Evidence gate | The evidence for the approved plan, before review | CI checks it | `mr.md` and `mf.mjs ci` |
+| Evidence gate | The evidence for the approved plan, before review | `mf.mjs done` checks it. The reviewer of the merge request reads it. | `mr.md` and the trail |
 
 - Only the main session asks for a gate and writes the task files. A sub-agent returns its result.
 - Two sub-agents do not change the same file.
@@ -83,13 +83,12 @@ Decide a conflict by its topic.
 
 ## 5. Load
 
-1. Load this file.
-2. Load `.mindforge/project.json` (the manifest). If it does not exist, stop. Tell the person to run the install.
-3. Load the flow of your role, `core/flows/<role>.md` (default `dev`), up to the end of §start. `mf.mjs` gives each later step.
-4. Load the profile of the project kind, if the manifest names one: `core/profiles/<kind>.md`.
-5. Load the task source file that the manifest names: `core/sources/<source>.md`.
-6. Load a project rule or a pack rule only if its scope matches the paths of the task and its steps match the current step.
-7. Load a lens file only after the flow selects it. Load a template only when you write that file.
+1. Load this file. If `.mindforge/project.json` (the manifest) does not exist, stop. Tell the person to run the install.
+2. Run `mf.mjs start <TASK>` before you read another harness file or the code. It also resumes a task.
+3. Each result of `mf.mjs` gives the step, its `guide`, and its `context`:
+   - `required`: what the step needs. `text` is the content, so do not open that file. Read an entry without `text`, unless this session already holds it.
+   - `conditional`: open a file only if its `when` is true and it can change a decision of this step.
+   - `on_demand`: open a file only for a question that you can name.
 
 Paths are relative to `.mindforge/harness/`. A path that starts with `.mindforge/` is relative to the repository root.
 
@@ -112,6 +111,6 @@ G1 binds the plan files: `plan.md`, `proposal.md`, `specs/`, `design.md`, `tasks
 ## 7. Start and resume
 
 - Start: "Run the harness on `<TASK>`", or give the task text. Go to the first step of your flow.
-- Resume: "Resume `<TASK>`". Read `state.md`, then run `mf.mjs next <TASK>`.
+- Resume: "Resume `<TASK>`". Run `mf.mjs start <TASK>`, then read `state.md`.
 - One branch holds one task. The hooks find the task from the branch.
 - A task code ends with a number, for example `CR-12`, `WEB-TASK-001`, or `123`. If the task has no code, make one with the prefix `LOCAL`.
