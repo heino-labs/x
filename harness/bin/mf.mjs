@@ -30,7 +30,7 @@ ${INSTALL_USAGE}
 
   status [TASK]                          The anchor of TASK, or of each open task
   approve TASK [--who NAME]              Write the G1 line with the plan hash into state.md (K-03).
-                                         The last message of the person must be only "approve TASK" or "duyệt TASK".
+                                         The last message of the person must be only "approve" or "duyệt", with or without TASK.
   approve TASK --manual --words TEXT     For a person in a terminal. The G2 hook blocks it for an agent.
   gate-check TASK                        Exit 0 only if product files can change now (K-03, K-04)
   resolve [--step ID]                    Print the process of this project: the definition with .mindforge/project.json.
@@ -39,6 +39,7 @@ ${INSTALL_USAGE}
   start TASK [--reuse|--new] [--base REF] Choose the branch of TASK, keep its process, and print the next step.
                                          On the target branch: create task/TASK. On another branch without own commits: use it.
                                          With own commits: ask the person, then give --reuse (keep it) or --new (task/TASK).
+                                         For a started task, --new moves it to task/TASK, and --reuse to the current branch.
   route [TASK] [--base REF]              Measure the diff: files, lines, floors. Print op or task.
   next TASK                              The next step: its outputs, gate, skills, rules, and agents (IDs only)
   check TASK STEP [--sid ID] [--report F] Run the checks of a step and of the project steps after it. Exit 1 if one fails
@@ -103,7 +104,8 @@ const clean = (text) => text.replace(/\r?\n/g, " ").replace(/\|/g, "/").replace(
 /**
  * Write the `g1` line from the words of the person (K-03).
  * The words come from the human-turn hook: the last message of the person, after the last change of the plan.
- * The full message must be an approval phrase. A part of a message can have the opposite meaning, such as "không duyệt".
+ * The full message must be an approval phrase. The task code is optional, because the hook keeps the message for the task of the branch.
+ * A part of a message can have the opposite meaning, such as "không duyệt".
  * `--manual` is for a person in a terminal without that hook. The G2 hook blocks it for an agent.
  */
 function approve(root, code, flags) {
@@ -125,10 +127,10 @@ function approve(root, code, flags) {
         for (const file of bundle.files) {
             if (Date.parse(turn.time) < statSync(file).mtimeMs) fail(1, `K-03: the last message of the person (${turn.time}) is older than ${relative(root, file)}. Show the current plan, and wait for the answer.`);
         }
-        const phrases = APPROVAL_WORDS.map((word) => `${word} ${code}`);
+        const phrases = APPROVAL_WORDS.flatMap((word) => [word, `${word} ${code}`]);
         const message = norm(turn.prompt).replace(/\.$/, "");
         if (!phrases.some((phrase) => norm(phrase) === message)) {
-            fail(1, `K-03: the last message of the person is not a G1 approval. To approve, the person sends only: ${phrases.join(" or ")}. If the person refuses or asks for a change, do not ask for this phrase. Update the plan first.`);
+            fail(1, `K-03: the last message of the person is not a G1 approval. To approve, the person sends only: ${APPROVAL_WORDS.join(" or ")}, with or without ${code}. If the person refuses or asks for a change, do not ask for this phrase. Update the plan first.`);
         }
         words = `${clean(turn.prompt)}"`;
     }

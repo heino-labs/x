@@ -63,7 +63,7 @@ version: 0.1.0
 
 Skills use the open `SKILL.md` format. Claude Code, Codex, and Copilot read it.
 The install copies the whole skill folder (with `references/`) into the skill folder of each tool. It records each copy in `.mindforge/pack-skills.json`.
-If a pack is no longer selected, the next upgrade removes its skills. A team skill with the same name stays, and the install gives a warning.
+If a pack is no longer selected, the next upgrade removes its skills. If the project has a skill with the same name, the project skill is used and the pack skill is not.
 The install stops before any change if a pack does not exist. It also stops if `core` in `pack.json` excludes the harness version, or if two rules have one `id`.
 Budget: a description of 40 words or fewer (it loads in every session), and a `SKILL.md` of 300 words or fewer. Put detail in `references/`. `tools/check.mjs --all` warns.
 

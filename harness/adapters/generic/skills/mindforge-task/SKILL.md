@@ -5,8 +5,8 @@ description: Run or resume one task through the Mindforge workflow, from the sta
 
 # Mindforge task
 
-1. Read `.mindforge/harness/core/kernel.md`. Follow its load order (§5). If the user gave no task, ask for it.
-2. Run `node .mindforge/harness/bin/mf.mjs start <TASK>`. For a resume, run `mf.mjs next <TASK>`. Do each step by the `guide` that `mf.mjs` gives, then run `mf.mjs done <TASK> <step>`.
+1. Read `.mindforge/harness/core/kernel.md`. Follow its load order (§5): do not read other harness files first. If the user gave no task, ask for it.
+2. Run `node .mindforge/harness/bin/mf.mjs start <TASK>`. It also resumes a task. Do each step by the `guide` and the `context` that `mf.mjs` gives, then run `mf.mjs done <TASK> <step>`.
 
 Rules for this skill:
 

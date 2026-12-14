@@ -5,10 +5,10 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadSchemas, resolveProcess, validate } from "./contracts.mjs";
-import { BEFORE_G1, decisionLenses, escalatedFromKey, filesBelow, g1Problems, matchesEntry, pinProject, PLAN_REQUIRED, planBundle, planHash, planPathOf, protectedBranches, readApprovedFiles, readinessProblems, readProject, readRepositoryRows, readTask, requiredLenses, scopesOverlap, stateValue, taskBranch, taskKey, taskOfBranch } from "../hooks/lib.mjs";
+import { BEFORE_G1, decisionLenses, escalatedFromKey, filesBelow, g1Problems, lensRows, matchesEntry, pinProject, PLAN_REQUIRED, planBundle, planHash, planPathOf, protectedBranches, readApprovedFiles, readinessProblems, readProject, readRepositoryRows, readTask, requiredLenses, scopesOverlap, stateValue, taskBranch, taskKey, taskOfBranch } from "../hooks/lib.mjs";
 
 // The harness that holds this script. In CI it is the copy of the target branch, not of the merge request.
 const HARNESS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -137,6 +137,7 @@ export function route(root, code, flags) {
  * Choose the branch of a task, and bind it to the task, so that the hooks find the task on a branch of any name.
  * On the target branch, create `task/<code>`. On another branch without own commits, use it.
  * On a branch with own commits, the person decides: `--reuse` keeps it, `--new` creates `task/<code>`.
+ * A task has one branch, so a new binding removes the old one. `--new` on the branch of the task keeps its commits and changes.
  */
 export function useBranch(root, code, flags = {}) {
     const here = tryGit(root, ["branch", "--show-current"]) || "";
@@ -146,13 +147,17 @@ export function useBranch(root, code, flags = {}) {
     const base = baseRef(root, flags);
     let branch = here;
     let how = "current";
-    if (owner !== code) {
+    const move = owner === code && flags.new && here !== named;
+    if (owner !== code || move) {
         const onTarget = !here || protectedBranches(root).has(here);
         const exists = tryGit(root, ["rev-parse", "--verify", "--quiet", `refs/heads/${named}`]) !== null;
         const own = onTarget ? 0 : Number(tryGit(root, ["rev-list", "--count", `${base}..HEAD`]) ?? Number.NaN);
-        if (exists) {
+        if (exists && (onTarget || !flags.reuse)) {
             git(root, ["checkout", "-q", named]);
             [branch, how] = [named, "existing"];
+        } else if (move) {
+            git(root, ["checkout", "-q", "-b", named]);
+            [branch, how] = [named, `created from ${here}`];
         } else if (onTarget || flags.new) {
             if (git(root, ["status", "--porcelain", "--untracked-files=no"])) {
                 throw new RuntimeError(`The working tree has changes. To keep them in this task, run: mf.mjs escalate ${code}`);
@@ -166,20 +171,28 @@ export function useBranch(root, code, flags = {}) {
             throw new RuntimeError(`${here} has ${count} that ${base} does not have. Ask the person: use ${here} for ${code} (run again with --reuse), or create ${named} (run again with --new).`);
         }
     }
+    for (let old = taskBranch(root, code); old !== branch && tryGit(root, ["config", "--unset-all", taskKey(old)]) !== null;) old = taskBranch(root, code);
     git(root, ["config", taskKey(branch), code]);
     return { branch, how };
 }
 
-/** Start a task: choose its branch and keep the current process for it. */
+/**
+ * Start a task: choose its branch and keep the current process for it.
+ * A started task keeps its branch, unless the person gives `--new` or `--reuse`, or `task/<code>` is checked out.
+ */
 export function start(root, code, flags = {}, extra = {}) {
     const dir = taskDir(root, code);
-    if (existsSync(join(dir, "process.json"))) return { resumed: true, next: guided(root, next(root, code)) };
+    if (existsSync(join(dir, "process.json"))) {
+        const rebind = flags.new || flags.reuse || tryGit(root, ["branch", "--show-current"]) === `task/${code}`;
+        const at = rebind ? useBranch(root, code, flags) : { branch: taskBranch(root, code) };
+        return { resumed: true, ...at, flow: flowIntro(root), next: guided(root, next(root, code)) };
+    }
     const { branch, how } = useBranch(root, code, flags);
     const process = currentProcess(root);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "process.json"), `${JSON.stringify(process, null, 2)}\n`);
     trail(root, code, { event: "start", route: "task", branch, def_hash: defHash(process), ...extra });
-    return { resumed: false, branch, how, next: guided(root, next(root, code)) };
+    return { resumed: false, branch, how, flow: flowIntro(root), next: guided(root, next(root, code)) };
 }
 
 /**
@@ -270,8 +283,11 @@ function acceptProblems(dir) {
     if (rows.length === 0) return "evidence/accept.md has no result rows.";
     const absent = requirementNames(dir).filter((n) => !rows.some(([item]) => item.toLowerCase().includes(n.toLowerCase())));
     const open = rows.filter(([, result]) => OPEN_GAPS.includes(firstWord(result)));
-    const problems = [...absent.map((n) => `no row for the requirement "${n}"`), ...open.map(([item, result]) => `${item}: ${result}`)];
-    return problems.length === 0 || `${problems.join("; ")}. Run: mf.mjs return <TASK> code, or decision if the plan is wrong.`;
+    const problems = [
+        ...(absent.length ? [`${absent.map((n) => `no row for the requirement "${n}"`).join("; ")}. Start the Item cell with the exact name from specs/. If only the name differs, correct the name. If the check is missing, run it.`] : []),
+        ...(open.length ? [`${open.map(([item, result]) => `${item}: ${result}`).join("; ")}. Run: mf.mjs return <TASK> code, or decision if the plan is wrong.`] : []),
+    ];
+    return problems.length === 0 || problems.join("\n");
 }
 
 const firstWord = (text) => text.toLowerCase().split(/[^a-z_]/)[0];
@@ -312,9 +328,9 @@ export function next(root, code) {
             skipped.push(step.id);
             continue;
         }
-        const { id, kind, layer, needs, gives, gate, judged_by, skills, rules, agents, checks } = step;
+        const { id, kind, layer, needs, gives, gate, judged_by, skills, rules, agents, checks, context } = step;
         const run = checks?.length ? Object.fromEntries(checks.map((c) => [c, process.checks?.[c] ?? "unknown check"])) : undefined;
-        return { task: code, step: { id, kind, layer, needs, gives, gate, judged_by, fresh: freshFor(root, code, step), skills, rules, agents, checks, run }, skipped };
+        return { task: code, step: { id, kind, layer, needs, gives, gate, judged_by, fresh: freshFor(root, code, step), skills, rules, agents, checks, run, context }, skipped };
     }
     return { task: code, step: null, skipped };
 }
@@ -379,7 +395,7 @@ export function goBack(root, code, target) {
     if (open && order.indexOf(step) > order.indexOf(open)) throw new RuntimeError(`${step} is after the next step ${open}. A return goes back, not forward.`);
     trail(root, code, { event: "return", step, ...(step !== target ? { reason: target } : {}) });
     setStage(root, code, step);
-    return next(root, code);
+    return guided(root, next(root, code));
 }
 
 /** The local checks of each output. An output without a check needs `--proof`. */
@@ -468,27 +484,114 @@ export function done(root, code, stepId, flags = {}) {
     return guided(root, after);
 }
 
-/** The part of the flow for one step: its `## <step>` section. A step result carries it, so the agent does not load the whole flow. */
-function flowSection(root, stepId) {
-    const role = readProject(root).roles?.[0] ?? "dev";
-    const file = join(root, ".mindforge", "harness", "core", "flows", `${role}.md`);
-    const text = existsSync(file) ? readFileSync(file, "utf8") : "";
-    const m = new RegExp(`^## ${stepId}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m").exec(text);
-    return m ? m[1].trim() : undefined;
+/** The text of a Markdown file or of one `## <section>`, without the front matter. Undefined if it does not exist. */
+function docText(file, section) {
+    if (!existsSync(file)) return undefined;
+    const text = readFileSync(file, "utf8").replace(/^---\n[\s\S]*?\n---\n/, "").trim();
+    if (!section) return text;
+    return new RegExp(`^## (?:\\d+\\. )?${esc(section)}\\n([\\s\\S]*?)(?=^## |(?![\\s\\S]))`, "m").exec(text)?.[1].trim();
 }
 
-/** A step result for the agent: the next step and its part of the flow. */
-export function guided(root, result) {
-    return result?.step ? { ...result, guide: flowSection(root, result.step.id) } : result;
+const flowFile = (root) => join(root, ".mindforge", "harness", "core", "flows", `${readProject(root).roles?.[0] ?? "dev"}.md`);
+
+/** The rules of the flow that hold for each step: the text before its first step. `start` gives it once. */
+const flowIntro = (root) => docText(flowFile(root))?.split(/^## /m)[0].replace(/^# .*\n/, "").trim();
+
+/**
+ * The files that a step needs, so that the agent does not look for them (`context` of the definition).
+ * - required: read before the step. A harness file comes with its text. For a project file, only the path.
+ * - conditional: open only if `when` holds and the file can change a decision of the step.
+ * - on_demand: open only for a reason that you can name.
+ * A file that does not exist, or whose task file is already there, is not in the list.
+ */
+export function stepContext(root, code, step) {
+    const project = readProject(root);
+    const values = { source: project.source?.type, kind: project.kind };
+    const out = { required: [], conditional: [], on_demand: [] };
+    for (const group of Object.keys(out)) {
+        for (const entry of step.context?.[group] ?? []) {
+            if (entry.unless && existsSync(join(taskDir(root, code), entry.unless))) continue;
+            if (entry.file === "core/lenses/*.md") {
+                out[group].push(...lensContext(root));
+                continue;
+            }
+            const [path, section] = entry.file.replace(/\{(\w+)\}/g, (_, key) => values[key] ?? "").split(" §");
+            const own = path.startsWith(".mindforge/");
+            const file = own ? path : `.mindforge/harness/${path}`;
+            const text = docText(join(root, file), section);
+            if (text === undefined) continue;
+            const name = section ? `${file} §${section}` : file;
+            out[group].push({ file: name, ...(entry.when ? { when: entry.when } : {}), ...(group === "required" && !own ? { text } : {}) });
+        }
+    }
+    for (const rule of ruleContext(root, code, step)) out[rule.when ? "conditional" : "required"].push(rule);
+    const used = Object.entries(out).filter(([, list]) => list.length > 0);
+    return used.length ? Object.fromEntries(used) : undefined;
+}
+
+/** The lenses as conditional files. `security` is required, so it is not here. */
+function lensContext(root) {
+    const required = requiredLenses(root);
+    return lensRows(root).filter(([lens]) => lens !== "security").map(([lens, file, index]) => {
+        const scopes = required.filter((r) => r.lens === lens).map((r) => `${r.repo}/${r.pattern}`);
+        return { file: `.mindforge/harness/${file.replace(/`/g, "")}`, when: `${index}${scopes.length ? ` Required for ${scopes.join(", ")}.` : ""}` };
+    });
 }
 
 /**
- * After G1 of a HIGH or higher task, a new session builds from the approved files, without the context of the analysis.
- * approve gives this advice because it runs in the session of the analysis. An unknown risk counts as high.
+ * The project rules of a step. Before the plan has its files, a rule with paths is conditional.
+ * After the plan, the approved files decide: a rule of another path is not in the list.
+ */
+function ruleContext(root, code, step) {
+    const paths = new Map((readProject(root).rules ?? []).map((r) => [r.file, r.paths]));
+    const repos = new Map(readRepositoryRows(root).map((r) => [r.name, relative(realpathSync(root), r.path)]));
+    const bundle = ["start", "plan"].includes(step.id) ? null : planBundle(readTask(root, code));
+    const files = bundle ? readApprovedFiles(bundle.planText).map((e) => join(repos.get(e.repo) ?? "", e.pattern)) : [];
+    return (step.rules ?? []).flatMap((file) => {
+        const scope = paths.get(file);
+        if (!scope?.length) return [{ file }];
+        if (files.length === 0) return [{ file, when: `the task touches ${scope.join(", ")}` }];
+        return scope.some((p) => files.some((f) => scopesOverlap(f, p))) ? [{ file }] : [];
+    });
+}
+
+/**
+ * The brief of the reviewer for `review` and `accept`. The harness knows the diff, the files, and the result file,
+ * so the session does not write them. The session adds only how to run the project.
+ */
+function reviewBrief(root, code, stepId) {
+    if (!["review", "accept"].includes(stepId)) return undefined;
+    const dir = taskDir(root, code);
+    const task = `.mindforge/tasks/${code}`;
+    const here = realpathSync(root);
+    const diffs = readRepositoryRows(root).filter((r) => r.path !== here && tryGit(r.path, ["rev-parse", "--verify", "--quiet", taskBranch(r.path, code)]))
+        .map((r) => `git -C ${r.path} diff ${r.target ?? "main"}...${taskBranch(r.path, code)}`);
+    const accept = stepId === "accept";
+    const files = ["plan.md", "specs", ...(accept ? ["request.md", "proposal.md", "design.md", "tasks.md"] : [])].filter((f) => existsSync(join(dir, f)));
+    const names = accept ? requirementNames(dir) : [];
+    return [
+        `Job: ${accept ? "requirements" : "review"}. Task: ${code}. Repository root: ${here}`,
+        `Diff: ${[`git diff ${baseRef(root, {})}...${taskBranch(root, code)}`, ...diffs].join(" ; ")}`,
+        `Read: ${files.map((f) => `${task}/${f}`).join(", ")}${accept ? ". The answers and the exclusions are in plan.md §Goal, §Questions, and §Deferred" : ""}`,
+        ...(names.length ? [`Requirements, one row or more for each. Start Item with the exact name:\n${names.map((n) => `- ${n}`).join("\n")}`] : []),
+        `Result file: ${task}/evidence/${accept ? "accept" : "review"}.md. Write it yourself, also if there are no findings. Change no other file of the repository.`,
+    ].join("\n");
+}
+
+/** A step result for the agent: the next step, its part of the flow, the files that it needs, and the brief of a reviewer. */
+export function guided(root, result) {
+    if (!result?.step) return result;
+    const { context, rules, ...step } = result.step;
+    return { ...result, step, guide: docText(flowFile(root), step.id), brief: reviewBrief(root, result.task, step.id), context: stepContext(root, result.task, { id: step.id, context, rules }) };
+}
+
+/**
+ * After G1 of a HIGH or higher task, the person can start a new session for the build. It is not required, because
+ * the new session must read the files again. An unknown risk counts as high.
  */
 export function newSessionAdvice(root, code) {
     if ((riskOf(root, code) ?? RISK.length) < RISK.indexOf("HIGH")) return null;
-    return `Stop here. Tell the person: start a new session (/clear), then say "resume ${code}". The approved files hold the plan.`;
+    return `Go on with the next step. Only if this session is long, tell the person that a new session is possible: /clear, then "resume ${code}".`;
 }
 
 /** Keep `stage` in `state.md` equal to the next step. */

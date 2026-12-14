@@ -1,15 +1,56 @@
 {
     "id": "dev",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "steps": [
-        { "id": "start", "kind": "fixed", "gives": ["package", "branch"], "judged_by": "check" },
-        { "id": "plan", "kind": "fixed", "gives": ["plan"], "judged_by": "person" },
+        { "id": "start", "kind": "fixed", "gives": ["package", "branch"], "judged_by": "check",
+            "context": {
+                "required": [
+                    { "file": "core/sources/{source}.md" },
+                    { "file": "core/profiles/{kind}.md" },
+                    { "file": "core/templates/state.md", "unless": "state.md" }
+                ]
+            } },
+        { "id": "plan", "kind": "fixed", "gives": ["plan"], "judged_by": "person",
+            "context": {
+                "required": [
+                    { "file": "core/templates/plan.md", "unless": "plan.md" },
+                    { "file": "core/lenses/security.md" }
+                ],
+                "conditional": [
+                    { "file": "core/templates/change.md", "when": "the risk is High or Critical" },
+                    { "file": "core/templates/finding.md", "when": "a WHAT question needs the owner of the requirement" },
+                    { "file": "core/lenses/*.md" }
+                ],
+                "on_demand": [
+                    { "file": "core/lenses/README.md" },
+                    { "file": ".mindforge/custom/memory/decisions.md" }
+                ]
+            } },
         { "id": "approve", "kind": "fixed", "needs": ["plan"], "gate": "G1", "gives": ["approval"], "judged_by": "person" },
-        { "id": "build", "kind": "default", "needs": ["approval"], "gives": ["commits", "results"], "judged_by": "check" },
+        { "id": "build", "kind": "default", "needs": ["approval"], "gives": ["commits", "results"], "judged_by": "check",
+            "context": {
+                "conditional": [
+                    { "file": "core/flows/dev.md §Returns", "when": "the goal, the scope, the risk, or a decision changes" }
+                ]
+            } },
         { "id": "review", "kind": "default", "needs": ["commits"], "gives": ["findings"], "judged_by": "agent", "fresh": true, "when": "risk>=MEDIUM" },
         { "id": "accept", "kind": "fixed", "needs": ["results"], "gives": ["requirements"], "judged_by": "agent", "fresh": true, "when": "risk>=HIGH" },
-        { "id": "evidence", "kind": "fixed", "needs": ["results"], "gate": "evidence", "gives": ["mr"], "judged_by": "server", "when": "risk>=HIGH" },
-        { "id": "deliver", "kind": "fixed", "needs": ["commits"], "gate": "G2", "gives": ["merge-request"], "judged_by": "person" }
+        { "id": "evidence", "kind": "fixed", "needs": ["results"], "gate": "evidence", "gives": ["mr"], "judged_by": "server", "when": "risk>=HIGH",
+            "context": {
+                "required": [
+                    { "file": "core/templates/mr.md", "unless": "mr.md" }
+                ]
+            } },
+        { "id": "deliver", "kind": "fixed", "needs": ["commits"], "gate": "G2", "gives": ["merge-request"], "judged_by": "person",
+            "context": {
+                "required": [
+                    { "file": "core/templates/mr.md §Short", "unless": "mr.md" }
+                ],
+                "conditional": [
+                    { "file": "install.md §Code host commands", "when": "you do not know the command that creates the merge request" },
+                    { "file": "core/flows/dev.md §Returns", "when": "the target branch moved, or the merge request has new comments" }
+                ]
+            } }
     ],
     "returns": { "goal": "plan", "scope": "plan", "decision": "plan", "code": "build", "none": "build" },
     "floors": ["**/migrations/**"],

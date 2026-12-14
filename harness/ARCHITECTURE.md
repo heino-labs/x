@@ -187,7 +187,7 @@ Why this shape:
 - Each fact has one file. A Low or Medium task writes one plan file. The full change files pay only where a wrong requirement is expensive.
 - The questions sit in the plan, so the person answers and approves on one screen.
 - `review` checks the code and the plan together below High. `accept` and the full record run only where traceability pays.
-- For High and Critical, a new session starts the build from the approved files, so the build does not carry the context of the analysis.
+- The build goes on in the same session. The approved files hold the plan, so the person can start a new session, but a new session must read the code again.
 
 The traceability chain for High and Critical: requirement → scenario → task (`for:`) → test → result (`evidence/accept.md`) → `mr.md` §Traceability. `plan-check` checks it before G1. `mf done accept` refuses a requirement with no row, and a `missing`, `contradicts`, `partial`, or `not_done` row. `mf done review` refuses an `open` or `plan` finding.
 
@@ -237,7 +237,7 @@ Each gate has one meaning across the harness, the server, and the tools.
 | Evidence gate | The evidence is complete before review | `mf done`, or the server. CI does not see the evidence files, because Git ignores them. | Trail, or server events |
 
 - A policy approval is the only exception to "a person approves the plan". The kernel names it.
-- G1 accepts only a message that is the approval phrase: `approve <TASK>` or `duyệt <TASK>`. A message older than the plan does not count.
+- G1 accepts only a message that is the approval phrase: `approve` or `duyệt`, with or without `<TASK>`. It also accepts the proposals of the open questions. A message older than the plan does not count.
 - G1 proves that a decision row exists for each required lens. The person judges if the decision is good.
 - An edit outside the approved files needs G1 again.
 - An Op has no G1. Its G2 is the git hooks and the merge request review.
@@ -304,7 +304,7 @@ The manifest is the registry. It binds components to steps by ID, never by text 
 
 - A step is done only if each of its checks exits 0. A check is a sensor. A skill is a guide.
 - `mf resolve --step <id>` and `mf next` give the IDs and the commands of the checks.
-- `mf sync` is the one writer of the tool files of skills and agents. It records each file in `.mindforge/generated.json`, and removes a generated file whose source is gone. It never changes a team file that it did not write.
+- `mf sync` is the one writer of the tool files of skills and agents. It records each file in `.mindforge/generated.json`, and removes a generated file whose source is gone. It never changes a team file that it did not write. If a pack and the project have a skill with the same name, the project skill wins.
 - `doctor` checks both ways: each ID of a step exists, and each project skill or agent has a step or is in `standalone`. It fails if a generated file differs from its source. CI runs `mf sync --check`.
 - To move a file, change only its path. The ID stays, so no reference breaks.
 - A skill that two projects use moves to a pack. The ID stays.
@@ -377,7 +377,7 @@ mf start "<request or TASK>"
   → the agent reads the code · mf route measures the signals
   → Op:   change → checks → merge request
   → Task: for each step
-            mf next   step ID, required outputs, skill, rule, and lens IDs, gate needs
+            mf next   step ID, required outputs, skill IDs, gate needs, guide, context
             mf done   check the outputs · write a trail event
             mf return go back to the first affected step (§4 Returns)
           G1 and G2 stop for a person
@@ -385,7 +385,13 @@ mf start "<request or TASK>"
 CI: check the diff against the route and the floors · check the trailers · run the project commands
 ```
 
-- `mf next` gives IDs, not content. The tool loads each skill and rule in its native way (§2.2).
+- `mf next` answers two questions: what to do (`guide`), and what to know (`context`). The definition holds the files of each step in three groups:
+  - `required`: the least that the step needs. A harness file comes with its text, so the agent does not open it.
+  - `conditional`: only the path and its condition, for example a lens or a rule with `paths`.
+  - `on_demand`: only the path.
+- For `review` and `accept`, it also gives the `brief` of the reviewer: the diff, the files, the requirement names, and the result file.
+- After G1, the approved files decide the project rules: a rule of another path is not in `context`.
+- A project file and a skill come as a path or an ID, because they can be long. The tool loads them in its native way (§2.2).
 - A task keeps the definition version that it started with. An upgrade applies to new tasks only.
 - A tool without hooks gets a short pointer: "Run `mf next`". CI is the hard stop for that tool.
 - One task has one folder (`.mindforge/tasks/<code>/`) and one branch (`task/<code>`). The hooks find the task from the branch. A task does not read the state of another task.

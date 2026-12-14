@@ -327,6 +327,13 @@ const CHECKS = [
             if (!doc) continue;
             for (const msg of validate(doc, { $ref: "definition.schema.json" }, "", schemas, "definition.schema.json")) out.push({ file: f, line: 1, msg });
             for (const msg of definitionErrors(doc)) out.push({ file: f, line: 1, msg });
+            for (const step of doc.steps ?? []) {
+                for (const { file } of Object.values(step.context ?? {}).flat()) {
+                    if (/[{*]/.test(file) || file.startsWith(".mindforge/")) continue;
+                    const [path, section] = file.split(" §");
+                    if (!TEXT.has(path) || (section && !TEXT.get(path).includes(`\n## ${section}\n`))) out.push({ file: f, line: 1, msg: `context of ${step.id}: ${file} does not exist` });
+                }
+            }
         }
         return out;
     }],

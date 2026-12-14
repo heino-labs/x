@@ -781,6 +781,20 @@ function syncSkill(root, from, to, w) {
     if (existsSync(join(root, to))) for (const f of filesIn(join(root, to)).filter((f) => !want.has(f))) w.remove(join(to, f));
 }
 
+/**
+ * The generated pack skills that the team replaced with its own, for example from a skill registry.
+ * An upgrade must call this before it replaces the installed harness: an old harness skill is not a team skill.
+ */
+function replacedSkills(root) {
+    const record = safeJson(readText(join(root, GENERATED)) ?? "") ?? {};
+    return Object.keys(record).filter((to) => {
+        const path = join("packs", record[to], "skills", basename(to), "SKILL.md");
+        const now = readText(join(root, to, "SKILL.md"));
+        const ours = [join(root, ".mindforge", "harness", path), join(SOURCE, path)].map(readText).filter((t) => t !== null);
+        return now !== null && ours.length > 0 && !ours.includes(now);
+    });
+}
+
 /** The front matter block of a skill file, without the `---` lines. */
 function frontMatter(text) {
     return { head: /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? "" };
@@ -820,40 +834,43 @@ function skillPointer(id, text) {
 
 /**
  * Generate the tool files: the skills of the selected packs, and the project skills and agents.
- * A team file with the same name that the harness did not write stays. A generated file without a source goes away.
+ * If a pack and the project have a skill with the same name, the project skill wins. A generated file without a source goes away.
  * Returns the problems that stop the sync.
  */
-function syncGenerated(root, packs, manifests, w, vars) {
+function syncGenerated(root, packs, manifests, w, vars, replaced = replacedSkills(root)) {
     const before = safeJson(readText(join(root, GENERATED)) ?? "") ?? {};
+    for (const to of replaced) delete before[to];
     const after = {};
     const problems = [];
     const skillRoots = manifests.filter((m) => m.skills).map((m) => m.skills);
     const agentSteps = manifests.flatMap((m) => m.steps.filter((s) => s.op === "agents"));
     const own = (to) => !existsSync(join(root, to)) || Boolean(before[to]);
-    // A pack skill does not replace a team skill with the same name: the install warns and goes on.
     // A project component must own its tool file, else two sources exist.
     const take = (to, owner) => {
         if (own(to)) return (after[to] = owner), true;
-        if (owner !== "project") log.warn(`${to}: the team has its own skill with this name. Not changed. Rename it, then run the command again.`);
+        if (owner !== "project") log.ok(`${to}: the project skill is used, not the skill of the pack ${owner}`);
         else problems.push(`${to}: a team file has this name. Move it to .mindforge/, then run mf.mjs sync.`);
         return false;
     };
 
+    const { skills, agents } = projectComponents(root);
     for (const name of packs) {
-        const skills = join(SOURCE, "packs", name, "skills");
-        for (const skill of existsSync(skills) ? readdirSync(skills).filter((d) => existsSync(join(skills, d, "SKILL.md"))) : []) {
-            for (const base of skillRoots) if (take(`${base}/${skill}`, name)) syncSkill(root, join(skills, skill), `${base}/${skill}`, w);
+        const packSkills = join(SOURCE, "packs", name, "skills");
+        for (const skill of existsSync(packSkills) ? readdirSync(packSkills).filter((d) => existsSync(join(packSkills, d, "SKILL.md"))) : []) {
+            if (skills.includes(skill)) {
+                log.ok(`${PROJECT_SKILLS}/${skill}: the project skill is used, not the skill of the pack ${name}`);
+                continue;
+            }
+            for (const base of skillRoots) if (take(`${base}/${skill}`, name)) syncSkill(root, join(packSkills, skill), `${base}/${skill}`, w);
         }
     }
-    const { skills, agents } = projectComponents(root);
     for (const id of skills) {
         const text = readFileSync(join(root, PROJECT_SKILLS, id, "SKILL.md"), "utf8");
         const name = parseAgent(text).data.name;
         if (name !== id) problems.push(`${PROJECT_SKILLS}/${id}/SKILL.md: name is "${name ?? ""}". It must be the folder name ${id}.`);
         for (const base of skillRoots) {
             const to = `${base}/${id}`;
-            if (after[to]) problems.push(`${to}: the pack ${after[to]} and the project both have the skill ${id}.`);
-            else if (take(to, "project")) writeFolder(root, to, { "SKILL.md": skillPointer(id, text) }, w);
+            if (take(to, "project")) writeFolder(root, to, { "SKILL.md": skillPointer(id, text) }, w);
         }
     }
     for (const id of agents) {
@@ -878,9 +895,9 @@ function writeFolder(root, to, files, w) {
     if (existsSync(join(root, to))) for (const f of filesIn(join(root, to)).filter((f) => !(f in files))) w.remove(join(to, f));
 }
 
-function applyGenerated(root, packs, manifests, w, vars) {
+function applyGenerated(root, packs, manifests, w, vars, replaced) {
     log.head("Generated tool files");
-    const problems = syncGenerated(root, packs, manifests, w, vars);
+    const problems = syncGenerated(root, packs, manifests, w, vars, replaced);
     for (const p of problems) log.err(p);
     if (!problems.length) log.ok(`packs ${packs.join(", ") || "none"} · project ${Object.values(projectComponents(root)).flat().length} skills and agents`);
     return problems;
@@ -1066,11 +1083,12 @@ async function installProject(root, flags, upgrade) {
     }
 
     log.head("Harness");
+    const replaced = replacedSkills(root);
     copyHarness(root, packs, w, { replace: upgrade });
     projectFiles(root, opts, w);
     if (opts.packsFlag) writeManifestPacks(root, packs, w);
     for (const m of manifests) applyAdapter(root, m, w, ctx);
-    if (applyGenerated(root, packs, manifests, w, ctx.vars).length) throw new Error("Fix the generated tool files above, then run the command again.");
+    if (applyGenerated(root, packs, manifests, w, ctx.vars, replaced).length) throw new Error("Fix the generated tool files above, then run the command again.");
     const hooks = installGitHooks(root, opts.dryRun);
     saveTokens(root, opts, ctx.tokens, opts.dryRun);
     saveDefaults({ mcpUrl: opts.mcpUrl ?? readDefaults().mcpUrl, lang: opts.lang }, opts.dryRun);
@@ -1138,6 +1156,9 @@ function openValues(value, path = "") {
     return [];
 }
 
+// Skills of the company store that bring their own plan, approval, review, or branch steps. With the harness, two processes run at once (kernel §4).
+const PROCESS_SKILLS = ["brainstorming", "writing-plans", "executing-plans", "code-review-workflow", "git-worktrees"];
+
 /**
  * The registry check: each skill, agent, and check that a step names exists, and each project component has a use.
  * A skill or an agent can also come from a pack or from the team folder of a tool.
@@ -1152,6 +1173,8 @@ function componentProblems(root, effective, project) {
     const hasSkill = (id) => skills.includes(id) || skillRoots.some((r) => existsSync(join(root, r, id, "SKILL.md")));
     const hasAgent = (id) => agents.includes(id) || agentDirs.some((d) => existsSync(join(root, d.dir, `${id}.${d.ext}`)));
     const used = new Set(project.standalone ?? []);
+    const rivals = PROCESS_SKILLS.filter(hasSkill);
+    if (rivals.length) warnings.push(`skills with their own process: ${rivals.join(", ")}. Remove them from this project, because the harness already has these steps.`);
     for (const step of effective.steps) {
         for (const id of step.skills ?? []) (used.add(id), hasSkill(id) || errors.push(`step ${step.id}: no skill ${id} in ${PROJECT_SKILLS}/ or a tool skill folder`));
         for (const id of step.agents ?? []) (used.add(id), hasAgent(id) || errors.push(`step ${step.id}: no agent ${id} in ${PROJECT_AGENTS}/ or a tool agent folder`));

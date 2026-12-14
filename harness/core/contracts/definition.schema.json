@@ -42,7 +42,29 @@
                 "skills": { "$ref": "#/$defs/paths" },
                 "rules": { "$ref": "#/$defs/paths" },
                 "agents": { "$ref": "#/$defs/paths" },
-                "checks": { "$ref": "#/$defs/paths" }
+                "checks": { "$ref": "#/$defs/paths" },
+                "context": { "$ref": "#/$defs/context" }
+            }
+        },
+        "context": {
+            "type": "object",
+            "description": "The files that a step needs. `mf next` gives the text of a required harness file, and only the path of the other files.",
+            "additionalProperties": false,
+            "properties": {
+                "required": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+                "conditional": { "type": "array", "items": { "$ref": "#/$defs/source" } },
+                "on_demand": { "type": "array", "items": { "$ref": "#/$defs/source" } }
+            }
+        },
+        "source": {
+            "type": "object",
+            "description": "file: a path in the harness, or from the repository root if it starts with `.mindforge/`. It can end with ` §<section>`. unless: a task file that makes it useless.",
+            "required": ["file"],
+            "additionalProperties": false,
+            "properties": {
+                "file": { "type": "string", "minLength": 1 },
+                "when": { "type": "string", "minLength": 1 },
+                "unless": { "type": "string", "minLength": 1 }
             }
         },
         "rule": {

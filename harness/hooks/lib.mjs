@@ -458,10 +458,15 @@ function globsMeet(a, b) {
     return meet(0, 0);
 }
 
+/** The rows of the lens router: [lens, file, index, signals]. */
+export function lensRows(root) {
+    const router = sectionLines(readText(join(root, ".mindforge", "harness", "core", "lenses", "README.md")), "Router");
+    return router.map((l) => l.split("|").slice(1, -1).map((c) => c.trim())).filter((c) => c.length >= 3 && /^[a-z][a-z0-9-]*$/.test(c[0]));
+}
+
 /** The lens index from the router (the Index column), and the required lenses of the manifest. */
 export function lensIndex(root) {
-    const router = sectionLines(readText(join(root, ".mindforge", "harness", "core", "lenses", "README.md")), "Router");
-    const rows = router.map((l) => l.split("|").slice(1, -1).map((c) => c.trim())).filter((c) => c.length >= 3 && /^[a-z][a-z0-9-]*$/.test(c[0]));
+    const rows = lensRows(root);
     if (rows.length === 0) return [];
     const file = "`.mindforge/harness/core/lenses/<lens>.md`";
     const how = `read ${file} and apply its questions before you edit.`;

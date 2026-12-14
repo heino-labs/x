@@ -18,7 +18,7 @@ status: active
 
 ## Questions
 
-<!-- Only `critical` HOW items. WHAT items go to a finding. Write the answer of the person with the exact words. -->
+<!-- Only `critical` HOW items. WHAT items go to a finding. Write the answer of the person with the exact words. If G1 comes with an `open` answer, the proposal holds. -->
 
 | ID | Question | Options | Proposal | Answer |
 | --- | --- | --- | --- | --- |

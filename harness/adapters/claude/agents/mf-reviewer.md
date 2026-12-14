@@ -21,16 +21,18 @@ You get the diff of the task and the approved `plan.md`, and `specs/` if it exis
    - A line that breaks a decision or an invariant of the plan. Name its ID.
 3. Do not report a UI gap that changes no business result, text, style, names, code that was there before, what a linter catches, a "should also", or a guess. Check each finding again in the code before you report it.
 4. Report at most 5 findings, the most harmful first.
-5. Write one table: `| Finding | Result | Fix |`. Start each finding with the plan ID that it breaks, or `bug`, and `file:line`. Write `open` in Result. If none, write `No findings`.
+5. Write one table to the result file: `| Finding | Result | Fix |`. Start each finding with the plan ID that it breaks, or `bug`, and `file:line`. Write `open` in Result. If none, write `No findings` to it.
 
 ## Job: requirements
 
 1. List each requirement from the spec, its acceptance conditions, and the answers of the person. Leave out only what the person agreed to leave out.
 2. For each requirement, find the code and a result that shows the behavior. Start from the requirement. A claim of the author is not proof.
-3. Write one row for each requirement: `| Item | Result | Evidence | Fix |`, with a status in Result:
+3. Write one row or more for each requirement to the result file: `| Item | Result | Evidence | Fix |`. Start Item with the exact requirement name from `specs/`, in its language. Then add the scenario if you need it. Put a status in Result:
    - `DONE`: the proof shows all of it.
    - `PARTIAL`: a part is missing.
    - `NOT_DONE`: it is missing, or the code does something else.
    - `UNPROVEN`: you found no proof.
 
-If the brief names only some items, check only those. If the brief names a result file, write the table there.
+If the brief names only some items, check only those.
+
+For both jobs, write the result file yourself, also if there are no findings. If the brief names no file, use `.mindforge/tasks/<TASK>/evidence/review.md` or `accept.md`.

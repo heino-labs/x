@@ -125,14 +125,18 @@ function g1Cases() {
     const at = new Date().toISOString();
     writeFileSync(join(TASK_DIR, "trail.jsonl"), ["start", "plan"].map((step) => JSON.stringify({ at, task: TASK, event: "step", step })).join("\n") + "\n");
     agePlan();
-    say(`duyệt ${TASK}`);
-    test("approve writes the g1 line from the words of the person", run(process.execPath, [MF, "approve", TASK]), { code: 0, out: /approved .* plan [0-9a-f]{12} "duyệt CR-1"[\s\S]*step approve: done(?![\s\S]*Stop here)/ });
+    for (const refusal of ["ok", `không duyệt ${TASK}`, "duyệt CR-999", "duyệt, nhưng đổi tên file"]) {
+        say(refusal);
+        test(`approve refuses "${refusal}"`, run(process.execPath, [MF, "approve", TASK]), { code: 1, out: /not a G1 approval/ });
+    }
+    say("Duyệt");
+    test("approve writes the g1 line from the words of the person", run(process.execPath, [MF, "approve", TASK]), { code: 0, out: /approved .* plan [0-9a-f]{12} "Duyệt"[\s\S]*step approve: done(?![\s\S]*new session)/ });
     test("after approve the next step is build", run(process.execPath, [MF, "next", TASK]), { code: 0, out: /"id": "build"/ });
     for (const f of ["process.json", "trail.jsonl"]) rmSync(join(TASK_DIR, f), { force: true });
     const stateFile = join(TASK_DIR, "state.md");
     const approved = readFileSync(stateFile, "utf8");
     writeFileSync(stateFile, approved.replace("| risk | Medium |", "| risk | High |"));
-    test("at High, approve asks for a new session", { code: 0, out: newSessionAdvice(REPO, TASK) ?? "", err: "" }, { out: /Stop here/ });
+    test("at High, approve goes on and only offers a new session", { code: 0, out: newSessionAdvice(REPO, TASK) ?? "", err: "" }, { out: /^Go on with the next step/ });
     writeFileSync(stateFile, approved);
     allowed("gate-check passes after G1", run(process.execPath, [MF, "gate-check", TASK]));
 
@@ -590,13 +594,39 @@ function packCases() {
         allowed("upgrade again exits 0", mf("upgrade"));
         has("an upgrade removes a file that the pack skill does not have", !existsSync(join(skills, "a-skill", "old.md")));
 
+        // The team puts its own skill over a generated one, and then the pack goes away.
+        writeFileSync(join(skills, "a-skill", "SKILL.md"), "---\nname: a-skill\ndescription: team\n---\n");
+        const doctorBefore = at(process.execPath, join(source, "bin", "mf.mjs"), "doctor");
+        mkdirSync(join(skills, "writing-plans"), { recursive: true });
+        writeFileSync(join(skills, "writing-plans", "SKILL.md"), "---\nname: writing-plans\ndescription: x\n---\n");
+        const doctorAfter = at(process.execPath, join(source, "bin", "mf.mjs"), "doctor");
+        has("doctor warns about a skill with its own process", !/own process/.test(doctorBefore.out) && /own process: writing-plans\./.test(doctorAfter.out), doctorAfter.out);
+        rmSync(join(skills, "writing-plans"), { recursive: true });
+        const bySync = at(process.execPath, join(source, "bin", "mf.mjs"), "sync");
+        has("sync keeps a skill that the team put over a pack skill", bySync.code === 0 && /team/.test(readFileSync(join(skills, "a-skill", "SKILL.md"), "utf8")) && !(existsSync(record) && /a-skill/.test(readFileSync(record, "utf8"))), bySync.out + bySync.err);
+        rmSync(join(skills, "a-skill"), { recursive: true });
+        allowed("the pack skill comes back when the team skill is gone", mf("upgrade"));
+        writeFileSync(join(skills, "a-skill", "SKILL.md"), "---\nname: a-skill\ndescription: team\n---\n");
+        allowed("upgrade to a harness without that skill exits 0", mf("upgrade", "--packs", "core"));
+        has("an upgrade keeps it also when the pack goes away", /team/.test(readFileSync(join(skills, "a-skill", "SKILL.md"), "utf8")));
+        rmSync(join(skills, "a-skill"), { recursive: true });
+
+        const custom = join(repo, ".mindforge", "custom", "skills", "a-skill", "SKILL.md");
+        mkdirSync(dirname(custom), { recursive: true });
+        writeFileSync(custom, "---\nname: a-skill\ndescription: custom\n---\n");
+        allowed("a project skill with the name of a pack skill does not stop the upgrade", mf("upgrade", "--packs", "pack-a"));
+        has("the project skill wins", /custom\/skills\/a-skill/.test(readFileSync(join(skills, "a-skill", "SKILL.md"), "utf8")) && !existsSync(join(skills, "a-skill", "references")));
+        rmSync(dirname(custom), { recursive: true });
+        allowed("the pack skill comes back when the project skill is gone", mf("upgrade"));
+        has("the pack skill is complete again", existsSync(join(skills, "a-skill", "references", "r.md")));
+
         failed("an unknown pack stops the upgrade", mf("upgrade", "--packs", "nope"), /No pack "nope"/);
         failed("a pack for another harness version stops the upgrade", mf("upgrade", "--packs", "pack-old"), /supports the harness >=9\.0\.0/);
         failed("two packs with one rule ID stop the upgrade", mf("upgrade", "--packs", "pack-a,pack-dup"), /The rule id A-01/);
         has("a stopped upgrade changes nothing", listed() === "pack-a" && /"pack-a"/.test(packsOf()) && !existsSync(join(skills, "old-skill")));
 
         const b = mf("upgrade", "--packs", "pack-b");
-        has("a team skill with the name of a pack skill gives a warning", b.code === 0 && /b-skill: the team has its own skill/.test(b.out), b.out + b.err);
+        has("a team skill wins over a pack skill with the same name", b.code === 0 && /b-skill: the project skill is used/.test(b.out), b.out + b.err);
         has("the team skill stays unchanged", readFileSync(team, "utf8") === "team skill\n");
         has("the team skill is not recorded as a pack skill", !existsSync(record) || !/b-skill/.test(readFileSync(record, "utf8")));
 
@@ -848,6 +878,51 @@ function escalateCases() {
     git("checkout", "-q", `task/${TASK}`);
 }
 
+// mf next gives what a step needs: the text of a harness file, the condition of the others, and only the rules of the approved files.
+function stepContextCases(mf, code, dir) {
+    const has = (name, ok) => results.push({ name, ok: Boolean(ok), detail: ok ? "" : "check the context of the step" });
+    const trailFile = join(dir, "trail.jsonl");
+    const [savedTrail, savedProject] = [readFileSync(trailFile, "utf8"), readProjectFile()];
+    const at = new Date().toISOString();
+    const contextAt = (...steps) => {
+        writeFileSync(trailFile, steps.map((step) => JSON.stringify({ at, task: code, event: "step", step })).join("\n") + "\n");
+        return JSON.parse(mf("next", code).out);
+    };
+    const find = (list, end) => (list ?? []).find((e) => e.file.endsWith(end));
+    for (const f of ["api.md", "web.md", "all.md"]) writeFileSync(join(REPO, f), "# Rule\n");
+    const rule = (id, paths) => ({ id, level: "required", steps: ["plan", "build"], ...(paths ? { paths } : {}), file: `${id}.md` });
+    writeProjectFile({ ...savedProject, rules: [rule("api", ["src/**"]), rule("web", ["web/**"]), rule("all")] });
+    rmSync(join(dir, "process.json"));
+    const started = JSON.parse(mf("start", code, "--reuse").out);
+    has("start gives the rules of the flow once", /Read narrow first/.test(started.flow) && !/^## /m.test(started.flow));
+    const start = JSON.parse(mf("next", code).out);
+    has("next does not repeat the rules of the flow", !("flow" in start));
+
+    const plan = contextAt("start");
+    has("plan gives the text of its template, without front matter", /^# Plan/.test(find(plan.context.required, "templates/plan.md")?.text));
+    has("plan gives the security lens", find(plan.context.required, "lenses/security.md")?.text);
+    has("plan gives the other lenses only with a condition", plan.context.conditional.filter((e) => /lenses\//.test(e.file)).every((e) => e.when && !e.text) && find(plan.context.conditional, "lenses/load.md"));
+    has("plan gives a rule with paths as a condition", /src\/\*\*/.test(find(plan.context.conditional, "api.md")?.when) && find(plan.context.conditional, "web.md"));
+    has("plan gives a rule without paths as required, by its path", find(plan.context.required, "all.md") && !find(plan.context.required, "all.md").text);
+    has("the step does not repeat its files", !("rules" in plan.step) && !("context" in plan.step));
+    const repo = savedProject.repositories[0].name;
+    writeFileSync(join(dir, "plan.md"), `# Plan\n\n## Approved files\n\n- ${repo}/src/app.js\n`);
+    has("plan does not give a template that is already used", !find(contextAt("start").context.required, "templates/plan.md"));
+    const build = contextAt("start", "plan", "approve");
+    has("build gives the rule of the approved files", build.step.id === "build" && find(build.context.required, "api.md") && find(build.context.required, "all.md"));
+    has("build leaves out a rule of other files", !JSON.stringify(build.context).includes("web.md"));
+    const deliver = contextAt("start", "plan", "approve", "build");
+    const short = find(deliver.context.required, "templates/mr.md §Short")?.text;
+    has("deliver gives only the short form below High", deliver.step.id === "deliver" && /Rollback/.test(short) && !/Traceability/.test(short));
+    has("a step without a reviewer has no brief", !("brief" in deliver));
+    has("return gives the context of its step", JSON.parse(mf("return", code, "code").out).context);
+
+    for (const f of ["api.md", "web.md", "all.md"]) rmSync(join(REPO, f));
+    rmSync(join(dir, "plan.md"));
+    writeProjectFile(savedProject);
+    writeFileSync(trailFile, savedTrail);
+}
+
 // The runtime checks the steps that an agent judges: review (risk, findings) and accept (C-07).
 function runtimeCases() {
     const mf = (...args) => run(process.execPath, [MF, ...args]);
@@ -872,6 +947,21 @@ function runtimeCases() {
     git("checkout", "-q", "with-harness");
     test("branch --reuse keeps a branch with own commits", mf("start", "CR-43", "--reuse"), { code: 0, out: /"branch": "with-harness"/ });
     test("branch refuses a branch of another task", mf("start", "CR-44"), { code: 1, out: /with-harness is the branch of task CR-43/ });
+    // A started task moves with --new, --reuse, or task/<code>. It has one branch, and keeps its commits and changes.
+    const bound = (...want) => ({ code: 0, out: new RegExp(`^${want.map((b) => `branch\\.${b}\\.mindforgetask CR-43`).join("\n")}\n?$`) });
+    const bindings = () => git("config", "--get-regexp", "mindforgetask", "^CR-43$");
+    writeFileSync(join(REPO, "README.md"), "# changed\n");
+    test("start --new moves a started task", mf("start", "CR-43", "--new"), { code: 0, out: /"resumed": true[\s\S]*"branch": "task\/CR-43"[\s\S]*created from with-harness/ });
+    test("a moved task has one branch", bindings(), bound("task/CR-43"));
+    test("a move keeps the changes", git("status", "--porcelain"), { code: 0, out: /M README\.md/ });
+    git("checkout", "-q", "--", "README.md");
+    git("checkout", "-q", "with-harness");
+    test("start without a flag keeps the branch of a started task", mf("start", "CR-43"), { code: 0, out: /"branch": "task\/CR-43"/ });
+    test("start --reuse moves a started task back", mf("start", "CR-43", "--reuse"), { code: 0, out: /"branch": "with-harness"/ });
+    test("a task that moved back has one branch", bindings(), bound("with-harness"));
+    git("checkout", "-q", "task/CR-43");
+    test("start on task/<code> binds it", mf("start", "CR-43"), { code: 0, out: /"branch": "task\/CR-43"/ });
+    test("the old branch is free again", bindings(), bound("task/CR-43"));
     git("checkout", "-q", "main");
     // Keep the manifest untracked on main, as the other cases expect.
     git("checkout", "-q", "with-harness", "--", ".mindforge/project.json");
@@ -890,6 +980,8 @@ function runtimeCases() {
     test("a Low task goes from build to deliver", mf("next", code), { code: 0, out: /"id": "deliver"[\s\S]*"skipped": \[\s*"review",\s*"accept",\s*"evidence"\s*\]/ });
     test("next gives the part of the flow for the step", mf("next", code), { code: 0, out: /"guide": "1\. If `mr\.md` does not exist/ });
 
+    stepContextCases(mf, code, dir);
+
     mkdirSync(join(REPO, "db", "migrations"), { recursive: true });
     writeFileSync(join(REPO, "db", "migrations", "1.sql"), "select 1;\n");
     git("add", "db/migrations/1.sql");
@@ -897,6 +989,7 @@ function runtimeCases() {
     test("a floor path makes review run, whatever state.md says", mf("next", code), { code: 0, out: /"id": "review"/ });
     mkdirSync(join(dir, "evidence"), { recursive: true });
     const table = (name, rows) => writeFileSync(join(dir, "evidence", name), `| Item | Result | Evidence | Fix |\n| --- | --- | --- | --- |\n${rows.join("\n")}\n`);
+    test("review gives the brief of the reviewer", mf("next", code), { code: 0, out: /"brief": "Job: review\. Task: CR-5\.[\s\S]*git diff main\.\.\.task\/CR-5[\s\S]*Result file: \.mindforge\/tasks\/CR-5\/evidence\/review\.md/ });
     test("review needs evidence/review.md", mf("done", code, "review", "--proof", "looks fine"), { code: 1, out: /review\.md is missing/ });
     table("review.md", ["| F1 lock order | fixed | db/migrations/1.sql:1 | |", "| F2 no rollback | open | | ask |"]);
     test("review refuses an open finding", mf("done", code, "review"), { code: 1, out: /F2 no rollback: open/ });
@@ -910,9 +1003,10 @@ function runtimeCases() {
     test("accept needs evidence/accept.md", mf("done", code, "accept", "--proof", "looks fine"), { code: 1, out: /accept\.md is missing/ });
     mkdirSync(join(dir, "specs", "pay"), { recursive: true });
     writeFileSync(join(dir, "specs", "pay", "spec.md"), "### Requirement: Pay\n\n### Requirement: Refund\n");
+    test("accept gives the requirement names in the brief", mf("next", code), { code: 0, out: /"brief": "Job: requirements\.[\s\S]*- Pay\\n- Refund\\nResult file: [^"]*accept\.md/ });
     const accept = (rows) => table("accept.md", rows);
     accept(["| Requirement: Pay | DONE | src/pay.js:3 | |"]);
-    test("accept refuses a requirement with no row", mf("done", code, "accept"), { code: 1, out: /no row for the requirement "Refund"/ });
+    test("accept refuses a requirement with no row", mf("done", code, "accept"), { code: 1, out: /^(?![\s\S]*mf\.mjs return)[\s\S]*no row for the requirement "Refund"[\s\S]*exact name/ });
     accept(["| Requirement: Pay | DONE | src/pay.js:3 | |", "| Requirement: Refund | NOT_DONE | no refund code | build it |"]);
     test("accept refuses NOT_DONE from mf-reviewer", mf("done", code, "accept"), { code: 1, out: /Refund: NOT_DONE/ });
     accept(["| Requirement: Pay | DONE | src/pay.js:3 | |", "| Requirement: Refund | partial (HIGH) | no test for zero | add the test |"]);

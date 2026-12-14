@@ -91,6 +91,8 @@ node .mindforge/harness/bin/mf.mjs sync --check  # for CI: exit 1 if a generated
 
 Bind each one to a step in `.mindforge/project.json` (`slots`, `checks`). Do not edit the generated files. To move an old skill, move its folder to `.mindforge/custom/skills/`, remove the old tool copy, then run `sync`. See ARCHITECTURE §6.1.
 
+A shared skill can help inside a step, but it does not bring its own steps. Do not install a skill that has its own plan, approval, review, or branch process, such as `writing-plans`. `doctor` warns about the known ones.
+
 ## 4. Upgrade
 
 ```bash
