@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 220" width="660" height="220" role="img" aria-labelledby="title desc" font-family="Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif" text-anchor="middle">
+  <title id="title">How a shared skill is published</title>
+  <desc id="desc">Upload, security scan, review, then published. If the reviewer rejects it, fix it and submit it again.</desc>
+  <rect x="1" y="1" width="130" height="158" rx="14" fill="#ffffff" stroke="#d9dce3" stroke-width="1.5"/>
+  <circle cx="66" cy="44" r="24" fill="#eef1fb"/>
+  <g transform="translate(54 32)" fill="none" stroke="#3451b2" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></g>
+  <text x="66" y="96" font-size="16" font-weight="600" fill="#1f2430">Upload</text>
+  <text x="66" y="121" font-size="14" fill="#5b6375">Website or CLI</text>
+  <rect x="177" y="1" width="130" height="158" rx="14" fill="#ffffff" stroke="#d9dce3" stroke-width="1.5"/>
+  <circle cx="242" cy="44" r="24" fill="#eef1fb"/>
+  <g transform="translate(230 32)" fill="none" stroke="#3451b2" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.500 7.500-8 9-4.500-1.500-8-4-8-9V6z"/></g>
+  <text x="242" y="96" font-size="16" font-weight="600" fill="#1f2430">Scan</text>
+  <text x="242" y="121" font-size="14" fill="#5b6375">Automatic</text>
+  <text x="242" y="140" font-size="14" fill="#5b6375">security check</text>
+  <path d="M140 88H168M162 82l6 6-6 6" fill="none" stroke="#8a93a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="353" y="1" width="130" height="158" rx="14" fill="#ffffff" stroke="#d9dce3" stroke-width="1.5"/>
+  <circle cx="418" cy="44" r="24" fill="#eef1fb"/>
+  <g transform="translate(406 32)" fill="none" stroke="#3451b2" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.5-4 3-6 6-6s5.500 2 6 6M16 11l2 2 4-4"/></g>
+  <text x="418" y="96" font-size="16" font-weight="600" fill="#1f2430">Review</text>
+  <text x="418" y="121" font-size="14" fill="#5b6375">A reviewer reads</text>
+  <text x="418" y="140" font-size="14" fill="#5b6375">and decides</text>
+  <path d="M316 88H344M338 82l6 6-6 6" fill="none" stroke="#8a93a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="529" y="1" width="130" height="158" rx="14" fill="#3451b2" stroke="#3451b2" stroke-width="1.5"/>
+  <circle cx="594" cy="44" r="24" fill="#ffffff" fill-opacity="0.16"/>
+  <g transform="translate(582 32)" fill="none" stroke="#ffffff" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></g>
+  <text x="594" y="96" font-size="16" font-weight="600" fill="#ffffff">Published</text>
+  <text x="594" y="121" font-size="14" fill="#e3e8fa">Colleagues can</text>
+  <text x="594" y="140" font-size="14" fill="#e3e8fa">install it</text>
+  <path d="M492 88H520M514 82l6 6-6 6" fill="none" stroke="#8a93a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M418 168v34H66V170M60 176l6-6 6 6" fill="none" stroke="#8a93a6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="127" y="186" width="230" height="32" rx="16" fill="#ffffff" stroke="#d9dce3" stroke-width="1.5"/>
+  <text x="242" y="207" font-size="14" fill="#5b6375"><tspan font-weight="600" fill="#b42318">Rejected:</tspan> fix it, submit again</text>
+</svg>

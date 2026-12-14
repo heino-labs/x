@@ -1,75 +1,131 @@
-# Sign In and Manage Access Tokens
+# Accounts and Tokens
 
-This guide covers web login, CLI authorization, and API tokens for scripts. Browser sessions, stored CLI credentials, and third-party credentials used by a skill are separate objects. Creating a HT PLUS token does not inject external service credentials into skills.
+You can browse and install public skills without an account. You need to sign in to see your team's internal skills, publish, star, rate or subscribe.
 
-## Choose a sign-in method
+## Sign in to the website
 
-Open `/login` on your instance and use an available method:
+1. Open the HT PLUS address and select **Login**.
+2. Enter your username and password, or choose another sign-in method if one is shown.
+3. Select **Login**.
 
-| Method | Prerequisite | Successful outcome |
-| --- | --- | --- |
-| Username and password | Local password login is enabled and you have an account | A browser session is established |
-| Self-registration | The instance allows registration | Submit username, password, and email; success establishes a session |
-| Organization or external login | The provider is configured on the instance | Complete external authentication and return to HT PLUS |
+The page shows only the methods that are enabled in your company. If you do not have an account and there is no sign-up link, ask an administrator to create one.
 
-A missing registration button is not necessarily a UI failure. The page loads local authentication capabilities and available external methods. Disabling password login or self-registration changes the available entry points. Provider extensibility does not mean every provider is configured.
+Signing in does not automatically let you publish to a team or review skills. That depends on your role in each team. See [Roles](./namespace.md#roles).
 
-Successful login does not grant publishing or administration rights. Account status, platform roles, namespace membership, and resource visibility still govern operations; see [namespace management](./namespace.md).
+## Connect the CLI
 
-## Authorize the CLI
+The website and the CLI have separate logins, so signing in to the website does not sign in the CLI.
 
-Select the intended instance before logging in:
+![The terminal shows a code, you enter and approve it in the browser, and the CLI is connected](/diagrams/cli-login-flow.svg)
+
+1. Install the CLI. It requires Node.js 18 or later.
+
+   ```bash
+   npm install -g @htplus/skillhub
+   ```
+
+2. Start the login with your company's address:
+
+   ```bash
+   htplus login --registry https://skillhub.example.com
+   ```
+
+3. The terminal shows a URL and an 8-character code in the form `XXXX-XXXX`. The browser normally opens by itself. If it does not, open the URL yourself.
+4. Sign in on the website if asked, enter the code and select **Authorize Device**. Only approve a code that you started yourself.
+5. Go back to the terminal and check the result:
+
+   ```bash
+   htplus whoami
+   ```
+
+The CLI now remembers both the address and your login, so you do not need `--registry` in later commands.
+
+On a server or another machine without a browser, run the login with `--no-open` and open the URL on your own computer.
+
+To sign out of the CLI, run `htplus logout`. It removes the login saved on this computer only. Your installed skills stay, and the token still exists on the website until you revoke it.
+
+## API tokens
+
+A token lets a script or CI job use HT PLUS as you, without a browser. For everyday work on your own computer, use `htplus login` instead.
+
+### Create a token
+
+1. Open **Dashboard → API Tokens** and select **Create Token**.
+2. Enter a name that says what the token is for, such as `ci-publish-docs`. It can have up to 64 characters and must be different from your other tokens.
+3. Choose what the token can do:
+
+   | Preset | Allows |
+   | --- | --- |
+   | **Read-only downloads** | Find and download skills you can access |
+   | **Candidate submission** | Also upload skills and submit them for review |
+   | **Private publication** | Also publish your private skills |
+   | **Custom** | Only the capabilities you select |
+
+   Choose the smallest one that works. Deleting skills, managing team members and managing tokens are available only under **Custom**.
+
+4. Choose an expiration. The default is **Never expires**; for automation, 30 or 90 days is safer.
+5. Select **Create Token**, then **Copy Token**. **The full token is shown only once.** Save it in a password manager or your CI secrets before closing the window.
+
+A token never gives you more access than your account has.
+
+### Use a token
+
+Set it as an environment variable:
 
 ```bash
-htplus login --registry https://skillhub.example.com
-htplus whoami --registry https://skillhub.example.com
+export SKILLHUB_REGISTRY=https://skillhub.example.com
+export SKILLHUB_TOKEN=sk_xxx
+htplus whoami
 ```
 
-`htplus login` first resolves a token from command-line arguments, environment variables, or stored credentials for the registry, in that order. Device authorization starts when none is found, or after the registry rejects the saved credential with HTTP 401; that rejection is reported and the saved token stays on disk until a new login succeeds. A rejected `--token` or `SKILLHUB_TOKEN` value is never replaced automatically: the CLI names the input to retry without. Follow the verification URL and code in the terminal and approve in the browser. On a remote terminal, use `--no-open` and open the URL yourself. Verify the resulting identity with `whoami`.
-
-Credentials are stored per registry. Changing `--registry` or `SKILLHUB_REGISTRY` does not authenticate you on another instance. Signing into the website alone also does not populate CLI credentials.
-
-For automation, supply an API token through your runtime's secret-management mechanism. Do not put its real value in skill packages, project source, screenshots, or shared logs. See [CLI reference](./cli.md) for credential precedence.
-
-## Create an API token
-
-1. Sign into the website and open `/dashboard/tokens`.
-2. Create a token with a recognizable purpose-specific name. The UI checks empty names, names longer than 64 characters, and duplicate names visible on the current list page.
-3. Choose no expiry, 7 days, 30 days, 90 days, or a custom expiration. A custom value must be valid and in the future.
-4. Copy and securely store the full value immediately after creation. Once the creation result is closed, the list provides summaries such as name, prefix, creation time, expiry, and last use—not the full value again.
-5. Configure the target client and use `htplus whoami` to verify the registry and identity.
-
-A token acts on behalf of its owner; it does not bypass resource permissions. The creation dialog does not grant arbitrary platform roles.
-
-## Change expiry or revoke a token
-
-Use the token list to change its expiration or revoke a selected token. Check the updated expiry in the list. Clients using a revoked token must replace their credentials.
-
-If the full value is lost, do not try to reconstruct it from its prefix. Create a replacement with a new unique name, update clients, and revoke the old token when no longer needed. Server-side creation under an existing name rotates that token and revokes the active predecessor first; the current-page duplicate-name warning cannot guarantee that old credentials remain usable. Revoke suspected compromised credentials promptly and investigate their use.
+Or save it in the CLI:
 
 ```bash
-# Remove locally stored CLI credentials for this registry only
-htplus logout --registry https://skillhub.example.com
+htplus login --token sk_xxx --registry https://skillhub.example.com
 ```
 
-`logout` does not revoke all server-side API tokens or remove installed skills. A token supplied through an environment variable may still authenticate subsequent commands; check all credential sources when troubleshooting.
+Never put a token in a skill, source code, a screenshot or a chat message.
 
-## Password reset versus password change
+### Change or revoke a token
 
-For a forgotten password, follow the login page to `/reset-password`, request a code for the account email, and submit the email, code, and new password. This page depends on instance email configuration. A successful request response does not guarantee email delivery or prove that an address is registered.
+On the API Tokens page you can search your tokens, see when each one was last used, and:
 
-The separate `/api/v1/auth/local/change-password` endpoint requires the current authenticated identity and current password. It is not the email-code reset flow; do not assume every password change requires email verification. Manage an external identity provider's password through that provider.
+- select **Edit expiration** to change the expiry date;
+- select **Revoke** to stop it working. This cannot be undone.
 
-`BOOTSTRAP_ADMIN_PASSWORD` initializes credentials; it does not reset an existing administrator password.
+If you lose a token, create a new one, update the places that use it, and then revoke the old one. If a token may have been seen by someone else, revoke it first.
+
+## Change your password
+
+1. Open **Dashboard → Security**.
+2. Enter your current password and a new one, then select **Update Password**.
+3. Sign in again with the new password.
+
+The new password must have at least 8 characters and 3 of these: lowercase letters, uppercase letters, numbers, special characters.
+
+If the page says that password changes are unavailable, your account uses another sign-in service. Change the password there.
+
+### If you forgot your password
+
+1. On the login page, select **Forgot password?**
+2. Enter the email address of your account and select **Send Verification Code**.
+3. Enter the 6-digit code and your new password, then select **Reset Password**.
+
+The page shows the same message whether or not the email address belongs to an account. If no code arrives, check the address and the spam folder, then ask an administrator.
+
+## Change your display name
+
+Open **Dashboard → Profile**, select **Edit**, change the name and save. It must have 2 to 32 characters. The change may need approval by an administrator before others see it.
 
 ## Troubleshooting
 
-| Symptom | Check in order |
+| Problem | What to do |
 | --- | --- |
-| Website signed in but CLI unauthenticated | Confirm the registry, then CLI login and `whoami`; browser cookies are not CLI tokens |
-| CLI uses the wrong account after login | Check command-line token, `SKILLHUB_TOKEN`, and stored per-registry credentials |
-| Token cannot call an endpoint | Check expiry/revocation, account/resource permissions, and token scope; retain the public error and `requestId` |
-| Reset email not received | Check the email address, spam folder, instance SMTP configuration, and logs; do not repeatedly request codes to bypass throttling |
-| Login returns to the login page | Inspect subsequent identity requests, cookies, proxy, and session configuration; do not clear the database |
+| Signed in on the website, but the CLI says you are not | Run `htplus login`. They are separate logins |
+| The CLI uses the wrong account | `--token` is used first, then `SKILLHUB_TOKEN`, then the saved login. Run `unset SKILLHUB_TOKEN` if an old one is set |
+| `login` keeps rejecting a token | The token in `--token` or `SKILLHUB_TOKEN` has expired or was revoked. Remove it and run `htplus login` again |
+| HTTP 401 | The login or token is not valid. Sign in again |
+| HTTP 403 | You are signed in but do not have permission. Check the token's capabilities and your team role |
+| You see an invalid code on the device page | Run `htplus login` again and use the new code |
 
-When requesting help, provide the instance version, entry point, public error, and `requestId`. Do not share full tokens, verification codes, passwords, or cookies.
+When you ask for help, send the error message and the `requestId`. Never send a token, password or verification code.

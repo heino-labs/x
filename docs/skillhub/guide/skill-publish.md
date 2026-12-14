@@ -1,215 +1,225 @@
-# Publish and Update Skills
+# Publish Skills
 
-## Write the public introduction
+Publishing has four stages: prepare the folder, upload it, wait for the scan and review, then check the result. **Uploading a skill does not publish it immediately.**
 
-After selecting a package, inspect its parsed identifier and version. Structural parsing does not complete scanning, review, or publication. The empty dropzone accepts a ZIP by dropping, clicking, or pressing Enter or Space while focused. A distinct folder picker is available in supporting browsers. A selected package replaces the empty dropzone with a file row showing reading, parsed, or failed state. Cancelling or rejecting a replacement retains the preceding file. Recheck the identifier, version, and retained edits after replacement.
+![Upload, scan, review, published. A rejected skill is fixed and submitted again](/diagrams/skill-publish-flow.svg)
 
-The main form places the package, avatar, and display name before the introduction. Desktop publishing settings appear on the right; narrow layouts place them before the introduction. Edit the summary directly. The overview remains a read-only preview with Edit overview consistently at the field header’s upper right. Its separate editor provides visual, Markdown source, and publication-preview modes, including single-pane and split source layouts.
+This is the path of a **Public** or **Namespace Only** skill. A **Private** skill is not reviewed: you confirm its publication yourself.
 
-Valid package content needs no duplicate entry or source-mode switch. Unmodified fields follow the current package defaults; actual changes become custom introduction values and survive package replacement. Restoring package content requires confirmation and affects only that field. Cancelling retains its custom content; confirming restores default behavior so later packages supply their current defaults. Merely viewing or completing an unchanged editor does not create an override.
+## Before you start
 
-Web submission of a new version requires both effective introduction values to be nonblank, within 200 and 20,000 characters respectively; document frontmatter alone is not an overview. Retry a failed read or enter the content manually rather than treating read failure as missing content. Package metadata fields remain optional for CLI/API uploads. Missing required content produces field errors and focus targets without sending a version.
+- You need an account and must be a member of the team (namespace) that will hold the skill. See **Dashboard → Namespaces**. If you have no team, ask a team Owner or Admin to add you.
+- Test the skill in your own agent first. HT PLUS checks the files, not whether the skill does its job well.
 
-Complete editing returns the content to the current form without submitting a review or saving a server draft. Cancel changes discards edits made since entering the editor, with confirmation when necessary. If no custom overview exists, available package documentation supplies the preview; an empty state means no usable content could be obtained. A failed preview does not itself reject the package: registry validation and authorization still govern submission.
-
-Inspect the namespace, identifier, version, visibility, and summary in the final confirmation before submitting. This confirmation does not replace package prechecks, scanning, or review. Precheck warnings retain their own confirmation flow. Unsubmitted form content is not guaranteed to survive a page refresh.
-
-Do not send a duplicate request during submission. The result page is a receipt that distinguishes scanning, pending review, uploaded-only and published states. View this version for current progress. If the version already exists, replace the package with a new version number; introductions and their source state remain available, and the application does not rewrite the version. A timeout or interrupted network may leave the write outcome unknown. Inspect My Skills before retrying rather than immediately sending the package again.
-
-## From Local Files to an Installable Version
-
-A single-skill upload has one root `SKILL.md`. For multiple skills, use [Suite import](./suite-bundle.html); do not place unrelated skills in one single-skill ZIP.
-
-1. Exercise the instructions, scripts and relative references in your local Agent, then prepare a standalone directory.
-2. Choose a writable namespace and PUBLIC, NAMESPACE_ONLY or PRIVATE visibility. Document dependencies: publishing does not distribute your local environment.
-3. Check the package preview, version, summary and warnings before submitting. Fix blocking errors; acknowledging a warning does not prove the package passed every check.
-4. Follow the submitted version in My Skills through scanning, review or private publication confirmation.
-5. Check access as an intended recipient, install in the target Agent and invoke it. Registry publication does not establish task effectiveness.
-
-### Package Layout and Version Choice
+## Prepare the folder
 
 ```text
 my-skill/
-├── SKILL.md
-├── scripts/       # Only when the skill needs scripts
-└── references/    # Only when instructions reference these files
+├── SKILL.md       # Required: the instructions
+├── scripts/       # Optional: scripts the instructions use
+└── references/    # Optional: documents the instructions use
 ```
 
-Relative references must resolve inside the package. Exclude credentials, caches and unrelated project files. `version` is optional: the server generates a time-based version when absent. Set it explicitly, for example `1.0.0` then `1.0.1`, for predictable releases. Top-level `version` takes precedence over `metadata.version`; do not supply conflicting values.
-
-Resolve versions by an exact version, tag, or fingerprint; `^` / `~` ranges are unsupported. Tags such as `latest`, `beta`, and `stable` locate versions; `latest` follows publication state and the published pointer rather than the highest SemVer. Details expose package files and version/tag downloads.
-
-### Updating an Existing Skill
-
-Use Update in My Skills or publish again to the same namespace and skill name. Verify the coordinate: changing `name` may create a different skill. Published versions cannot be overwritten; use a new version for normal updates. While it awaits review, public users retain the previously published version. After approval, check the displayed version, title and summary.
-
-### Browse historical versions and original instructions
-
-The detail page separates Overview, Skill instructions, Files, and Versions. Overview displays the selected version's introduction; Skill instructions reads that version's original `SKILL.md` with rendered and source modes; Files retains the complete package tree. To browse a historical version, open Versions and choose View this version. The page returns to Overview and identifies the historical version, with an action to return to the latest published version. The summary, documentation, file inventory, and install/download targets follow the selected version. Refresh and browser back/forward retain the version represented by the URL.
-
-Browsing changes only the reading target: it does not publish, rerelease, submit a review, or update an installed skill. Existing access restrictions still apply, including unpublished versions.
-
-Existing local installations do not update automatically. Consumers explicitly upgrade through the CLI. Suite members remain pinned until a new Suite version is published.
-
-### Tracking and Managing My Skills
-
-At `/dashboard/skills`, submit a keyword and combine namespace and status capsule filters. Changing a filter resets pagination; clearing filters removes the keyword, namespace and status together. The result count comes from the server for the current conditions, not the cards on the current page or per-status totals.
-
-Select a card title to open its actual detail page; returning preserves filters, page and scroll position. **Update** opens the existing update form. **More** exposes visibility, review withdrawal, promotion or archive actions according to the current permissions and state. Changing the frontend entry does not grant permissions; owners who have left a namespace remain read-only. When a published version and a pending change coexist, one main status describes the change while the effective version or visibility remains separately identified.
-
-Desktop cards use three consistent rows for the title, description, and metadata. Descriptions occupy one line; empty descriptions show “No description yet”. Open details for the complete content. Metadata information controls expose promotion relationships, visibility requests, and read-only reasons; a compact avatar control opens the full candidate preview. Skills without an uploaded avatar use a stable soft color based on their coordinate: refreshing or changing a display name does not change it. Uploaded images remain preferred.
-
-Version comparison opens in a centered dialog and only compares accessible published versions; at least two are required. Comparing and closing do not change publication state. Details show content and comparison shows differences; neither replaces installation and execution checks.
-
-### Recovering from Submission Problems
-
-| Symptom | Next step |
-| --- | --- |
-| Invalid frontmatter | Fix YAML and required fields, then preview again |
-| Suspected secret or disallowed file | Remove sensitive content or fix the package; warning confirmation cannot bypass blocking errors |
-| Version already exists | Inspect the existing version and use a new version for a normal update |
-| Scan in progress | Wait for its status instead of repeatedly uploading the same version |
-| `SCAN_FAILED` | Read the failure and use the retry action offered by the page; ask an operator to resolve infrastructure failures |
-| Review rejected | Read the decision, revise the package and use the supported resubmission flow |
-| Frozen namespace or removed membership | Restore legitimate write access first; a previously installed copy grants no publishing rights |
-
-## Prepare metadata and choose a publishing entry
-
-### Prepare metadata
-
-Frontmatter requires `name` and `description`; `package.json` cannot replace skill metadata. Save this example as `my-skill/SKILL.md`:
+`SKILL.md` starts with a block of settings between `---` lines, followed by the instructions for the agent:
 
 ```markdown
 ---
 name: my-skill
-description: Summarize a short text as numbered steps.
+description: Summarizes a short text as numbered steps. Use it when the user asks for a step-by-step summary.
 version: 1.0.0
----
-
-Summarize the supplied text as numbered steps.
-```
-
-When packaging an existing skill, keep its required scripts, references,
-`agents/` metadata, and license files together. Pass that skill directory
-(`./my-skill` in this example) to the publish command below.
-
-To show a human-readable or localized title in lists, search results, and detail pages,
-add the optional `metadata.display-name` field:
-
-```yaml
----
-name: example-skill
-description: An example skill for demonstration.
 metadata:
-  display-name: Example Skill
-  version: "1.0.0"
+  display-name: Step Summary
+  short-description: Turns a short text into numbered steps.
 ---
+
+# Instructions
+
+1. Read the text that the user provides.
+2. Write the main points as numbered steps, in the original order.
+3. Do not add information that is not in the text.
 ```
 
-`name` still determines the slug, installation coordinate, and links. The display name
-must be a string of at most 200 characters after trimming surrounding whitespace.
-Missing, null, or blank display names fall back to `name`. Titles follow the version's
-review lifecycle: an update awaiting review does not replace an existing published title.
-No database migration is needed; existing skills can keep their `name` and publish a new
-version with this optional metadata.
+| Field | Required | Notes |
+| --- | --- | --- |
+| `name` | Yes | Becomes part of the address: `@team/my-skill`. Use lowercase letters, numbers and hyphens, and keep it the same in every version. A different name creates a different skill |
+| `description` | Yes | Say what the skill does **and when to use it**. Agents use this to decide whether to load the skill |
+| `version` | No | Such as `1.0.0`. Without it, HT PLUS creates one from the date and time |
+| `metadata.display-name` | No | The title on the website, up to 200 characters |
+| `metadata.short-description` | No | The summary on the card, up to 200 characters |
+| `metadata.overview` | No | The text on the skill page, in Markdown, up to 20,000 characters |
 
-On the web publish/update form, upload a package and edit **Display name**. The package's `metadata.display-name` (or `name`) pre-fills the field. Your edits take precedence and survive selecting another package; leave it blank to use the package title. The name is limited to 200 characters and follows this version's review. Avatar-only updates cannot rename a skill.
+If a value contains a colon, put it in quotes; otherwise the file cannot be read.
 
-**My Skills** shows the pending update's title and summary with one main status and a plain-text comparison to the published version. Open the card to preview that update; public readers still see the published version. Details always show the copyable `@namespace/slug`; renaming does not change links or install identifiers.
+Before uploading, check that:
 
-`skillhub.example.com`, `YOUR_API_TOKEN`, and `my-team` are placeholders. Replace them with the instance, caller credential, and target namespace; never commit a real token.
+- there are no passwords, tokens or keys in any file. Use placeholders such as `YOUR_API_KEY`;
+- every file mentioned in `SKILL.md` is inside the folder;
+- caches, build output and unrelated files are removed;
+- required tools, accounts and keys are described in the instructions.
 
-Web names are stored in platform version metadata without rewriting `SKILL.md` or other package files. Downloads use the existing ZIP repackaging process, so compressed archive bytes may differ. CLI publishing keeps using package metadata. Approval, rollback after yanking, and promotion use the corresponding version's name and summary.
+By default a skill can have up to 100 files, 10 MB per file and 100 MB in total. Text, code, image, PDF and Office files are accepted; other file types may be refused.
 
-### Upload with the CLI
+## Choose who can see it
+
+| Visibility | Who can see and install it | What happens after upload |
+| --- | --- | --- |
+| **Public** | Everyone who can open HT PLUS | Security scan, then review |
+| **Namespace Only** | Members of the team | Security scan, then review |
+| **Private** | You, and the team's Owner and Admins | Security scan if enabled; then you confirm publication |
+
+For a skill used inside one team, choose **Namespace Only**. In the `@global` namespace this option is called **Logged-in Users Only**, because everyone who signs in can see it.
+
+## Publish on the website
+
+1. Open **Publish**.
+2. Drop a ZIP file, select one, or select **Choose a folder**. `SKILL.md` must be at the top level of the ZIP, not inside another folder.
+3. Check the package name and version that the page reads from the file.
+4. Choose the **Namespace** and the **Visibility**.
+5. Check the **Display name**, **Short description** and **Detailed overview**. They are filled in from the package, and you can edit them here. The description and the overview must not be empty. Your edits change the website only, not the files in the package.
+6. Optionally add an avatar and **Release notes** that say what changed.
+7. Select **Next: confirm**, check everything once more and select **Confirm Publish**.
+
+If the page warns about a possible password or key, select **Go back and fix** and remove it. Continue only if you are sure that the warning is wrong.
+
+## Publish with the CLI
+
+Check the folder first, then upload it:
 
 ```bash
-# Configure the HT PLUS registry
-export SKILLHUB_REGISTRY=https://skillhub.example.com
-export SKILLHUB_TOKEN=YOUR_API_TOKEN
-
-# Publish to default namespace
-htplus publish ./my-skill
-
-# Publish to specific namespace
-htplus publish ./my-skill --namespace my-team
+htplus publish ./my-skill --namespace team --visibility namespace-only --dry-run
+htplus publish ./my-skill --namespace team --visibility namespace-only --changelog "First version"
 ```
 
-> Third-party CLI publish and sync protocols are not compatible with HT PLUS. Use the HT PLUS CLI above for publishing.
+`--dry-run` only checks the package and uploads nothing. The CLI default is `public`, so always set `--visibility` for an internal skill.
 
-### Upload through the web
+## Follow the result
 
-Open `/dashboard/publish` under the instance Web entry, select namespace, upload zip file, choose visibility, and click "Publish".
+Open **Dashboard → My Skills**. For details of the review, including the reviewer's comment, open **Review Progress**.
 
-### Use the publishing API
+| Status | What it means | What you do |
+| --- | --- | --- |
+| **Scanning** | The security scan is running | Wait. Do not upload it again |
+| **Scan Failed** | The scan could not finish. It does not mean that the skill is dangerous | Try again later, or ask an administrator |
+| **Uploaded** | Saved but not published | Open the version and select **Confirm Publish** for a private skill, or **Submit for Review** |
+| **Pending Review** | Waiting for a reviewer | Wait, or contact the team's Owner or Admin |
+| **Rejected** | A reviewer did not approve it | Read the comment, fix the skill and use **Edit and resubmit** in Review Progress |
+| **Published** | People with access can install it | Install it once yourself to check |
+| **Yanked** | This version was withdrawn | Publish a new version |
 
-```http
-POST /api/v1/skills/{namespace}/publish
-Content-Type: multipart/form-data
+You also receive a notification when the review is decided. If your team has given you [automatic approval](./namespace.md#automatic-approval), a safe **Namespace Only** skill is published without waiting for a reviewer.
 
-file: skill-package.zip
-visibility: PUBLIC
+To cancel while it is waiting, use **Withdraw from Review**. You can correct it and submit again.
+
+If the upload times out, look in **My Skills** before trying again, because it may have arrived.
+
+## Publish a new version
+
+1. Change the files and raise `version`, for example from `1.0.0` to `1.1.0`. A published version cannot be overwritten.
+2. Open **My Skills**, select **Update** on the skill and upload the new package. With the CLI, run the same `publish` command again.
+3. Write release notes, so that others can decide whether to upgrade.
+4. Wait for the scan and review, as for the first version.
+
+Until the new version is approved, everyone keeps seeing and installing the old one. After approval, people who installed the skill must run `htplus upgrade` themselves.
+
+If you upload another version while one is still waiting for review, the waiting one is withdrawn.
+
+## Manage a published skill
+
+In **My Skills**, open **More actions** on the skill:
+
+| Action | What it does |
+| --- | --- |
+| Visibility | Changes who can see the skill. Giving access to more people needs a review; limiting access takes effect immediately |
+| Compare versions | Shows the differences between two published versions |
+| **Promote to Global** | Asks to share the skill with the whole company in `@global`. A platform reviewer decides |
+| **Archive** | Hides the skill and stops downloads. You can **Restore** it later |
+| **Delete permanently** | Deletes all versions and files. It cannot be undone, and is possible only when the skill is archived or was never published |
+
+If a published version has a serious problem, ask a platform administrator (`SKILL_ADMIN` or `SUPER_ADMIN`) to withdraw ("yank") it, or archive the skill until it is fixed. A yanked version cannot be published again, so release a fixed version. To go back to an older version, open it under **Versions** and select **Re-release**. This creates a new version with the old content, which is scanned and reviewed again.
+
+None of these actions removes copies that people have already installed.
+
+## Add an avatar
+
+On the publish or update page, choose a PNG or JPEG image of up to 2 MB, crop it to a square and upload it. Without one, the first letter of the skill's name is shown.
+
+To change only the avatar, open **My Skills → Update**, leave the package empty and select **Save avatar**. No new version is created. The old avatar stays visible until the new one is approved. If it is rejected, the update page shows the reason.
+
+## Publish a suite
+
+A suite groups published skills so that people can install them together. A suite can hold up to 100 skills.
+
+1. Open **Skill Suites** and select **Create suite**.
+2. Choose the namespace, and enter the slug, name, version and visibility.
+3. Write the description and the overview. Explain the purpose, the preparation needed, the order of the skills, and the inputs and outputs.
+4. Under **Select skills**, choose a search scope, search, and **Add** each skill with its exact version. Only published versions whose visibility suits the suite are listed.
+5. Put the skills in the order in which they are used, and select **Set as entry skill** on the one to start with.
+6. Select **Save draft**. You can leave and continue later from **My Suites**.
+7. Select **Submit for review**. A private suite has **Publish** instead and needs no review.
+
+The suite keeps these exact versions. When a member skill gets a new version, create a new suite version to include it.
+
+### Import a suite from local files
+
+If the skills are not on HT PLUS yet, upload them together as a bundle. Put `SUITE.yaml` at the top level, next to the skill folders:
+
+```text
+my-bundle/
+├── SUITE.yaml
+└── skills/
+    └── intake/
+        └── SKILL.md
 ```
-
-![Ordinary public and private publication paths](/diagrams/skill-publish-lifecycle-sketch.png)
-
-The diagram covers ordinary uploads; scan failures, review rejection and privileged publishing are described below.
-
-## Submission is not publication
-
-After uploading, inspect the returned status and the version in My Skills. For ordinary PUBLIC and NAMESPACE_ONLY submissions, scanning must be enabled: the version passes through `SCANNING` and then `PENDING_REVIEW`. Approval publishes it. A PRIVATE upload remains `UPLOADED` after any configured scan; use its publish confirmation action to publish it. Privileged automatic publishing follows a separate path.
-
-`SCAN_FAILED` means the scan could not complete, not that the package was proven unsafe. A completed scan can still contain findings. A successful upload, HTTP response, or CLI exit is not evidence of `PUBLISHED`. During an update, public readers continue to see the published version while authorized maintainers can preview the pending version.
-
-### Authoring drafts: create, edit, and validate structure
-
-Use the ZIP or CLI upload path when a local skill directory already exists. Authoring drafts support file-by-file API editing; there is currently no web authoring workbench or endpoint that submits a draft as a published skill version. A draft does not automatically become an `UPLOADED` or review-pending version.
-
-Creation requires a writable namespace and membership. `SUPER_ADMIN` bypasses membership only, not frozen/archived namespace checks. Reads, edits, and validation of existing drafts check ownership or `SUPER_ADMIN` without rechecking namespace state or membership; leaving or freezing a namespace does not automatically make an existing draft read-only. Use an authenticated browser session and the instance's CSRF token for writes. The current API Token route allowlist does not expose authoring endpoints; a CLI login token is not an authoring credential. There is no separate authoring enable switch in the source. Check an older instance's `/v3/api-docs` before using these routes.
-
-These are HTTP contracts, not shell commands. Send requests through a same-origin API client in the authenticated instance, adding the deployment prefix for sub-path installations. `team`, `example-skill`, `{draftId}`, and `{runId}` are placeholders: replace them with an accessible namespace, a draft name, and IDs returned by the API.
-
-| Operation | Request | Completion evidence | Explanation |
-| --- | --- | --- | --- |
-| Create draft | `POST /api/v1/authoring/drafts` | Response contains `data.id` and `data.revision` | Body requires `namespaceSlug` and `name`; `requirement` is optional; a `SKILL.md` scaffold is created |
-| Read current content | `GET /api/v1/authoring/drafts/{draftId}`; `GET /api/v1/authoring/drafts/{draftId}/files` | Current revision and file inventory are readable | Read a file with `GET /api/v1/authoring/drafts/{draftId}/files/content?path=SKILL.md` |
-| Save file | `PUT /api/v1/authoring/drafts/{draftId}/files` | Read response `data.draft.revision` | `expectedRevision` is the pre-write concurrency condition; changed content advances the revision, while a no-op may retain it; old validation does not cover new content |
-| Start validation | `POST /api/v1/authoring/drafts/{draftId}/runs` | Response contains run `data.id` and `data.draftRevision` | The run captures that revision, not a publication request |
-| Inspect result | `GET /api/v1/authoring/runs/{runId}`; `GET /api/v1/authoring/runs/{runId}/findings`; read `GET /api/v1/authoring/drafts/{draftId}` again | Run has `status=SUCCEEDED`, `errorCount=0`, and draft has `validated=true` | The run's `draftRevision` must equal the current draft `revision`; an old result does not validate new content |
-
-Create request body:
-
-```json
-{"namespaceSlug":"team","name":"example-skill","requirement":"Turn meeting material into an action list"}
-```
-
-Text-file save body: replace `expectedRevision` with the revision just read, and `content` with the complete actual file. Do not keep reusing the example revision. `encoding` also accepts `base64` for binary files.
-
-```json
-{"path":"SKILL.md","content":"---\nname: example-skill\ndescription: Summarize meeting material\n---\n\n# Instructions\nExtract action items from the input.","encoding":"text","contentType":"text/markdown","expectedRevision":1}
-```
-
-Structure validation checks paths, duplicates, file counts and sizes, `SKILL.md` frontmatter, content/extension consistency, and compliance declaration structure. It does not execute skills, start a model or Agent, replace security scanning or human review, or establish compliance. For publication, assemble the edited files into a local directory and follow the normal upload path on this page. No draft ZIP export or direct-publication entry is currently delivered; reserved submission fields in a response do not establish that capability.
-
-| Symptom | Likely cause | Locate the cause | Action |
-| --- | --- | --- | --- |
-| Endpoint absent | Instance version lacks it | Find the authoring paths in `/v3/api-docs` | Use local files and ZIP upload; do not guess a submit endpoint |
-| Authentication or write rejected | Session, CSRF, or credential type mismatch | Check the post-login identity request and CSRF information | Log into the instance again; do not share cookies or tokens |
-| Creation rejected | Missing membership or namespace not writable | Check membership and namespace state | Restore the prerequisites; do not use super-admin privileges to bypass frozen/archived checks |
-| Existing draft rejected | Neither owner nor super administrator | Compare current account and draft ownership | Contact the owner; do not borrow credentials or assume leaving/freezing automatically removes existing draft write access |
-| Revision conflict | Another edit advanced the revision | Read draft `revision` and file content again | Compare and merge changes; do not bypass revision checking |
-| Errors or stale validation | Invalid structure or later edits | Inspect findings and compare run/draft revisions | Fix and validate again; do not treat an old successful run as publication |
-
-Sources: [controller](https://github.com/heino-labs/x/blob/main/server/skillhub-app/src/main/java/com/iflytek/skillhub/controller/authoring/SkillAuthoringController.java), [draft access/revisions](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/authoring/service/SkillDraftService.java), [structure validator](https://github.com/heino-labs/x/blob/main/server/skillhub-domain/src/main/java/com/iflytek/skillhub/domain/authoring/service/DraftStructureValidator.java), and [Token route policy](https://github.com/heino-labs/x/blob/main/server/skillhub-auth/src/main/java/com/iflytek/skillhub/auth/policy/RouteSecurityPolicyRegistry.java).
-
-## Compliance Declarations
-
-Skill authors can add `x-astron-compliance` to the `SKILL.md` frontmatter to declare how a skill version maps to compliance standards, controls, or security knowledge-base entries.
 
 ```yaml
----
-name: incident-response-helper
-description: Helps analysts draft incident response steps.
+apiVersion: skillhub.iflytek.com/v1alpha1
+kind: SkillSuiteBundle
+metadata:
+  namespace: team
+  slug: example-suite
+spec:
+  mode: CREATE
+  version: 1.0.0
+  displayName: Example suite
+  summary: Check the data and write a summary
+  overview: The entry skill checks the data using the shared dictionary.
+  visibility: NAMESPACE_ONLY
+  entry: "@team/intake"
+  members:
+    - skill: "@team/intake"
+      package:
+        path: skills/intake
+        visibility: NAMESPACE_ONLY
+    - skill: "@team/shared-dictionary"
+      reference:
+        version: 2.3.1
+```
+
+- `package` is a skill inside the bundle. `reference` is a version already published on HT PLUS.
+- To update an existing suite, use `mode: UPDATE`, add `baseVersion` and list **all** skills, not only the changed ones. A skill that you leave out is removed from the suite.
+
+Then:
+
+1. Select **Create suite**, or **Create new version** on an existing suite, and choose **Import locally**.
+2. Upload the ZIP or the folder.
+3. Check the preview of added, changed and removed skills, and accept any warnings.
+4. Select **Confirm and start publishing**. If you cannot confirm, this function may be off; ask an administrator.
+5. Follow it in **My Suites → Publishing tasks**. Each new skill goes through its own scan and review.
+6. When the status is **Draft generated**, select **Open draft** and submit the suite for review.
+
+| Status | What you do |
+| --- | --- |
+| **Processing**, **Waiting for members** | Wait for the skills to be scanned and reviewed |
+| **Members incomplete** | Open the task, fix the marked skill and select **Continue** |
+| **Setup changed** | Something changed after the preview. Upload and confirm again |
+| **Draft generated** | Open the draft and submit it |
+| **Stopped** | No suite is created. Skills already uploaded stay in My Skills |
+
+## Link a skill to a compliance standard
+
+This is optional. If a skill relates to a security or compliance standard, add this to the settings block in `SKILL.md`:
+
+```yaml
 x-astron-compliance:
   - standard: mitre-attack
     version: "v19.1"
@@ -218,79 +228,19 @@ x-astron-compliance:
     evidence:
       - type: packaged-file
         path: references/mitre-t1059.md
-      - type: external-url
-        url: https://attack.mitre.org/techniques/T1059/
----
 ```
 
-Important boundaries:
+`standard`, `version` and `controlId` are required. People can then find the skill by the standard, and reviewers see when the declaration changes. It is your own statement, not a certification.
 
-- This is an author declaration, not a HT PLUS endorsement or third-party certification.
-- HT PLUS validates the structure, duplicate mappings, packaged evidence paths, and external URL format.
-- After publishing, the declaration is normalized into the version-level `complianceSnapshot` with a stable `digest`.
-- Review pages show the diff when a later version adds, removes, or changes compliance declarations.
-- Searching for `mitre-attack`, `T1059`, or the declaration title can discover the matching skill.
+## Troubleshooting
 
-Field reference:
-
-| Field | Required | Description |
-|-------|----------|-------------|
-| `standard` | Yes | Standard or framework identifier, such as `mitre-attack`, `nist-csf`, or `soc2` |
-| `version` | Yes | Standard version |
-| `controlId` | Yes | Control, technique, or clause ID |
-| `title` | No | Human-readable control title; recommended for review and search |
-| `evidence` | No | Evidence list, supporting packaged files and external URLs |
-
-## Publishing and version query contracts
-
-**Publish Skill Package**:
-```http
-POST /api/v1/skills/{namespace}/publish
-Content-Type: multipart/form-data
-
-# Parameters
-file: MultipartFile (required)
-visibility: PUBLIC | PRIVATE | NAMESPACE_ONLY (required)
-```
-
-**Parameter Reference**:
-| Parameter | Type | Description |
-|-----------|------|-------------|
-| namespace | string | Namespace slug (path parameter) |
-| file | MultipartFile | Skill package zip file |
-| visibility | enum | Visibility level: PUBLIC, PRIVATE, NAMESPACE_ONLY |
-
-**Get Skill Details**:
-```http
-GET /api/v1/skills/{namespace}/{slug}
-```
-
-**List Versions**:
-```http
-GET /api/v1/skills/{namespace}/{slug}/versions?page=0&size=20
-```
-
-**Get Version Details**:
-```http
-GET /api/v1/skills/{namespace}/{slug}/versions/{version}
-```
-
-**Download Specific Version**:
-```http
-GET /api/v1/skills/{namespace}/{slug}/versions/{version}/download
-```
-
-**Download by Tag**:
-```http
-GET /api/v1/skills/{namespace}/{slug}/tags/{tagName}/download
-```
-
-**Version Resolution**:
-```http
-GET /api/v1/skills/{namespace}/{slug}/resolve?version=1.2.0
-```
-
-## Package and identifier limits
-
-- A skill package is limited to 100MB (configurable); size and file-count limits are separate.
-- Skill slugs support lowercase letters, numbers, hyphens, and Unicode characters; inspect the final coordinate before publishing.
+| Problem | What to do |
+| --- | --- |
+| `SKILL.md` format is invalid | Check the `---` lines, `name` and `description`. Put values that contain a colon in quotes |
+| `SKILL.md` is not found | It must be at the top level of the ZIP. Zip the contents of the folder, or use **Choose a folder** |
+| The version already exists | Raise `version`, then upload again |
+| A password or key was found | Replace it with a placeholder. If it was real, change it where it is used |
+| You cannot choose a team | You are not a member, or the team is frozen or archived |
+| Submission is refused because scanning is required | The security scan is off. Ask an administrator |
+| The skill is published but colleagues cannot see it | Check its visibility and whether they are members of the team |
+| My Skills says that you are no longer a member | You can only view it. Ask to be added to the team again |

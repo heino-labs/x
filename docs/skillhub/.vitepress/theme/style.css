@@ -1,3 +1,114 @@
 .vp-doc img[src*='/diagrams/'] {
   margin-inline: auto;
 }
+
+/* FAQ accordion: flat rows with a divider instead of separate boxes. */
+.faq-page .vp-doc h2 {
+  margin: 32px 0 8px;
+  padding-top: 0;
+  border-top: 0;
+  font-size: 18px;
+}
+
+.faq-page .vp-doc details.custom-block {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--vp-c-divider);
+  border-radius: 0;
+  background: transparent;
+  font-size: 15px;
+}
+
+.faq-page .vp-doc details.custom-block summary {
+  position: relative;
+  display: block;
+  margin: 0;
+  padding: 10px 32px 10px 4px;
+  font-weight: 500;
+  line-height: 1.5;
+  list-style: none;
+}
+
+.faq-page .vp-doc details.custom-block summary::-webkit-details-marker {
+  display: none;
+}
+
+.faq-page .vp-doc details.custom-block summary::after {
+  content: '';
+  position: absolute;
+  top: 16px;
+  right: 8px;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--vp-c-text-2);
+  border-bottom: 1.5px solid var(--vp-c-text-2);
+  transform: rotate(45deg);
+  transition: transform 0.2s;
+}
+
+.faq-page .vp-doc details.custom-block[open] summary::after {
+  transform: rotate(-135deg);
+}
+
+.faq-page .vp-doc details.custom-block summary:hover {
+  color: var(--vp-c-brand-1);
+}
+
+.faq-page .vp-doc details.custom-block > :not(summary) {
+  margin-right: 4px;
+  margin-left: 4px;
+  color: var(--vp-c-text-2);
+}
+
+.faq-page .vp-doc details.custom-block > :last-child:not(summary) {
+  margin-bottom: 14px;
+}
+
+/* Home page: smaller headline, rounded cover and quiet bordered cards. */
+.VPHome .VPHero .image-src {
+  border-radius: 14px;
+}
+
+@media (min-width: 960px) {
+  .VPHome .VPHero .heading {
+    font-size: 48px;
+    line-height: 1.15;
+  }
+
+  .VPHome .VPHero .name,
+  .VPHome .VPHero .text {
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  /* Centre the cover on the headline block. */
+  .VPHome .VPHero .image-container {
+    transform: translate(-32px, -8px);
+  }
+}
+
+.VPHome .VPHero .tagline {
+  max-width: 480px;
+  padding-top: 16px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.VPHome .VPFeature {
+  border-color: var(--vp-c-divider);
+  border-radius: 14px;
+  background: transparent;
+}
+
+.VPHome .VPFeature.link:hover {
+  border-color: var(--vp-c-brand-1);
+}
+
+.VPHome .VPFeature .icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}

@@ -15,7 +15,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 16 is the deployment default; 17 is verified. See docs/skillhub/faq.md.
+        # 16 is the deployment default; 17 is verified. See docs/09-deployment.md.
         postgres: ["16", "17"]
     steps:
       - uses: actions/checkout@v4

@@ -21,8 +21,8 @@ HT PLUS lets a team publish, version, review, search and install agent skills on
 
 - [User guide](docs/skillhub/index.md) and [quickstart](docs/skillhub/quickstart.md)
 - [CLI reference](cli/README.md)
-- [Skill Suites](docs/skillhub/guide/skill-suites.md) and [Suite Bundle import](docs/skillhub/guide/suite-bundle.md)
-- [Deployment](docs/skillhub/guide/deployment.md) and [local run reference](docs/09-deployment.md)
+- [Skill Suites](docs/skillhub/guide/skill-discovery.md#skill-suites) and [Suite Bundle import](docs/skillhub/guide/skill-publish.md#import-a-suite-from-local-files)
+- [Deployment and configuration](docs/09-deployment.md)
 - [Architecture and design docs](docs/)
 - [Engineering specs](.htplus/spec/index.md) for contributors
 - [Python REST API examples](examples/python)

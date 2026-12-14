@@ -1,74 +1,193 @@
-# Find and install skills
+# Find and Use Skills
 
-Find a skill in an existing registry, inspect an available version, then install it for your Agent. Search results, Web details, and local installation are separate stages: seeing a card does not mean the skill is installed.
+This guide follows the steps from finding a skill to keeping it up to date.
 
-## Before you start
+![Find, check, install, use and update a skill](/diagrams/skill-use-flow.svg)
 
-Public (`PUBLIC`) skills can be browsed anonymously. Searching namespace-only (`NAMESPACE_ONLY`) skills requires sign-in to the correct instance and the relevant membership. Ordinary marketplace search excludes private (`PRIVATE`) skills; owners manage them in My Skills instead of repeatedly changing search terms. See the [full-text query implementation](https://github.com/heino-labs/x/blob/main/server/skillhub-search/src/main/java/com/iflytek/skillhub/search/postgres/PostgresFullTextQueryService.java). See [Quick Start](../quickstart.md) for CLI and Agent setup. Paths below are relative to your deployment, not a fixed development port.
+## Find a skill
 
-## Search in the Web UI
+Open **Skill Marketplace** and type a short keyword, such as `pdf` or `code review`. Short keywords work better than full sentences; only the first 50 characters are used.
 
-1. Use the homepage search box or open `/search`; enter a task keyword such as `pdf`.
-2. Restrict to a namespace with `@team pdf`, or browse it with `@team`. Replace `team` with a real namespace slug.
-3. Select a label to narrow results; select it again to clear it. The current Web selector allows one label at a time.
-4. Sort by relevance, downloads, or newest. The Web default is newest; rating is not a separate sort option.
-5. Open a card and inspect the coordinate, instructions, versions and files before installing.
+You can narrow the results:
 
-Query, namespace, label, sort and page are retained in the URL, so links can be shared and results revisited. Queries are limited to their first 50 characters; reduce a long task description to keywords.
+| To | Do this |
+| --- | --- |
+| Search inside one team | Type `@team pdf` |
+| See everything a team has published | Type `@team` |
+| Show one category | Select a label. Only one label can be active at a time |
+| Choose where skills come from | Use **Source**: **Platform** for skills published here, **GitHub synced** for imported open-source skills, or **All sources** |
+| Show only skills you starred | Select **Saved**. You need to sign in |
+| Change the order | Use **Sort**: **Relevance**, **Downloads** or **Newest** |
 
-## Search only your stars
+The page address includes your search, so you can copy it and send it to a colleague.
 
-Enable the starred-only filter after signing in; anonymous users are directed to login. This mode matches names, summaries, namespaces and slugs within fetched starred skills rather than running the ordinary full-text search. It supports namespace filtering and download sorting; relevance and newest both sort by update time. The current starred branch does not apply label filtering: turn it off before searching by label.
+### Which skills you can see
 
-`/dashboard/stars` provides paginated browsing. See [Stars, ratings and notifications](./social.md).
+| Visibility | Who can see it |
+| --- | --- |
+| Public | Everyone who can open HT PLUS, even without signing in |
+| Namespace Only | Members of the team. In `@global`, everyone who is signed in |
+| Private | The owner, and the team's Owner and Admins. It does not appear in search |
 
-## Decide what to install
+## Check a skill before you install it
 
-Read the instructions and check required scripts, tools and services. Install with `@namespace/slug`; a display-name change does not change this coordinate.
+Select a card to open its page.
 
-A related-Suite badge means the skill belongs to a Suite visible to you. Details distinguish entry and ordinary members and show companion skills. One skill can belong to multiple Suites. Use the [Suite guide](./skill-suites.md) for the collection, or install the skill independently.
+| Tab | What to check |
+| --- | --- |
+| **Overview** | What the skill does, its inputs, outputs and limits |
+| **Skill instructions** | The exact `SKILL.md` text your agent will follow |
+| **Files** | All files in the package, including scripts |
+| **Versions** | Earlier versions and their release notes. You can open an old version or compare two versions |
 
-## Install and verify with the CLI
+Skills can contain scripts that your agent may run, so read them before installing. A high rating, many downloads or a clean security scan does not prove that a skill is right for your task.
 
-Replace the example coordinate with a real search result. Keep the default registry and your private instance distinct.
+Also check whether the skill needs extra tools, accounts or keys. HT PLUS does not install or provide these.
+
+## Install a skill
+
+First [install the CLI and sign in](./account-access.md#connect-the-cli). Public skills can be installed without signing in.
+
+### Copy the command from the website
+
+1. On the skill page, find the **Install** box.
+2. Choose your **Agent**.
+3. Choose **Install for**: **This project** or **All projects**. The box shows the folder that will be used.
+4. Copy the command.
+5. Open a terminal **in your project folder**, paste the command and run it.
+
+You can also select **Install for Agent** to copy a ready-made message. Paste it into your agent and let it do the installation.
+
+### Type the command yourself
 
 ```bash
 htplus search pdf
-# Run from the target project root
-htplus install @team/example-skill --scope project --agent codex
-htplus list --agent codex
-# Pin a specific release when needed
-htplus install @team/example-skill --version 1.0.0 --scope project --agent codex
+htplus install @team/example-skill --scope project --agent claude-code
 ```
 
-Ordinary CLI search returns Skills, not Suites. It does not expose all Web filters; check `htplus help search`. Add `--registry https://skillhub.example.com` for a self-hosted instance.
+- `--scope project` installs for the current project only. `--scope user` installs for all your projects.
+- `--agent` is the tool you use, such as `claude-code`, `codex` or `cursor`. Repeat it to install for several. See [all agents](./cli.md#agents-and-folders).
+- `--version 1.0.0` installs an exact version. Without it you get the latest published version.
+- A name without a team, such as `pdf-parser`, means `@global/pdf-parser`.
 
-Check the reported destination and its `SKILL.md`, let your Agent discover the skill, then provide a task. Downloading a ZIP only obtains files; it does not place them in an Agent directory. See [CLI reference](./cli.md) for upgrades, conflicts and removal.
+**Download** on the skill page only saves a ZIP file. It does not put the skill in your agent's folder, so later updates do not work either. Use the install command instead.
+
+## Use the skill
+
+1. Check that the skill is there:
+
+   ```bash
+   htplus list
+   ```
+
+2. Open the same project in your agent and start a new session, so that it loads the new skill.
+3. Set up any tools or keys that the skill's instructions ask for.
+4. Ask for the task and name the skill, for example: *"Use the example-skill skill to summarize this document."*
+
+## Update a skill
+
+Installed skills do not change by themselves when a new version is published. Check and update them when you want:
+
+```bash
+htplus outdated                                # Which skills have a newer version?
+htplus upgrade @team/example-skill --check     # Show what would change
+htplus upgrade @team/example-skill             # Update
+```
+
+You must name each skill to update; there is no "update all" command. If you edited the installed files, the upgrade stops to protect your changes. Back them up, then add `--force` to replace them.
+
+## Remove a skill
+
+```bash
+htplus remove @team/example-skill                     # From this computer
+htplus remove @team/example-skill --agent codex       # From one agent only
+```
+
+Include the team in the name. Without it, the command removes skills with that name from every team. The skill stays on HT PLUS, and you can install it again.
+
+## Skill suites
+
+A suite is a set of skills that work together, each fixed to an exact version. One of them is the **entry skill**: the one to start with.
+
+### Install a suite
+
+1. Open **Skill Suites** and select a suite.
+2. Read the **Workflow**, **Instructions** and **Members** tabs to see what is included and in which order it is used.
+3. If the page says **Degraded**, one of its skills cannot be installed at the moment, so the suite cannot be installed either.
+4. Copy the install command and run it in your project folder:
+
+   ```bash
+   htplus suite install @team/example-suite --scope project --agent claude-code
+   ```
+
+5. Start a new agent session and ask it to use the **entry skill**, for example: *"Use intake to start this suite for the following task."*
+
+Each skill in the suite is installed as a separate skill, so you can also use one on its own. There is no command to "run" a suite.
+
+`htplus search` finds skills only. To find suites, use the website. A skill's page also shows the suites that include it.
+
+### Check, update or remove a suite
+
+```bash
+htplus suite check @team/example-suite              # Is it complete and up to date?
+htplus suite upgrade @team/example-suite --check    # Show what would change
+htplus suite upgrade @team/example-suite            # Update all its skills
+htplus suite remove @team/example-suite             # Remove it
+```
+
+`check` reports each skill as `ok`, `modified` (you changed it) or `missing`.
+
+Update suite skills with `suite upgrade`, not one at a time. `suite remove` keeps skills that you edited, that you also installed directly, or that another suite uses. It lists them as preserved; this is not an error.
+
+## Open-source skills from GitHub
+
+**Open-source Skills** shows skills imported from public GitHub repositories and published on HT PLUS after review. Each skill page shows its repository, commit and license. Check the license before using a skill in company work.
+
+You can install one skill as usual, or all available skills of a repository:
+
+1. Select **By repository** and open the repository.
+2. Under **Install repository skills**, check which skills are included.
+3. Copy the command and run it in your project folder:
+
+   ```bash
+   htplus repository install 123456 --scope project --agent claude-code
+   ```
+
+Later, run `htplus repository check 123456` to look for updates and `htplus repository upgrade 123456` to install them.
+
+## Stars, ratings and notifications
+
+Sign in to use these on a skill page:
+
+| Action | What it does |
+| --- | --- |
+| **Star** | Saves the skill in **Dashboard → My Stars** |
+| **Subscribe** | Notifies you when a new version is published or a version is withdrawn |
+| Rate | Gives 1 to 5 stars. Rate again to change your score; a score cannot be deleted |
+| **Write a review** | Adds a comment of up to 2,000 characters. You can edit or delete the text later; your score stays |
+| **Report Skill** | Tells administrators about a harmful, misleading or copied skill. Give a clear reason |
+
+Starring does not install a skill and does not subscribe you to it.
+
+### Notifications
+
+The bell at the top of the page shows new events, such as a published skill, a review result or a new version of a skill you follow. Select **View all notifications** to see the full list. The list refreshes about every 10 seconds.
+
+Reading a notification does not complete the task. For example, you still have to open a review request and decide.
+
+To choose what you receive, open **Dashboard → Notifications**. If your administrator has enabled email, you can also verify your email address there and choose **Immediate**, **Digest** or **Off** for each category.
+
+Notifications are deleted automatically after a time (by default 30 days if read, 90 days if unread), so do not use them as a record.
 
 ## Troubleshooting
 
-| Symptom | Check and action |
+| Problem | What to do |
 | --- | --- |
-| No results | Clear label, namespace and starred-only filters; try a shorter keyword and verify the registry |
-| A colleague can see it | Verify identity and namespace permissions; PRIVATE is not shared with every member |
-| A new submission is missing | Check its scan/review state in My Skills; accepted is not published, and indexing may lag |
-| Visible card, failed download | Reopen details and check the version, permissions and current resource state; retain the error and requestId |
-| Agent does not discover the installation | Check project root, scope, agent and SKILL.md against CLI output; reload using the Agent's mechanism |
-
-Search rank is not a safety or quality certification. Read instructions and scan results before choosing.
-
-## Search API boundaries
-
-```text
-GET /api/web/skills?q=pdf&namespace=team&label=data-processing&sort=downloads&page=0&size=20
-```
-
-`q`, `namespace` and `label` are optional. The API accepts repeated labels, while the Web selector is single-select. Sort values are `relevance`, `downloads` and `newest`; pages start at zero. API pages default to 20 items; the Web page uses 12. Results include `items`, `total`, `page` and `size`, filtered for the current identity. Consult the instance OpenAPI for the response envelope.
-
-## Visual walkthrough
-
-![Concept Diagram](/diagrams/skill-discovery-concept.png)
-
-![Screenshot](/screenshots/skill-discovery-search.png)
-
-![Flow Diagram](/diagrams/skill-discovery-flow.png)
+| No results | Clear the label, team and **Saved** filters, choose **All sources**, and try a shorter keyword |
+| A colleague can see a skill but you cannot | Sign in and ask to be added to the team. A private skill is not visible to ordinary members |
+| A skill that was just uploaded is missing | It may still be in scanning or review. Its owner can check **My Skills** |
+| The skill page opens but it cannot be downloaded | The version may be withdrawn, archived or not yet published. Choose another version |
+| The agent does not find the skill | Run `htplus list` and compare the folder with your agent. Check that you ran the command in the project folder, then start a new session |
+| "Directory already exists" | Another skill is in that folder. Check where it came from with `htplus list`, then remove it or install elsewhere |
+| An upgrade stops because of local changes | Back up your changes, then run it again with `--force` |
+| A suite is **Degraded** | One of its skills was withdrawn or is not visible to you. Contact the suite's owner |
