@@ -32,13 +32,9 @@ export function AuthShell({ children, className }: AuthShellProps) {
                 {t('authShell.backHome')}
             </a>
             <div className="grid min-h-svh w-full bg-background xl:grid-cols-[53fr_47fr]">
-                <aside className="sticky top-0 hidden h-svh overflow-hidden border-r border-border bg-secondary/30 text-foreground xl:block">
+                <aside className="sticky top-0 hidden h-svh overflow-hidden border-r border-border bg-secondary/20 text-foreground xl:block">
                     <div
-                        className="pointer-events-none absolute -left-28 -top-28 h-80 w-80 rounded-full bg-primary/10 blur-3xl"
-                        aria-hidden="true"
-                    />
-                    <div
-                        className="pointer-events-none absolute -bottom-28 -right-24 h-80 w-80 rounded-full bg-primary/10 blur-3xl"
+                        className="pointer-events-none absolute -bottom-40 -left-36 h-[30rem] w-[30rem] rounded-full bg-primary/[0.07] blur-3xl"
                         aria-hidden="true"
                     />
 
@@ -54,30 +50,29 @@ export function AuthShell({ children, className }: AuthShellProps) {
                         {t('authShell.backHome')}
                     </a>
 
-                    <div className="relative z-10 px-12 pt-28 2xl:px-16">
+                    <div className="absolute right-12 top-10 z-10 max-w-[400px] 2xl:right-16 2xl:top-12">
                         <div className="flex items-center gap-3">
                             <BrandMark className="h-9 w-9" alt="" />
                             <span className="min-w-0 break-words text-lg font-semibold tracking-tight">{siteName}</span>
                         </div>
 
-                        <span aria-hidden="true" className="mt-8 block h-1.5 w-12 rounded-full bg-primary" />
+                        <span aria-hidden="true" className="mt-8 block h-px w-14 bg-foreground/25" />
 
-                        <h2 className="mt-5 max-w-[480px] whitespace-pre-line text-balance text-[clamp(2rem,3.1vw,2.75rem)] font-semibold leading-[1.2] tracking-tight">
+                        <h2 className="mt-6 max-w-[400px] whitespace-pre-line text-balance text-[clamp(1.75rem,2.8vw,2.5rem)] font-semibold leading-[1.2] tracking-tight">
                             {t('authShell.heroTitle')}
                         </h2>
-                        <p className="mt-4 max-w-[400px] whitespace-pre-line text-[15px] leading-7 text-muted-foreground">
+                        <p className="mt-4 max-w-[340px] whitespace-pre-line text-[15px] leading-7 text-muted-foreground">
                             {t('authShell.heroSubtitle')}
+                        </p>
+
+                        <p className="mt-10 whitespace-pre-line text-[10px] font-medium uppercase leading-4 tracking-[0.28em] text-muted-foreground">
+                            {t('authShell.shortTagline')}
                         </p>
                     </div>
 
-                    <div className="pointer-events-none absolute bottom-[3%] -right-[3%] h-[60%] w-[78%]" aria-hidden="true">
-                        <div className="absolute inset-6 rounded-full bg-primary/5 blur-2xl" />
+                    <div className="pointer-events-none absolute -bottom-[6%] -left-[8%] aspect-[4/3] w-[62%]" aria-hidden="true">
                         <SkillArt className="relative" />
                     </div>
-
-                    <p className="absolute bottom-9 left-12 z-10 whitespace-pre-line text-[10px] font-medium uppercase leading-4 tracking-[0.28em] text-muted-foreground 2xl:left-16">
-                        {t('authShell.shortTagline')}
-                    </p>
                 </aside>
 
                 <div className="flex min-h-svh items-start justify-center px-5 pb-8 pt-20 sm:px-10 xl:px-12 xl:py-24">

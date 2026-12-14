@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEvent, ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { ArrowRight, GitPullRequest, PlugZap, Search } from 'lucide-react'
@@ -83,7 +83,7 @@ export function LandingPage() {
                         </div>
                     </div>
 
-                    <div className="hidden md:block">
+                    <div className="hidden md:block lg:translate-y-6">
                         <LandingWorkflow className="delay-2 animate-fade-up" />
                     </div>
                 </div>
@@ -99,11 +99,7 @@ export function LandingPage() {
                     <p className="text-sm text-muted-foreground md:text-base">{t('portal.howSubtitle')}</p>
                 </div>
                 <div className="relative">
-                    <span
-                        aria-hidden="true"
-                        className="landing-scale-x pointer-events-none absolute inset-x-[16%] top-10 z-0 hidden h-px bg-gradient-to-r from-primary/10 via-primary/50 to-primary/10 md:block"
-                    />
-                    <ol className="relative grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5">
+                    <ol className="relative grid grid-cols-1 gap-8 md:grid-cols-3 md:gap-6">
                         <Step
                             index={1}
                             className="landing-reveal"
@@ -122,7 +118,7 @@ export function LandingPage() {
                         </Step>
                         <Step
                             index={2}
-                            className="landing-reveal"
+                            className="landing-reveal md:mt-8"
                             style={{ '--reveal-delay': '240ms' } as CSSProperties}
                             icon={<Search className="h-5 w-5" />}
                             title={t('portal.steps.find.title')}
@@ -138,7 +134,7 @@ export function LandingPage() {
                         </Step>
                         <Step
                             index={3}
-                            className="landing-reveal"
+                            className="landing-reveal md:mt-16"
                             style={{ '--reveal-delay': '360ms' } as CSSProperties}
                             icon={<GitPullRequest className="h-5 w-5" />}
                             title={t('portal.steps.contribute.title')}
@@ -165,12 +161,6 @@ export function LandingPage() {
     )
 }
 
-function trackPointer(event: MouseEvent<HTMLElement>) {
-    const rect = event.currentTarget.getBoundingClientRect()
-    event.currentTarget.style.setProperty('--mx', `${event.clientX - rect.left}px`)
-    event.currentTarget.style.setProperty('--my', `${event.clientY - rect.top}px`)
-}
-
 function Step({
     index,
     icon,
@@ -190,26 +180,9 @@ function Step({
 }) {
     const { t } = useTranslation()
     return (
-        <li style={style} className={cn('relative z-10', className)}>
-            <div
-                onMouseMove={trackPointer}
-                className="group relative flex h-full flex-col gap-4 overflow-hidden rounded-2xl border border-border/70 bg-card p-5 shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-1 hover:border-primary/30 hover:shadow-[0_16px_36px_-20px_hsl(var(--primary)/0.45)] motion-reduce:transform-none"
-            >
-                <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-3 top-1 select-none font-mono text-6xl font-bold leading-none tabular-nums text-foreground/[0.04]"
-                >
-                    0{index}
-                </span>
-                <span
-                    aria-hidden="true"
-                    className="landing-spotlight pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-                />
-                <span
-                    aria-hidden="true"
-                    className="absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent via-primary/60 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-                />
-                <div className="relative flex items-center gap-3">
+        <li style={style} className={cn('relative z-10 border-t border-border/70 pt-6', className)}>
+            <div className="group relative flex h-full flex-col gap-4">
+                <div className="flex items-center justify-between gap-3">
                     <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 transition-colors duration-200 group-hover:bg-primary group-hover:text-primary-foreground group-hover:ring-primary/30">
                         {icon}
                     </span>
@@ -221,9 +194,9 @@ function Step({
                         <span className="font-mono text-sm font-semibold tabular-nums text-foreground">0{index}</span>
                     </span>
                 </div>
-                <h3 className="relative text-base font-semibold text-foreground">{title}</h3>
-                <p className="relative flex-1 text-sm leading-relaxed text-muted-foreground">{description}</p>
-                <div className="relative mt-auto pt-1 [&_a]:transition-colors [&_a:hover]:text-primary/80 [&_a_svg]:transition-transform [&_a:hover_svg]:translate-x-0.5">
+                <h3 className="text-base font-semibold text-foreground">{title}</h3>
+                <p className="flex-1 text-sm leading-relaxed text-muted-foreground">{description}</p>
+                <div className="mt-auto pt-1 [&_a]:transition-colors [&_a:hover]:text-primary/80 [&_a_svg]:transition-transform [&_a:hover_svg]:translate-x-0.5">
                     {children}
                 </div>
             </div>

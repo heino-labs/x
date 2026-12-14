@@ -4,9 +4,8 @@
 
 @layer base {
     :root {
-        --font-sans:
-            'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Monaco, Menlo, Consolas, monospace;
+        --font-sans: 'DM Sans', 'Segoe UI', sans-serif;
+        --font-mono: 'DM Mono', 'SFMono-Regular', monospace;
         /* ═══════════════════════════════════════════
        HT PLUS - white base with a friendly blue brand accent
        Cool gray surfaces keep the layout calm; interactive states share one
@@ -73,8 +72,8 @@
         --shadow-btn-primary: 0 1px 2px 0 rgb(0 0 0 / 0.06);
         /* Adopted HT PLUS snapshot e77738474d9eedbf. Controls keep their React contracts. */
         --control-radius: 6px;
-        --control-font-size: 13px;
-        --control-line-height: 18px;
+        --control-font-size: 14px;
+        --control-line-height: 20px;
         --control-sm-height: 28px;
         --control-icon-size: 28px;
         --control-xs-height: 24px;
@@ -168,6 +167,7 @@
     }
 
     html {
+        font-size: 17px;
         scroll-behavior: smooth;
     }
 
