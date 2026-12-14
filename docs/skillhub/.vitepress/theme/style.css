@@ -64,3 +64,51 @@
 .faq-page .vp-doc details.custom-block > :last-child:not(summary) {
   margin-bottom: 14px;
 }
+
+/* Home page: smaller headline, rounded cover and quiet bordered cards. */
+.VPHome .VPHero .image-src {
+  border-radius: 14px;
+}
+
+@media (min-width: 960px) {
+  .VPHome .VPHero .heading {
+    font-size: 48px;
+    line-height: 1.15;
+  }
+
+  .VPHome .VPHero .name,
+  .VPHome .VPHero .text {
+    font-size: inherit;
+    line-height: inherit;
+  }
+
+  /* Centre the cover on the headline block. */
+  .VPHome .VPHero .image-container {
+    transform: translate(-32px, -8px);
+  }
+}
+
+.VPHome .VPHero .tagline {
+  max-width: 480px;
+  padding-top: 16px;
+  font-size: 18px;
+  line-height: 1.6;
+}
+
+.VPHome .VPFeature {
+  border-color: var(--vp-c-divider);
+  border-radius: 14px;
+  background: transparent;
+}
+
+.VPHome .VPFeature.link:hover {
+  border-color: var(--vp-c-brand-1);
+}
+
+.VPHome .VPFeature .icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
