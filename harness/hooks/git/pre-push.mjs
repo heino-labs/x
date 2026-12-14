@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Git pre-push hook (K-06). It blocks a push to a protected branch: main, master, develop, and each target branch of the manifest.
-// It works for every tool and for a person. A person can skip it with `git push --no-verify`. The code host protection stays the hard stop.
+// Git pre-push hook (K-06). It blocks a push to a protected branch: main, master, develop, and each manifest target.
+// `git push --no-verify` skips it. The code host protection stays the hard stop.
 
 import { readFileSync } from "node:fs";
 import { findRoot, protectedBranches } from "../lib.mjs";

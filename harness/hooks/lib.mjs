@@ -1,4 +1,4 @@
-// Shared readers for the hooks and the CLI. Every hook reads the task files in the same way, so this file is their single source.
+// Shared readers for the hooks and the CLI. This file is the single source for the task files.
 // A task is found from the git branch `task/<TASK>`. There are no session locks.
 
 import { execFileSync } from "node:child_process";
@@ -15,7 +15,7 @@ const G1_LINE = /^approved (\S+) plan ([0-9a-f]{12}) /;
 
 // The steps before G1 commit the code map here. G1 does not cover it.
 export const BEFORE_G1 = /^\.mindforge\/custom\/memory\//;
-// A task does not change these files (K-20). The project owns `custom/`, so a task can change it through the approved files.
+// A task does not change these files (K-20). The project owns `custom/`, so a task changes it through approved files.
 export const COMPANY_FILES = /^\.mindforge\/(harness\/|project\.json$)/;
 
 // `mf escalate` keeps the Op branch name in the local config of the task branch. commit-msg writes it as `Escalated-from`.
@@ -67,7 +67,7 @@ export function pinProject(project) {
     pinnedProject = project;
 }
 
-/** The project overlay `.mindforge/project.json` (ARCHITECTURE §7), or an empty object. The hooks read project facts only from it. */
+/** The project overlay `.mindforge/project.json` (ARCHITECTURE §7), or an empty object. Hooks read project facts only from it. */
 export function readProject(root) {
     if (pinnedProject) return pinnedProject;
     try {
@@ -77,12 +77,11 @@ export function readProject(root) {
     }
 }
 
-/** True if the folder has a project overlay. */
 export function hasProject(dir) {
     return existsSync(join(dir, ".mindforge", "project.json"));
 }
 
-/** An install writes `TODO` for a value that it cannot find. A `<name>` slot is a template value. Both count as empty. */
+/** True if a value is empty, `TODO`, or a `<name>` slot. An install writes `TODO` when it cannot find a value. */
 export function isOpen(value) {
     return typeof value !== "string" || value.trim() === "" || /^TODO\b/.test(value.trim()) || value.trim().startsWith("<");
 }
@@ -141,7 +140,7 @@ export function planHash(planText) {
     return createHash("sha256").update(planText.replace(CHECKBOX, "$1[ ]")).digest("hex").slice(0, 12);
 }
 
-// The plan files of a task, as repository paths. Git keeps them, so CI can check the plan. Git ignores the other task files.
+// The plan files of a task, as repository paths. Git keeps them and ignores the other task files, so CI can check the plan.
 export const planPathOf = (code) => new RegExp(`^\\.mindforge/tasks/${code.replace(/[.+?^${}()|[\]\\]/g, "\\$&")}/(plan\\.md|proposal\\.md|design\\.md|tasks\\.md|specs/.+)$`);
 export const TASKS_IGNORE = ["/.mindforge/tasks/*/*", "!/.mindforge/tasks/*/plan.md", "!/.mindforge/tasks/*/proposal.md", "!/.mindforge/tasks/*/design.md", "!/.mindforge/tasks/*/tasks.md", "!/.mindforge/tasks/*/specs/"];
 
@@ -160,8 +159,8 @@ export function filesBelow(dir) {
 }
 
 /**
- * The text that G1 approves: `plan.md`, `proposal.md`, `design.md`, `tasks.md`, and `specs/` of the task.
- * `files` are the absolute paths, so `approve` can compare their times with the message of the person.
+ * The text that G1 approves: the plan files and `specs/` of the task.
+ * `files` are absolute paths, so `approve` can compare their times with the message of the person.
  */
 export function planBundle(t) {
     const planPath = join(t.dir, "plan.md");
@@ -197,7 +196,7 @@ export function taskEnded(stateText) {
 }
 
 /**
- * The problems that stop G1 before the approval: the plan files, the risk, the lens security, and the lenses that the project requires.
+ * The problems that stop G1 before approval: plan files, risk, the security lens, and required lenses.
  * `mf.mjs approve` refuses while one exists, so the person approves only the final plan.
  */
 export function readinessProblems(t) {
@@ -336,9 +335,8 @@ function gitOut(dir, args) {
 }
 
 /**
- * The task code of a branch, or null. A branch that `start` bound to a task wins.
- * Else the name `task/<TASK>` or `task/<TASK>-<words>` gives the code.
- * A description can look like a part of the code, as in `task/CR-12-2-steps`. So the longest code with a local task wins.
+ * The task code of a branch, or null. A branch that `start` bound to a task wins; else `task/<TASK>` gives the code.
+ * A description can look like part of the code, as in `task/CR-12-2-steps`, so the longest local task code wins.
  * @param dir - The repository of the branch. The default is the project root.
  */
 export function taskOfBranch(branch, root, dir = root) {

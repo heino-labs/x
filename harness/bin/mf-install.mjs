@@ -1,7 +1,7 @@
 // Install, upgrade, and check the harness in a project: `mf.mjs install | upgrade | doctor`.
 // Run it from the harness source folder, or from the pinned copy for `doctor`.
-// Each adapter declares its files in `adapters/<agent>/install.json`. To add an agent, add an adapter folder with that file.
-// Every step is idempotent: run it again after an upgrade, or to repair a project.
+// Each adapter declares its files in `adapters/<agent>/install.json`. Add an agent with an adapter folder that has this file.
+// Every step is idempotent, so a second run repairs a project.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -14,21 +14,19 @@ import { CUSTOM_DIR, PROJECT_FILE, resolveProcess } from "./contracts.mjs";
 import { globRe, POLICY_FILES } from "./runtime.mjs";
 
 const SOURCE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-// The server and the local harness use one lens catalogue. The install copies it into the pinned copy.
 const DEFAULTS_FILE = join(homedir(), ".config", "mindforge", "install.json");
 const TOKEN_DIR = join(homedir(), ".config", "mindforge", "tokens");
 const BEGIN = "<!-- BEGIN:mindforge-harness -->";
 const END = "<!-- END:mindforge-harness -->";
 const LITERAL_BEARER = /^Bearer\s+(?!\$\{|\{env:)(\S{12,})$/;
 // `.github/` in the harness source holds reference clones of other projects. Projects do not need them.
-// `tools/` is for maintainers. `.gitignore` is for the source repository; npm drops it, so skip it for every install method.
+// `tools/` is for maintainers. `.gitignore` is for the source repository, and npm drops it, so every install method skips it.
 const COPY_SKIP = new Set([".git", ".github", ".gitignore", "node_modules", ".DS_Store", "tools"]);
 const GIT_HOOKS = ["pre-commit", "commit-msg", "pre-push"];
 const GIT_HOOK_MARK = "# mindforge-harness";
 const GIT_BLOCK_BEGIN = "# BEGIN mindforge-harness";
 const GIT_BLOCK_END = "# END mindforge-harness";
 const HARNESS_TEXT = /\.mindforge\/|Mindforge (Delivery )?Harness/i;
-// Folders that the rule scan does not enter.
 const SCAN_SKIP = new Set([".git", ".mindforge", "node_modules", "vendor", "dist", "build", "out", "coverage", "target"]);
 
 // ---------- Small helpers ----------
@@ -133,7 +131,7 @@ function safeJson(text) {
     }
 }
 
-/** Deep merge: objects merge by key, arrays add the items they do not have, the harness value wins for scalars. */
+/** Deep merge. Objects merge by key. Arrays add new items. The harness value wins for scalars. */
 export function mergeJson(base, add) {
     if (Array.isArray(base) && Array.isArray(add)) {
         const seen = new Set(base.map((x) => JSON.stringify(x)));
@@ -382,7 +380,7 @@ function installedAgents(root) {
     return Object.entries(marks).filter(([, f]) => existsSync(join(root, f))).map(([a]) => a);
 }
 
-/** Text of a snippet without its leading "append this block" comments, inside the marker block. */
+/** The snippet text inside the marker block, without its leading "append this block" comments. */
 function snippetBlock(text) {
     const body = text.replace(/^(?:<!--[\s\S]*?-->\s*\n)+/, "").trim();
     return `${BEGIN}\n${body}\n${END}`;
@@ -417,7 +415,7 @@ function applySnippet(root, step, text, w) {
     w.write(step.to, next);
 }
 
-/** Remove the marker block that an older install added. The rest of the file stays. */
+/** Remove the harness marker block. The rest of the file stays. */
 function dropBlock(root, step, w) {
     const current = readText(join(root, step.to));
     const at = current?.indexOf(BEGIN) ?? -1;
@@ -436,7 +434,7 @@ function pickTarget(root, to) {
     return list.find((f) => existsSync(join(root, f))) ?? list.at(-1);
 }
 
-/** Literal bearer tokens in `base`, only at the paths that the harness template `add` sets. Other servers stay out of scope. */
+/** The literal bearer tokens in `base` at the paths that the harness template `add` sets. Other servers stay out of scope. */
 function literalTokens(base, add, found = []) {
     if (!base || !add || typeof base !== "object" || typeof add !== "object") return found;
     for (const [k, v] of Object.entries(add)) {
@@ -468,7 +466,7 @@ function applyMergeJson(root, step, text, w, ctx) {
     w.write(to, `${JSON.stringify(merged, null, 4)}\n`);
 }
 
-/** Remove the hook entries that an earlier harness version wrote, so that an upgrade does not keep a hook to a removed file. */
+/** Remove the harness hook entries. An upgrade then keeps no hook to a removed file. */
 function dropHarnessHooks(config) {
     if (!config?.hooks || typeof config.hooks !== "object") return config;
     const ours = (entry) => (entry?.hooks ?? []).length > 0 && entry.hooks.every((h) => String(h.command ?? "").includes(".mindforge/harness/"));
@@ -489,16 +487,17 @@ function applyMergeToml(root, step, text, w, ctx) {
     w.write(step.to, mergeToml(current, text));
 }
 
-// An agent source is neutral (ARCHITECTURE §6.1). `tools` uses the words below, `tier` names a model class,
-// and a block named for a tool (`claude:`, `codex:`) holds keys that only that tool reads.
-// Old sources with Claude tool names and `model` still work.
+// An agent source is neutral (ARCHITECTURE §6.1). `tools` uses the words below.
+// `tier` names a model class. A block named for a tool (`claude:`, `codex:`) holds keys that only that tool reads.
+// A source with Claude tool names and `model` still works.
 const TOOL_WORDS = { read: ["Read"], search: ["Grep", "Glob"], edit: ["Edit"], write: ["Write"], shell: ["Bash"], web: ["WebFetch", "WebSearch"] };
 const TOOL_BLOCKS = ["claude", "codex", "copilot"];
 const NEUTRAL_KEYS = new Set(["name", "description", "tools", "tier", "model"]);
 
 /**
- * Front matter and body of an agent file. A key with indented lines below it gets one value:
- * a list (`- x`) joins with commas, and other lines join as text (`|` keeps the line breaks).
+ * The front matter and body of an agent file.
+ * A key with indented lines below it gets one value. A list (`- x`) joins with commas.
+ * Other lines join as text, and `|` keeps the line breaks.
  */
 function parseAgent(text) {
     const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text);
@@ -553,14 +552,14 @@ function copilotTools(tools) {
     return [...new Set(tools.map((t) => COPILOT_TOOLS[t] ?? mcp(t)))];
 }
 
-/** The file name of a generated agent. */
 function agentFile(format, id) {
     return `${id}.${{ codex: "toml", copilot: "agent.md" }[format] ?? "md"}`;
 }
 
 /**
- * The model of an agent for one tool. A `tier` uses the `models` of the adapter step. A tier with no model there uses the default model of the tool.
- * An old `model` key is a Claude model name, so only Claude reads it.
+ * The model of an agent for one tool. A `tier` uses the `models` of the adapter step.
+ * A tier with no model there uses the default model of the tool.
+ * A bare `model` key is a Claude model name, so only Claude reads it.
  */
 function agentModel(format, data, models) {
     if (data.tier) return models?.[data.tier] ?? null;
@@ -699,8 +698,7 @@ function projectFiles(root, opts, w) {
 
 // ---------- Packs ----------
 
-// The skill folders that the packs installed, with the pack of each. The project commits it.
-// The files that the harness generates for each tool from packs and from the project, with their owner.
+// The generated-file record, the project component folders, and the default packs.
 const GENERATED = ".mindforge/generated.json";
 const PROJECT_SKILLS = `${CUSTOM_DIR}/skills`;
 const PROJECT_AGENTS = `${CUSTOM_DIR}/agents`;
@@ -738,7 +736,7 @@ export function inRange(version, range) {
     });
 }
 
-/** The packs of the project. A --packs flag wins. Else the packs of the overlay. A new project gets the default packs. */
+/** The packs of the project. A --packs flag wins. Else the overlay packs apply. A new project gets the default packs. */
 function selectedPacks(root, opts) {
     if (opts.packsFlag) return opts.packs;
     const project = safeJson(readText(join(root, PROJECT_FILE)) ?? "");
@@ -763,7 +761,6 @@ function checkPacks(packs) {
     }
 }
 
-/** Write the packs into the overlay. */
 function writeManifestPacks(root, packs, w) {
     const project = safeJson(readText(join(root, PROJECT_FILE)) ?? "");
     if (!project) return;
@@ -777,7 +774,7 @@ function filesIn(dir, base = dir) {
     });
 }
 
-/** Make the folder `to` equal to the skill folder `from`: write each file, remove the others. */
+/** Make the folder `to` equal to the skill folder `from`. */
 function syncSkill(root, from, to, w) {
     const want = new Set(filesIn(from));
     for (const f of want) w.write(join(to, f), readFileSync(join(from, f)));
@@ -876,7 +873,6 @@ function syncGenerated(root, packs, manifests, w, vars) {
     return [];
 }
 
-/** Make the folder `to` hold exactly these files. */
 function writeFolder(root, to, files, w) {
     for (const [f, text] of Object.entries(files)) w.write(join(to, f), text);
     if (existsSync(join(root, to))) for (const f of filesIn(join(root, to)).filter((f) => !(f in files))) w.remove(join(to, f));
@@ -987,7 +983,7 @@ export function installGitHooks(root, dryRun = false) {
     }
 }
 
-/** Keep a literal token out of the repository (SEC-04): save it outside, print how to load it. */
+/** Keep a literal token out of the repository (SEC-04). It saves the token outside and prints how to load it. */
 function saveTokens(root, opts, tokens, dryRun) {
     const unique = [...new Set(tokens)];
     if (unique.length === 0) return;

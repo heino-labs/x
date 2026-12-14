@@ -1,14 +1,13 @@
 #!/usr/bin/env node
-// G2 gate (K-05, K-06, K-11). Use it as a PreToolUse hook on shell and MCP tools.
-// Tools: Claude Code, Codex CLI (`--host codex`).
-// A permission pattern matches the command text only. This hook reads the command, so a changed spelling does not avoid it.
+// G2 gate (K-05, K-06, K-11) as a PreToolUse hook on shell and MCP tools.
+// Tools: Claude Code and Codex CLI (`--host codex`).
+// A permission pattern matches the command text only. This hook reads the command, so another spelling does not avoid it.
 //
-// Decisions:
-// - Deny (exit 2) in every permission mode: force push, push to a protected branch, merge on the code host, print of the code host token.
-// - Ask (JSON output) the person: other pushes, code host writes, network writes, Mindforge MCP write tools.
-// Indirect commands (a script, an alias) can still avoid it. The git hooks and the code host stay the hard stop.
-// The permissions and the sandbox of the tool protect secret files. This hook does not check them.
-// Codex CLI cannot ask from a hook. With `--host codex`, an ask result exits 0 without output.
+// It denies (exit 2) in every mode: force push, push to a protected branch, merge on the code host, print of the code host token.
+// It asks (JSON output): other pushes, code host writes, network writes, Mindforge MCP write tools.
+// An indirect command, such as a script or an alias, can still avoid it. The git hooks and the code host stay the hard stop.
+// The tool permissions and sandbox protect secret files. This hook does not check them.
+// Codex CLI cannot ask from a hook, so `--host codex` exits 0 without output.
 // The Codex adapter asks through `.codex/rules/` and MCP `approval_mode` instead.
 
 import { currentBranch, hasProject, isOpen, projectRoot, protectedBranches, readInput, readProject } from "./lib.mjs";
@@ -30,7 +29,7 @@ function decide(current, next) {
     return RANK[next.kind] > RANK[current.kind] ? next : current;
 }
 
-/** Shell words of one segment. Quotes are removed. Good enough for a gate that only asks or denies. */
+/** Shell words of one segment with quotes removed. Good enough for a gate that only asks or denies. */
 function words(segment) {
     return (segment.match(/"(?:[^"\\]|\\.)*"|'[^']*'|\S+/g) ?? []).map((w) => w.replace(/^(["'])([\s\S]*)\1$/, "$2"));
 }
@@ -146,12 +145,10 @@ function checkSegment(segment, ctx) {
 }
 
 function checkCommand(command, ctx) {
-    // The shell split cuts at "|", so check a hand-written g1 table row on the whole command.
     if (/\|\s*g1\s*\|/.test(command) && /\bapproved\b/.test(command)) {
         return { kind: "deny", reason: "K-03: do not write the g1 line by hand. Run mf.mjs approve after the person answers." };
     }
     let result = segments(command).reduce((acc, segment) => decide(acc, checkSegment(segment, ctx)), { kind: "none" });
-    // If "git" and "push" appear but no push was parsed, the spelling is unusual. Ask.
     if (result.kind === "none" && /\bgit\b[\s\S]*\bpush\b/.test(command)) {
         result = { kind: "ask", reason: "G2 (K-05): the command seems to push, but the hook cannot read it." };
     }

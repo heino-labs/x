@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Harness CLI. It does the deterministic steps, so that the agent does not compute hashes or edit gate lines by hand.
-// It works with any tool that runs Node 18 or later. Run it from the repository or from a worktree of it.
+// Harness CLI. It runs the deterministic steps, so the agent does not compute hashes or edit gate lines by hand.
+// It works with any tool that runs Node 18 or later. Run it from the repository or from a worktree.
 //
 // Exit codes: 0 done · 1 check failed · 2 usage error.
 
@@ -53,7 +53,7 @@ function fail(code, message) {
     process.exit(code);
 }
 
-/** One step of the process, and the project steps that follow it until the next base step. */
+/** One step of the process, and the project steps after it until the next base step. */
 function stepView(effective, id) {
     const at = effective.steps.findIndex((s) => s.id === id);
     if (at < 0) fail(2, `Unknown step "${id}". Steps: ${effective.steps.map((s) => s.id).join(", ")}.`);
@@ -97,7 +97,6 @@ function status(root, code) {
 }
 
 const APPROVAL_WORDS = ["approve", "duyệt"];
-// NFC: a keyboard can send "ệ" as one code point or as more.
 const norm = (text) => text.normalize("NFC").toLowerCase().replace(/\s+/g, " ").trim();
 const clean = (text) => text.replace(/\r?\n/g, " ").replace(/\|/g, "/").replace(/"/g, "'").trim();
 
@@ -113,7 +112,6 @@ function approve(root, code, flags) {
     const bundle = planBundle(t);
     if (!bundle) fail(1, `${code} has no plan.md.`);
     if (!/^\|\s*g1\s*\|/m.test(t.stateText)) fail(1, `state.md of ${code} has no g1 row in §Header.`);
-    // The person approves only the final plan: each required lens is selected and analyzed first.
     const notReady = readinessProblems(t);
     if (notReady.length > 0) fail(1, `G1 is not ready. Fix these, show the final plan, and ask again:\n${notReady.join("\n")}`);
     if (flags.words !== undefined && !flags.manual) fail(2, "Use --words only with --manual. Without it, approve reads the message of the person.");
@@ -124,7 +122,6 @@ function approve(root, code, flags) {
     } else {
         const turn = humanTurn(t);
         if (!turn) fail(1, `K-03: no message of the person is recorded for ${code}. Show the plan, wait for the answer, then run approve again.`);
-        // An analysis that is newer than the message can change the plan, so the person must see the result first.
         for (const file of bundle.files) {
             if (Date.parse(turn.time) < statSync(file).mtimeMs) fail(1, `K-03: the last message of the person (${turn.time}) is older than ${relative(root, file)}. Show the current plan, and wait for the answer.`);
         }
@@ -139,7 +136,6 @@ function approve(root, code, flags) {
     const line = `approved ${new Date().toISOString()} plan ${planHash(bundle.text)} "${words}${who}`;
     writeFileSync(join(t.dir, "state.md"), t.stateText.replace(/^(\|\s*g1\s*\|)[^|\n]*\|/m, `$1 ${line} |`));
     process.stdout.write(`g1: ${line}\n`);
-    // approve also ends the approve step, so the agent needs no second call.
     if (existsSync(join(t.dir, "process.json")) && next(root, code).step?.id === "approve") {
         try {
             done(root, code, "approve");

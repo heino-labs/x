@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Maintainer test for the gates. Run it before each harness change, together with tools/check.mjs.
+// Maintainer test for the gates. Run it with tools/check.mjs before each harness change.
 // It installs the harness into a new temporary git repository and runs each hook with real hook input.
 // Each install uses a temporary home folder, so a test never writes the settings of the person.
-// It needs git and Node 18 or later. It does not call a model and does not use the network.
+// It needs git and Node 18 or later. It calls no model and uses no network.
 //
 // Usage: node tools/test-hooks.mjs [--keep]
 //   --keep  keep the temporary repository and print its path.

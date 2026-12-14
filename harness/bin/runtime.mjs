@@ -1,5 +1,5 @@
-// The runtime of the harness (ARCHITECTURE §8). It is a state machine. It calls no model.
-// A task keeps the process that it started with in `process.json`. The trail records each event in `trail.jsonl`.
+// The runtime of the harness (ARCHITECTURE §8). It is a state machine and calls no model.
+// A task keeps its start process in `process.json`. The trail records each event in `trail.jsonl`.
 // The runtime checks that each output exists. The judge of the step checks the content.
 
 import { execFileSync, spawnSync } from "node:child_process";
@@ -10,18 +10,18 @@ import { fileURLToPath } from "node:url";
 import { loadSchemas, resolveProcess, validate } from "./contracts.mjs";
 import { BEFORE_G1, decisionLenses, escalatedFromKey, filesBelow, g1Problems, matchesEntry, pinProject, PLAN_REQUIRED, planBundle, planHash, planPathOf, protectedBranches, readApprovedFiles, readinessProblems, readProject, readRepositoryRows, readTask, requiredLenses, scopesOverlap, stateValue, taskBranch, taskKey, taskOfBranch } from "../hooks/lib.mjs";
 
-// The harness that holds this script. In CI it is the copy of the target branch, not the copy of the merge request.
+// The harness that holds this script. In CI it is the copy of the target branch, not of the merge request.
 const HARNESS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const RISK = ["LOW", "MEDIUM", "HIGH", "CRITICAL"];
-// The results that leave an item open. `done` refuses them. Other results go to mr.md.
-// `not_done` is the word of the agent mf-reviewer for a missing requirement.
-// PARTIAL and UNPROVEN rows go to the merge request. The person decides them at G2.
+// These results leave an item open, so `done` refuses them. Other results go to mr.md.
+// `not_done` is the word of the mf-reviewer agent for a missing requirement.
+// A PARTIAL or UNPROVEN row goes to the merge request, where the person decides it at G2.
 const OPEN_GAPS = ["missing", "contradicts", "not_done"];
 const OPEN_FINDINGS = ["open", "plan", "design"];
 // Lock files and generated files do not count for the Op limits (ARCHITECTURE §15, Phase 0).
 const NOT_COUNTED = [/^\.mindforge\/(harness|tasks)\//, /(^|\/)(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|composer\.lock|Cargo\.lock|poetry\.lock|go\.sum)$/, /\.min\.(js|css)$/, /(^|\/)(dist|build|vendor)\//];
-// The files that decide how a merge request is judged. CI reports a change. The code owners of the code host approve it (install.md §5).
-// CI files in other folders are not here: the harness does not follow an `include` or a script that a job calls.
+// The files that decide how a merge request is judged. CI reports a change, and the code owners approve it (install.md §5).
+// CI files in other folders are not here. The harness follows no `include` and no script that a job calls.
 export const POLICY_FILES = [".mindforge/harness/**", ".mindforge/project.json", ".github/**", ".gitlab/**", ".gitlab-ci.yml", "CODEOWNERS", "docs/CODEOWNERS"];
 
 export class RuntimeError extends Error {}
@@ -42,7 +42,7 @@ function tryGit(dir, args) {
     }
 }
 
-// A path glob as a regular expression. A leading double star also matches no folder: a migrations floor matches `migrations/a.sql`.
+// A path glob as a regular expression. A leading double star also matches no folder, so a migrations floor matches `migrations/a.sql`.
 export function globRe(pattern) {
     if (!pattern.includes("*")) return new RegExp(`^${esc(pattern)}(/.*)?$`);
     const source = pattern
@@ -157,7 +157,6 @@ export function useBranch(root, code, flags = {}) {
             if (git(root, ["status", "--porcelain", "--untracked-files=no"])) {
                 throw new RuntimeError(`The working tree has changes. To keep them in this task, run: mf.mjs escalate ${code}`);
             }
-            // A base without the committed harness would remove the harness and its hooks. Then the local commit is the base.
             const tracked = (ref) => tryGit(root, ["cat-file", "-e", `${ref}:.mindforge/project.json`]) !== null;
             const from = tracked("HEAD") && !tracked(base) ? "HEAD" : base;
             git(root, ["checkout", "-q", "-b", named, from]);
@@ -171,7 +170,7 @@ export function useBranch(root, code, flags = {}) {
     return { branch, how };
 }
 
-/** Choose the branch of a task, and keep the current process for the task. */
+/** Start a task: choose its branch and keep the current process for it. */
 export function start(root, code, flags = {}, extra = {}) {
     const dir = taskDir(root, code);
     if (existsSync(join(dir, "process.json"))) return { resumed: true, next: guided(root, next(root, code)) };
@@ -297,7 +296,6 @@ function holds(root, code, condition) {
     return risk === null || risk >= RISK.indexOf(m[1]);
 }
 
-/** True if the `when` condition of a step holds. */
 const applies = (root, code, step) => holds(root, code, step.when);
 
 /** `fresh` is a flag or a risk condition, for example a fresh context only from MEDIUM risk. */
@@ -407,7 +405,7 @@ function outputCheck(root, code, give) {
     return checks[give];
 }
 
-// The project commands that prove a build, in order. install changes the tree, so it is not here.
+// The project commands that prove a build, in order. `install` changes the tree, so it is not here.
 const PROOF_COMMANDS = ["build", "typecheck", "lint", "test"];
 
 /**
@@ -514,14 +512,14 @@ function pinPolicy(root, base) {
 
 /** The process rules on the real diff. It reads the merge request as data, and runs none of its code. */
 function ciPolicy(root, base) {
-    // Without a merge base, such as in a shallow clone, the diff would be empty and pass.
+    // Without a merge base, as in a shallow clone, the diff would be empty and pass.
     const range = `${git(root, ["merge-base", base, "HEAD"])}..HEAD`;
     const result = measure(root, { base });
     const format = "%H%x09%(trailers:key=Task,valueonly,separator=%x2C)%x09%(trailers:key=Escalated-from,valueonly,separator=%x2C)%x09%(trailers:key=Plan,valueonly,separator=%x2C)";
     const commits = git(root, ["log", "--no-merges", `--format=${format}`, range]).split("\n").filter(Boolean)
         .map((l) => l.split("\t")).map(([sha, task, from, plan]) => ({ sha: sha.slice(0, 8), task: (task ?? "").trim(), from: (from ?? "").trim(), plan: (plan ?? "").trim() }));
-    // The log is newest first. The commits without Task, older than the oldest task commit with Escalated-from, are the Op.
-    // A task commit older than that commit is not an Op commit, so CI still checks its Plan trailer.
+    // The log is newest first. Commits without Task, older than the oldest task commit with Escalated-from, are the Op.
+    // A task commit older than that one is not an Op commit, so CI still checks its Plan trailer.
     const mark = commits.findLastIndex((c) => c.task && c.from);
     const opCommits = new Set(mark < 0 ? [] : commits.slice(mark + 1).filter((c) => !c.task).map((c) => c.sha));
     const tasks = [...new Set(commits.map((c) => c.task).filter(Boolean))];

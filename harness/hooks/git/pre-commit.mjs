@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Git pre-commit hook. It works for every tool and for a person. A person can skip it with `git commit --no-verify`.
-// 1. Secrets (K-11): it scans the staged diff, and runs gitleaks too if the machine has it. The secret scan of the CI stays the hard stop.
-// 2. G1 (K-03, K-04): on the branch of an open local task, a staged product file needs G1 and an approved path.
-//    The G1 tool hook sees only the edit tools. A shell command can write a file, so the commit checks it again.
+// Git pre-commit hook for every tool and for a person. `git commit --no-verify` skips it.
+// Secrets (K-11): it scans the staged diff and runs gitleaks when available. The CI secret scan stays the hard stop.
+// G1 (K-03, K-04): on an open local task branch, a staged product file needs G1 and an approved path.
+// The G1 tool hook sees edit tools only, but a shell command can write a file, so the commit checks again.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
@@ -22,6 +22,7 @@ const PATTERNS = [
 
 const git = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
+/** The staged secret files and secret values, as messages. */
 function secretProblems() {
     const hits = [];
     for (const file of git(["diff", "--cached", "--name-only", "--diff-filter=ACM"]).split("\n").filter(Boolean)) {
@@ -38,8 +39,8 @@ function secretProblems() {
 }
 
 /**
- * gitleaks knows many more kinds of secrets than PATTERNS, so do not add patterns here. A machine without it uses only PATTERNS.
- * Exit 3 means a secret. Another error, such as an old version, gives a warning and does not stop the commit.
+ * The problems that gitleaks finds. It knows more secret kinds than PATTERNS, so add no patterns here.
+ * Exit 3 means a secret; another error only warns, and a machine without gitleaks uses PATTERNS.
  */
 function gitleaksProblems() {
     const run = spawnSync("gitleaks", ["git", "--staged", "--redact", "--verbose", "--no-banner", "--no-color", "--exit-code", "3"], { encoding: "utf8" });
@@ -49,7 +50,7 @@ function gitleaksProblems() {
     return [];
 }
 
-/** The G1 problems of the staged files, or an empty list. Only a branch of an open local task is checked. */
+/** The G1 problems of the staged files. Only an open local task branch is checked. */
 function g1CommitProblems() {
     const cwd = process.cwd();
     const root = findRoot(cwd);

@@ -1,5 +1,5 @@
 // The contracts of ARCHITECTURE §7: a JSON Schema check, the definition and overlay limits, and the resolver.
-// `tools/check.mjs`, `mf resolve`, and `doctor` use this one copy. No dependencies.
+// `tools/check.mjs`, `mf resolve`, and `doctor` share this one copy. No dependencies.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -10,6 +10,10 @@ export const CUSTOM_DIR = ".mindforge/custom";
 
 // A subset of JSON Schema: $ref, type, enum, required, properties, additionalProperties, items,
 // minItems, minLength, minimum, maximum, pattern. The contracts use no other keyword.
+/**
+ * Check a value against the supported JSON Schema subset.
+ * It returns one message for each problem, and an empty list when the value is valid.
+ */
 export function validate(value, schema, path, schemas, file) {
     if (schema.$ref) {
         const [target, pointer = ""] = schema.$ref.split("#");
@@ -47,7 +51,7 @@ export function validate(value, schema, path, schemas, file) {
     return errors;
 }
 
-// Checks of one definition that a schema cannot express.
+/** The definition problems that a schema cannot express. */
 export function definitionErrors(def) {
     const errors = [];
     const ids = new Set();
@@ -63,7 +67,7 @@ export function definitionErrors(def) {
     return errors;
 }
 
-// The overlay limits of ARCHITECTURE §6, checked against the base definition.
+/** The overlay-limit problems of ARCHITECTURE §6, checked against the base definition. */
 export function overlayErrors(overlay, base) {
     const errors = [];
     const steps = new Map(base.steps.map((s) => [s.id, s]));

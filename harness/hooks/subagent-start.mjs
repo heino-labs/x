@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Sub-agent start hook. Use it as a SubagentStart hook (Claude Code).
-// The context of SessionStart does not reach a sub-agent. This hook gives each sub-agent its limits.
-// It gives no lens, kernel, or state.md, so that a review keeps its own method and a fresh context (C-07).
+// SubagentStart hook (Claude Code).
+// The SessionStart context does not reach a sub-agent, so this hook gives each sub-agent its limits.
+// It gives no lens, kernel, or state.md, so a review keeps its own method and a fresh context (C-07).
 // It always exits 0.
 
 import { currentBranch, projectRoot, readInput, readTask, taskEnded, taskOfBranch } from "./lib.mjs";

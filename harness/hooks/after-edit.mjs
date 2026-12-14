@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// After-edit hook. Use it as a PostToolUse hook on file edit tools (Claude Code).
-// It runs the manifest command `on_edit` for each changed file. `{file}` in the command becomes the file path.
-// If the command fails, exit 2 gives its output to the agent. With no `on_edit` row, the hook does nothing.
+// PostToolUse hook for file edit tools (Claude Code).
+// It runs the `on_edit` manifest command for each changed file. `{file}` becomes the file path.
+// A failed command exits 2 and sends its output to the agent. With no `on_edit` row, it does nothing.
 
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";

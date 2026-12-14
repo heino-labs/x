@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Git commit-msg hook. On the branch of a task (`task/<TASK>`, or a branch that `mf start` bound), it adds the trailer `Task: <TASK>` if Git finds none in the message.
-// The trailer links each commit to its task. Other branches stay as they are.
-// With a valid G1, it also sets `Plan: <hash>`. pre-commit ran first and passed, so the trailer is the G1 proof that CI reads.
-// After `mf escalate`, it also sets `Escalated-from: <Op branch>`. CI accepts the Op commits before it.
+// Git commit-msg hook. On a task branch (`task/<TASK>`, or a branch that `mf start` bound), it adds `Task: <TASK>` when the message has none.
+// The trailer links each commit to its task. Other branches stay unchanged.
+// With a valid G1, it also sets `Plan: <hash>`. Pre-commit passed first, so CI reads the trailer as the G1 proof.
+// After `mf escalate`, it also sets `Escalated-from: <Op branch>`, so CI accepts the Op commits before it.
 
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
@@ -14,9 +14,7 @@ const code = taskOfBranch(currentBranch(process.cwd()), root, process.cwd());
 if (!file || !code) process.exit(0);
 
 const trailer = `Task: ${code}`;
-// Git reads only the last block. Remove a Task line that ends an earlier block, because Git adds it again below.
 const strayLine = new RegExp(`\\n+${trailer}[ \\t]*(?=\\n\\n|\\n*$)`, "g");
-// `--no-divider` keeps a `---` line as text. The flags override the trailer settings of the person.
 const base = ["interpret-trailers", "--no-divider", "--where", "end", "--if-missing", "add"];
 
 /** The plan hash of a valid G1 of the local task, or null. */
@@ -38,7 +36,6 @@ function escalatedFrom() {
 try {
     let text = execFileSync("git", [...base, "--if-exists", "addIfDifferent", "--trailer", trailer], { input: readFileSync(file, "utf8").replace(strayLine, ""), encoding: "utf8" });
     const plan = planOf();
-    // `replace` removes a Plan line that the message already holds, so only the hook writes the value.
     if (plan) text = execFileSync("git", [...base, "--if-exists", "replace", "--trailer", `Plan: ${plan}`], { input: text, encoding: "utf8" });
     const from = escalatedFrom();
     if (from) text = execFileSync("git", [...base, "--if-exists", "replace", "--trailer", `Escalated-from: ${from}`], { input: text, encoding: "utf8" });
