@@ -5312,11 +5312,11 @@
     },
     "portal": {
         "description": "The company registry of AI agent skills. Connect your agent once, then install the skills your team shares: coding standards, review checklists, Japanese documents and more.",
-        "heroTitle": "Skill Hub",
+        "heroTitle": "HT PLUS",
         "start": "Get started",
         "workflow": {
             "caption": "GitHub Copilot, Claude, ChatGPT, Codex and other assistants connect to the company registry.",
-            "registry": "Skill Hub",
+            "registry": "HT PLUS",
             "registryRole": "Registry"
         },
         "anatomy": {

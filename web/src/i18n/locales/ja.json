@@ -5312,11 +5312,11 @@
     },
     "portal": {
         "description": "社内の AI エージェント用スキルのレジストリです。エージェントを一度接続すれば、コーディング規約、レビューチェックリスト、日本語ドキュメントなど、チームで共有されたスキルをインストールできます。",
-        "heroTitle": "Skill Hub",
+        "heroTitle": "HT PLUS",
         "start": "始める",
         "workflow": {
             "caption": "GitHub Copilot、Claude、ChatGPT、Codex などのアシスタントが社内レジストリに接続します。",
-            "registry": "Skill Hub",
+            "registry": "HT PLUS",
             "registryRole": "レジストリ"
         },
         "anatomy": {
