@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import { validateBasePath } from './base-path-config'
@@ -7,6 +7,22 @@ import { validateBasePath } from './base-path-config'
 const JS_BUILD_TARGET = 'es2020'
 const LEGACY_BROWSER_TARGETS = ['chrome83', 'edge83', 'firefox78', 'safari14']
 const basePath = validateBasePath(process.env.VITE_BASE_PATH ?? '/')
+const devEnv = loadEnv(process.env.NODE_ENV ?? 'development', __dirname, '')
+const devBackendUrl = process.env.VITE_DEV_BACKEND_URL ?? devEnv.VITE_DEV_BACKEND_URL ?? 'http://localhost:8888'
+const backendProxy = {
+    '/api': {
+        target: devBackendUrl,
+        changeOrigin: true,
+    },
+    '/oauth2': {
+        target: devBackendUrl,
+        changeOrigin: true,
+    },
+    '/login/oauth2': {
+        target: devBackendUrl,
+        changeOrigin: false,
+    },
+}
 const guideTemplate = readFileSync(path.resolve(__dirname, 'src/docs/skill.md.template'), 'utf8')
 const safeHostPattern = /^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:.]+\])(?::[0-9]{1,5})?$/
 
@@ -25,9 +41,6 @@ function registryGuidePlugin(): Plugin {
             })
         },
         configureServer(server) {
-            // Install after Vite's built-in Host check and reject malformed Host
-            // values consistently with the production route. originalUrl survives
-            // SPA/base rewrites.
             return () => {
                 server.middlewares.use((request, response, next) => {
                     const requestPath = new URL(request.originalUrl ?? request.url ?? '/', 'http://localhost').pathname
@@ -86,21 +99,10 @@ export default defineConfig({
             usePolling: true,
             interval: 150,
         },
-        proxy: {
-            '/api': {
-                target: 'http://localhost:8080',
-                changeOrigin: true,
-            },
-            '/oauth2': {
-                target: 'http://localhost:8080',
-                changeOrigin: true,
-            },
-            '/login/oauth2': {
-                target: 'http://localhost:8080',
-                // Preserve the browser-facing localhost:3000 host so Spring's
-                // post-login redirect does not send the SPA to localhost:8080.
-                changeOrigin: false,
-            },
-        },
+        proxy: backendProxy,
+    },
+    preview: {
+        port: 3000,
+        proxy: backendProxy,
     },
 })

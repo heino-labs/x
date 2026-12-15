@@ -65,12 +65,12 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
                         >
                             {skill.displayName}
                         </h3>
-                        <NamespaceBadge
-                            className="block max-w-[35%] shrink-0 truncate"
-                            type="TEAM"
-                            name={`@${skill.namespace}`}
+                        <span
+                            className="max-w-[35%] shrink-0 truncate pt-0.5 text-xs font-medium text-primary"
                             title={`@${skill.namespace}`}
-                        />
+                        >
+                            @{skill.namespace}
+                        </span>
                     </div>
                 ) : (
                     <div className="mb-3 flex min-w-0 items-start gap-3">
@@ -114,7 +114,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <p
-                                className={`skill-card-summary mb-3 leading-5 text-muted-foreground [overflow-wrap:anywhere] ${isMarket ? 'text-sm' : 'text-xs'}`}
+                                className={`skill-card-summary mb-3 leading-5 text-[hsl(var(--text-secondary))] [overflow-wrap:anywhere] ${isMarket ? 'text-sm' : 'text-xs'}`}
                             >
                                 {skill.summary}
                             </p>
@@ -165,7 +165,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
                     {headlineVersion && (
                         <span
                             title={`v${headlineVersion.version}`}
-                            className="max-w-full truncate px-2.5 py-1 rounded-full bg-secondary/60 font-mono text-[11px] font-semibold text-secondary-foreground"
+                            className="max-w-full truncate font-mono text-[11px] font-medium text-[hsl(var(--text-secondary))]"
                         >
                             v{headlineVersion.version}
                         </span>

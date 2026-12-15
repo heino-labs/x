@@ -35,8 +35,8 @@ RUN mkdir -p /var/lib/skillhub/storage && \
     chown -R app:app /var/lib/skillhub/storage
 USER app
 
-EXPOSE 8080
+EXPOSE 8888
 HEALTHCHECK --interval=10s --timeout=3s --start-period=90s --retries=12 \
-  CMD wget -qO- http://127.0.0.1:8080/actuator/health || exit 1
+  CMD wget -qO- http://127.0.0.1:8888/actuator/health || exit 1
 
 ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75.0", "org.springframework.boot.loader.launch.JarLauncher"]

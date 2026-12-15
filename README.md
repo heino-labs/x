@@ -114,7 +114,7 @@ make help           # list all targets
 ```
 
 - Web UI: `http://localhost:3000`
-- Backend API: `http://localhost:8080`
+- Backend API: `http://localhost:8888`
 - Scanner: `http://localhost:8000`
 
 The backend runs with the `local` profile:
@@ -156,7 +156,7 @@ SKILLHUB_PUBLISH_ALLOWED_FILE_EXTENSIONS=.md,.json,.xsd,.xsl,.dtd,.docx,.xlsx,.p
 ### Smoke test
 
 ```bash
-./scripts/smoke-test.sh http://localhost:8080
+./scripts/smoke-test.sh http://localhost:8888
 ```
 
 | Variable | Use |

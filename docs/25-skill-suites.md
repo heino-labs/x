@@ -96,7 +96,7 @@ The local `local` profile can run `make suite-smoke` directly. To verify another
 ```bash
 SMOKE_ADMIN_USERNAME=admin \
 SMOKE_ADMIN_PASSWORD='<configured-password>' \
-./scripts/suite-smoke-test.sh http://localhost:8080
+./scripts/suite-smoke-test.sh http://localhost:8888
 ```
 
 The script does not print the password and deletes the temporary Suite and Skill it creates when it ends.

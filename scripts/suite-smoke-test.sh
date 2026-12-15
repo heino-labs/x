@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-BASE_URL="${1:-http://localhost:8080}"
+BASE_URL="${1:-http://localhost:8888}"
 COOKIE_FILE="$(mktemp)"
 WORK_DIR="$(mktemp -d)"
 TOKEN="$(date +%s)${RANDOM}"

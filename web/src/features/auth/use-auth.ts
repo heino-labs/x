@@ -13,6 +13,7 @@ export function getAuthQueryOptions(enabled = true) {
         queryKey: ['auth', 'me'] as const,
         queryFn: authApi.getMe,
         retry: false,
+        retryOnMount: false,
         enabled,
         staleTime: 0,
         refetchOnWindowFocus: true,
@@ -22,11 +23,13 @@ export function getAuthQueryOptions(enabled = true) {
 }
 
 export function useAuth(enabled = true) {
-    const { data: user, isLoading, error } = useQuery<User | null>(getAuthQueryOptions(enabled))
+    const { data: user, isLoading, isFetched, error } = useQuery<User | null>(getAuthQueryOptions(enabled))
 
     return {
         user: user ?? null,
-        isLoading,
+        // Only the first session check blocks the UI. A query with no data goes back to `pending` on
+        // every refetch, which would otherwise flip pages between skeleton and content.
+        isLoading: isLoading && !isFetched,
         isAuthenticated: !!user,
         hasRole: (role: string) => user?.platformRoles?.includes(role) ?? false,
         error,

@@ -13,7 +13,7 @@
 	header @immutable Cache-Control "public, max-age=31536000, immutable"
 
 	handle /api/* {
-		reverse_proxy backend:8080 {
+		reverse_proxy backend:8888 {
 			header_up X-Real-IP {remote_host}
 
 			transport http {
@@ -23,15 +23,15 @@
 	}
 
 	handle /oauth2/* {
-		reverse_proxy backend:8080
+		reverse_proxy backend:8888
 	}
 
 	handle /login/oauth2/* {
-		reverse_proxy backend:8080
+		reverse_proxy backend:8888
 	}
 
 	handle /actuator/* {
-		reverse_proxy backend:8080
+		reverse_proxy backend:8888
 	}
 
 	handle /runtime-config.js {

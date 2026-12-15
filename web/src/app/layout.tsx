@@ -20,6 +20,7 @@ import { canAccessReviewCenter } from '@/features/review/review-paths'
 import { APP_HEADER_CONTENT_CLASS_NAME, getAppHeaderClassName } from './layout-header-style'
 import { APP_FRAME_CLASS_NAME } from '@/shared/lib/layout-frame'
 import { AUTH_ENTRY_PATHS, SPLIT_AUTH_PATHS, getAppMainContentLayout, resolveAppMainContentPathname } from './layout-main-content'
+import { cn } from '@/shared/lib/utils'
 
 const FOOTER_LINK_CLASS_NAME =
     'group relative inline-flex py-0.5 transition-colors duration-150 hover:text-foreground focus-visible:outline-none focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-secondary after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-foreground/60 after:transition-transform after:duration-200 hover:after:scale-x-100 motion-reduce:after:transition-none'
@@ -119,7 +120,7 @@ export function Layout() {
         <div className="min-h-screen flex flex-col relative" style={{ background: 'var(--bg-page, hsl(var(--background)))' }}>
             <div className="pointer-events-none absolute inset-0 z-0 overflow-x-clip" aria-hidden>
                 <div
-                    className="absolute top-0 right-0 w-[600px] h-[500px] rounded-full opacity-90"
+                    className="absolute top-0 right-0 hidden h-[500px] w-[600px] rounded-full opacity-90 dark:block"
                     style={{
                         background:
                             'radial-gradient(ellipse at 70% 20%, hsl(var(--glow-accent) / 0.12) 0%, hsl(var(--glow-primary) / 0.07) 40%, transparent 70%)',
@@ -152,10 +153,7 @@ export function Layout() {
                     ) : null}
 
                     {!isAuthEntryRoute ? (
-                        <nav
-                            className="hidden xl:flex items-center gap-5 text-[15px] font-normal"
-                            style={{ color: 'hsl(var(--text-secondary))' }}
-                        >
+                        <nav className="hidden xl:flex items-center gap-1">
                             {navItems.map(item => {
                                 if (item.auth && !user) return null
                                 const active = isActive(item.to, item.exact)
@@ -165,12 +163,15 @@ export function Layout() {
                                         data-analytics-id={item.analyticsId}
                                         key={item.to}
                                         to={item.to}
-                                        className={
+                                        aria-current={active ? 'page' : undefined}
+                                        className={cn(
+                                            'relative rounded-md px-3 py-2 text-sm font-medium transition-colors duration-150',
+                                            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                                            'after:absolute after:inset-x-3 after:-bottom-0.5 after:h-0.5 after:rounded-full after:bg-primary after:transition-opacity after:duration-150',
                                             active
-                                                ? 'px-4 py-1.5 rounded-full text-sm font-medium bg-foreground text-background shadow-[0_1px_2px_0_rgb(0_0_0/0.12)]'
-                                                : 'px-4 py-1.5 rounded-full text-sm font-medium hover:opacity-90 transition-opacity duration-150'
-                                        }
-                                        style={active ? undefined : { color: 'hsl(var(--foreground) / 0.65)' }}
+                                                ? 'text-foreground after:opacity-100'
+                                                : 'text-muted-foreground after:opacity-0 hover:text-foreground',
+                                        )}
                                     >
                                         {item.label}
                                     </Link>

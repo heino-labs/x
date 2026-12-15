@@ -7,7 +7,7 @@ import { Button } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 
 interface SearchBarProps {
-    variant?: 'default' | 'market'
+    variant?: 'default' | 'market' | 'compact'
     analyticsId?: string
     defaultValue?: string
     value?: string
@@ -35,6 +35,7 @@ export function SearchBar({
 }: SearchBarProps) {
     const { t } = useTranslation()
     const isMarket = variant === 'market'
+    const isCompact = variant === 'compact'
     const [query, setQuery] = useState(defaultValue)
     const isControlled = value !== undefined
     const currentQuery = isControlled ? value : query
@@ -69,7 +70,11 @@ export function SearchBar({
             onSubmit={handleSubmit}
             className={cn(
                 'flex items-center gap-2 rounded-lg border border-border/60 bg-card',
-                isMarket ? 'h-14 px-3 py-2 focus-within:border-ring sm:h-16 sm:px-4 sm:py-3' : 'p-1.5 shadow-[var(--shadow-card)]',
+                isCompact
+                    ? 'h-10 border-border pl-1 pr-1 transition-colors focus-within:border-ring'
+                    : isMarket
+                      ? 'h-14 px-3 py-2 focus-within:border-ring sm:h-16 sm:px-4 sm:py-3'
+                      : 'p-1.5 shadow-[var(--shadow-card)]',
             )}
         >
             <div className="relative min-w-0 flex-1">
@@ -77,7 +82,7 @@ export function SearchBar({
                     aria-hidden="true"
                     className={cn(
                         'absolute top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none',
-                        isMarket ? 'left-1 h-4 w-4 sm:h-5 sm:w-5' : 'left-3 h-5 w-5',
+                        isCompact ? 'left-2.5 h-4 w-4' : isMarket ? 'left-1 h-4 w-4 sm:h-5 sm:w-5' : 'left-3 h-5 w-5',
                     )}
                 />
                 <Input
@@ -89,7 +94,7 @@ export function SearchBar({
                     aria-label={placeholder || t('searchBar.placeholder')}
                     className={cn(
                         'pr-10 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0',
-                        isMarket ? 'h-9 pl-8 text-sm sm:pl-10 sm:text-base' : 'h-10 pl-10',
+                        isCompact ? 'h-8 pl-9 text-sm' : isMarket ? 'h-9 pl-8 text-sm sm:pl-10 sm:text-base' : 'h-10 pl-10',
                     )}
                 />
                 {currentQuery ? (
@@ -107,8 +112,11 @@ export function SearchBar({
             </div>
             <Button
                 type="submit"
-                size={isMarket ? 'lg' : 'default'}
-                className={cn('rounded-md', isMarket ? 'h-8 min-w-[4.5rem] px-3 sm:h-9 sm:min-w-24' : 'px-5 min-w-24')}
+                size={isCompact ? 'sm' : isMarket ? 'lg' : 'default'}
+                className={cn(
+                    'rounded-md',
+                    isCompact ? 'h-8 px-3' : isMarket ? 'h-8 min-w-[4.5rem] px-3 sm:h-9 sm:min-w-24' : 'px-5 min-w-24',
+                )}
                 disabled={isSearching}
             >
                 {isSearching && <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />}

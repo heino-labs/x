@@ -133,7 +133,7 @@ This project supports local development runs only:
 
 - Single entry point: `make dev-all`. The frontend and backend run on the host. `docker-compose.yml` only runs PostgreSQL, Redis, and MinIO.
 - Web: `http://localhost:3000`. The development server proxies API requests to the backend.
-- Backend: `http://localhost:8080`. The health check is `/api/v1/health`.
+- Backend: `http://localhost:8888`. The health check is `/api/v1/health`.
 - Local runs enable the `local` profile by default. It provides mock login and a bootstrap administrator.
 - No release images, single-machine runtime Compose, Kubernetes, Helm, or staging environment are provided.
 

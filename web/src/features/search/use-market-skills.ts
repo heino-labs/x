@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query'
 import { fetchJson } from '@/api/client'
 import type { PagedResponse, SearchParams, SkillSummary } from '@/api/types'
 import { buildSkillSearchUrl } from '@/shared/hooks/skill-query-helpers'
@@ -20,8 +20,7 @@ export function useMarketSkills(params: MarketSearchParams, viewer: string | nul
             return last.items.length > 0 && page * size + last.items.length < last.total ? page + 1 : undefined
         },
         enabled,
-        // Restore cached batches immediately; stale batches still refresh using the
-        // normal 30-second policy so access/metadata changes are not held indefinitely.
+        placeholderData: keepPreviousData,
         staleTime: 30_000,
         meta: { skipGlobalErrorHandler: true },
     })

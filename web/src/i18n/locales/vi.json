@@ -123,7 +123,8 @@
             "check": "Kiểm tra cập nhật",
             "upgrade": "Nâng cấp skill đã cài đặt"
         },
-        "repositoryUpdateHint": "Chỉ so sánh các skill đã cài đặt tương ứng. Skill mới sẽ không được thêm và tệp cục bộ sẽ không bị xóa. Các mục tiêu đã chỉnh sửa, đang dùng chung hoặc không khả dụng sẽ được bảo vệ kèm giải thích; trường hợp chỉ hoàn thành một phần sẽ không được báo là thành công hoàn toàn."
+        "repositoryUpdateHint": "Chỉ so sánh các skill đã cài đặt tương ứng. Skill mới sẽ không được thêm và tệp cục bộ sẽ không bị xóa. Các mục tiêu đã chỉnh sửa, đang dùng chung hoặc không khả dụng sẽ được bảo vệ kèm giải thích; trường hợp chỉ hoàn thành một phần sẽ không được báo là thành công hoàn toàn.",
+        "filters": "Bộ lọc skill mã nguồn mở"
     },
     "landing": {
         "hero": {
@@ -455,7 +456,8 @@
             "onlyFavorites": "Chỉ mục đã lưu",
             "favoriteScope": "Skill đã lưu",
             "currentSource": "Nguồn: {{source}}",
-            "sort": "Sắp xếp"
+            "sort": "Sắp xếp",
+            "intro": "Khám phá, so sánh và cài đặt các skill đã xuất bản từ nền tảng và GitHub."
         },
         "source": {
             "loadFailed": "Không thể tải skill. Vui lòng thử lại.",
@@ -4418,7 +4420,9 @@
             "SKILL_ARCHIVED": "Skill đã bị lưu trữ",
             "VERSION_UNAVAILABLE": "Phiên bản không khả dụng",
             "VISIBILITY_INCOMPATIBLE": "Phạm vi hiển thị không tương thích"
-        }
+        },
+        "filters": "Bộ lọc suite",
+        "resultCount": "Tìm thấy {{count}} suite"
     },
     "skillAvatar": {
         "machineEnabledHelp": "Cần cấu hình dịch vụ duyệt trong bản triển khai trước. Có hiệu lực sau khi lưu.",

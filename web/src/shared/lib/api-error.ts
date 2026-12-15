@@ -59,7 +59,7 @@ export function handleApiError(error: unknown): void {
     const { status } = error
 
     if (status === 0) {
-        toast.error(i18n.t('apiError.networkError'))
+        toast.error(i18n.t('apiError.networkError'), undefined, { id: 'api-network-error' })
         return
     }
 
