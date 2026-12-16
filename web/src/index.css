@@ -40,7 +40,7 @@
         --border: 214 32% 91%;
         --input: 210 40% 96%;
         --ring: 221 83% 53%;
-        --radius: 0.625rem; /* Surface fallback; controls use their size-specific radius. */
+        --radius: 0.375rem; /* Surface fallback; controls use their size-specific radius. */
 
         /* ── Extended palette ── */
         --surface-glass: 0 0% 100%; /* design: --sh-bg-glass */
@@ -71,14 +71,16 @@
         --shadow-card-hover: 0 4px 12px 0 rgb(0 0 0 / 0.08);
         --shadow-btn-primary: 0 1px 2px 0 rgb(0 0 0 / 0.06);
         /* Adopted HT PLUS snapshot e77738474d9eedbf. Controls keep their React contracts. */
-        --control-radius: 6px;
+        /* Light pages sit on a faint gray so white cards separate from the background. */
+        --bg-page: hsl(210 40% 98%);
+        --control-radius: 4px;
         --control-font-size: 14px;
         --control-line-height: 20px;
         --control-sm-height: 28px;
         --control-icon-size: 28px;
         --control-xs-height: 24px;
         --control-lg-height: 36px;
-        --control-lg-radius: 8px;
+        --control-lg-radius: 6px;
     }
 
     :root,
@@ -101,6 +103,7 @@
     .dark {
         /* ── Base layer - dark keeps the near-black style, with higher card contrast for hover visibility ── */
         --background: 222 47% 7%;
+        --bg-page: hsl(var(--background));
         --foreground: 210 40% 96%;
         --card: 222 40% 10%;
         --card-foreground: 210 40% 96%;

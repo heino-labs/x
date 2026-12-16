@@ -75,7 +75,7 @@ services:
             SKILLHUB_COMPANY_USERS_PASSWORD: ${SKILLHUB_COMPANY_USERS_PASSWORD:-}
             SKILLHUB_COMPANY_USERS_ADMIN_PASSWORD: ${SKILLHUB_COMPANY_USERS_ADMIN_PASSWORD:-}
         ports:
-            - "127.0.0.1:${BACKEND_PORT:-8888}:8080"
+            - "127.0.0.1:${BACKEND_PORT:-8888}:8888"
         volumes:
             - skillhub_storage:/var/lib/skillhub/storage
             - ./builtin-skills:/opt/company-skills:ro,z
@@ -91,7 +91,7 @@ services:
             test:
                 [
                     "CMD-SHELL",
-                    "wget -qO- http://127.0.0.1:8080/actuator/health >/dev/null || exit 1",
+                    "wget -qO- http://127.0.0.1:8888/actuator/health >/dev/null || exit 1",
                 ]
             interval: 10s
             timeout: 5s

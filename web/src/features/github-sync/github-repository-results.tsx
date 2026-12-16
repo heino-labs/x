@@ -14,6 +14,7 @@ import { Input } from '@/shared/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { ApiError } from '@/shared/lib/api-error'
 import { MAX_SEARCH_QUERY_LENGTH } from '@/shared/lib/search-query'
+import { cn } from '@/shared/lib/utils'
 import { GithubSnapshotDownload } from './github-snapshot-download'
 import { GithubRepositoryInstall } from './github-repository-install'
 
@@ -172,10 +173,12 @@ export function GithubRepositoryResults({
                 </Card>
             ) : null}
             {!repositoryId && (
-                <div className="flex flex-wrap items-center gap-4 border-t border-border pt-4">
+                <div className={cn('flex flex-wrap items-center gap-4', navigation && 'border-t border-border pt-4')}>
                     {navigation}
                     {query.isSuccess && (
-                        <span className="text-xs text-muted-foreground">{t('githubCatalog.repositoryCount', { count: total })}</span>
+                        <span className={navigation ? 'text-xs text-muted-foreground' : 'text-base font-semibold tabular-nums'}>
+                            {t('githubCatalog.repositoryCount', { count: total })}
+                        </span>
                     )}
                 </div>
             )}

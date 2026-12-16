@@ -123,7 +123,8 @@
             "check": "Check updates",
             "upgrade": "Upgrade installed skills"
         },
-        "repositoryUpdateHint": "Only matching installed skills are compared. New members are not added and local files are not deleted. Modified, shared or unavailable targets are protected and explained; partial completion is not reported as full success."
+        "repositoryUpdateHint": "Only matching installed skills are compared. New members are not added and local files are not deleted. Modified, shared or unavailable targets are protected and explained; partial completion is not reported as full success.",
+        "filters": "Open-source skill filters"
     },
     "landing": {
         "hero": {
@@ -455,7 +456,8 @@
             "onlyFavorites": "Saved only",
             "favoriteScope": "My saved skills",
             "currentSource": "Source: {{source}}",
-            "sort": "Sort"
+            "sort": "Sort",
+            "intro": "Discover, compare and install published skills from the platform and GitHub."
         },
         "source": {
             "loadFailed": "Could not load skills. Please try again.",
@@ -4418,7 +4420,9 @@
             "SKILL_ARCHIVED": "Skill archived",
             "VERSION_UNAVAILABLE": "Version unavailable",
             "VISIBILITY_INCOMPATIBLE": "Visibility incompatible"
-        }
+        },
+        "filters": "Suite filters",
+        "resultCount": "{{count}} suites found"
     },
     "skillAvatar": {
         "machineEnabledHelp": "Configure the review service in the deployment first. Takes effect after saving.",
@@ -5308,11 +5312,11 @@
     },
     "portal": {
         "description": "The company registry of AI agent skills. Connect your agent once, then install the skills your team shares: coding standards, review checklists, Japanese documents and more.",
-        "heroTitle": "Skill Hub",
+        "heroTitle": "HT PLUS",
         "start": "Get started",
         "workflow": {
             "caption": "GitHub Copilot, Claude, ChatGPT, Codex and other assistants connect to the company registry.",
-            "registry": "Skill Hub",
+            "registry": "HT PLUS",
             "registryRole": "Registry"
         },
         "anatomy": {

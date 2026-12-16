@@ -8,7 +8,7 @@ WEB_DIR="$ROOT_DIR/web"
 API_LOG="${TMPDIR:-/tmp}/skillhub-openapi-check.log"
 BUILD_LOG="${TMPDIR:-/tmp}/skillhub-openapi-build.log"
 SERVER_PID=""
-OPENAPI_URL="http://127.0.0.1:8080/v3/api-docs"
+OPENAPI_URL="http://127.0.0.1:8888/v3/api-docs"
 
 print_log_tail() {
   local log_file="$1"

@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-BASE_URL="${1:-http://localhost:8080}"
+BASE_URL="${1:-http://localhost:8888}"
 ADMIN_USERNAME="${SMOKE_ADMIN_USERNAME:-}"
 ADMIN_PASSWORD="${SMOKE_ADMIN_PASSWORD:-}"
 WORK_DIR="$(mktemp -d)"

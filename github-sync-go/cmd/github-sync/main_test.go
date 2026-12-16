@@ -6,7 +6,7 @@ import (
 )
 
 func TestLoadConfigBoundsRepositoryWorkersByTotalWorkspace(t *testing.T) {
-	t.Setenv("SKILLHUB_GITHUB_SYNC_JAVA_URL", "http://127.0.0.1:8080/internal/github-sync/v1")
+	t.Setenv("SKILLHUB_GITHUB_SYNC_JAVA_URL", "http://127.0.0.1:8888/internal/github-sync/v1")
 	t.Setenv("SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN", strings.Repeat("t", 32))
 	t.Setenv("SKILLHUB_GITHUB_SYNC_TEMP_ROOT", t.TempDir())
 	t.Setenv("SKILLHUB_GITHUB_SYNC_MAX_WORKSPACE_BYTES", "33554432")

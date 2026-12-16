@@ -11,10 +11,12 @@ import { clearMarketScroll, getMarketScroll, saveMarketScroll, useMarketScroll }
 import { SkillCard } from '@/features/skill/skill-card'
 import { SkeletonList } from '@/shared/components/skeleton-loader'
 import { EmptyState } from '@/shared/components/empty-state'
+import { CatalogHeader } from '@/shared/components/catalog-layout'
 import { useVisibleLabels } from '@/shared/hooks/use-label-queries'
 import { useMyStars } from '@/shared/hooks/use-user-queries'
 import { toRouterPath } from '@/shared/lib/base-path'
 import { formatNamespaceSearchInput, normalizeSearchQuery, parseNamespaceSearchInput } from '@/shared/lib/search-query'
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 
 const PAGE_SIZE = 12
@@ -104,7 +106,8 @@ export function SearchPage() {
         : query.isFetching && !query.isLoading && !query.isFetchingNextPage
     const hasMore = starredOnly ? favoritesVisible < filteredFavorites.length : !!query.hasNextPage
     const loadFailed = starredOnly ? favorites.isError : query.isError
-    const restoring = useMarketScroll(scrollKey, !isPageLoading && displayItems.length > 0)
+    const isShowingPreviousResults = !starredOnly && query.isPlaceholderData
+    const restoring = useMarketScroll(scrollKey, !isPageLoading && !isShowingPreviousResults && displayItems.length > 0)
 
     const applyFilters = (next: MarketFilters, replace = false) => {
         const nextParams: MarketSearchParams = {
@@ -187,7 +190,8 @@ export function SearchPage() {
     }
 
     return (
-        <div className="space-y-4 sm:space-y-6">
+        <div className="space-y-5">
+            <CatalogHeader title={t('nav.marketplace')} description={t('search.market.intro')} />
             <MarketSearchControls
                 query={queryInput}
                 onQueryChange={setQueryInput}
@@ -219,7 +223,13 @@ export function SearchPage() {
                 </div>
             ) : displayItems.length > 0 ? (
                 <>
-                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3" aria-busy={isFetchingMore}>
+                    <div
+                        className={cn(
+                            'grid grid-cols-1 gap-5 transition-opacity duration-200 md:grid-cols-2 lg:grid-cols-3',
+                            isShowingPreviousResults && 'pointer-events-none opacity-50',
+                        )}
+                        aria-busy={isFetchingMore || isShowingPreviousResults}
+                    >
                         {displayItems.map(skill => (
                             <SkillCard
                                 key={skill.id}

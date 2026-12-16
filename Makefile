@@ -11,7 +11,7 @@ DEV_WEB_LOG    := $(DEV_DIR)/web.log
 
 DEV_WEB_HOST    ?= 127.0.0.1
 DEV_WEB_URL     := http://localhost:3000
-DEV_API_URL     := http://localhost:8080
+DEV_API_URL     := http://localhost:8888
 DEV_SCANNER_URL := http://localhost:8000
 
 DEV_HANDOVER_ENABLED             ?= true

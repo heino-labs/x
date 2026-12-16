@@ -37,7 +37,7 @@ Do not put real tokens in command history, the repository or logs; inject them t
 
 | Environment variable | Purpose | Default or requirement |
 | --- | --- | --- |
-| `SKILLHUB_GITHUB_SYNC_JAVA_URL` | Root URL of the Java internal contract | Required; defaults to `http://localhost:8080` locally. |
+| `SKILLHUB_GITHUB_SYNC_JAVA_URL` | Root URL of the Java internal contract | Required; defaults to `http://localhost:8888` locally. |
 | `SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN` | Service identity used by Go to call Java | Required, at least 32 characters; Java's `SKILLHUB_GITHUB_SYNC_SERVICE_TOKENS` must include it. |
 | `SKILLHUB_GITHUB_SYNC_TEMP_ROOT` | Restricted temporary directory | Required absolute path; the image defaults to `/var/lib/skillhub-github-sync`. One directory can be used by only one Go process at a time. |
 | `SKILLHUB_GITHUB_SYNC_DISCOVERY_WORKERS` / `SKILLHUB_GITHUB_SYNC_REPOSITORY_WORKERS` | Concurrency of the two worker pools | 1 each. |

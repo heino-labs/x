@@ -1,16 +1,18 @@
 import { useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
-import { Boxes } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { ResourceCard } from '@/features/suite/resource-card'
 import { useResourceSearch } from '@/shared/hooks/use-suite-queries'
 import { useVisibleLabels } from '@/shared/hooks/use-label-queries'
 import { EmptyState } from '@/shared/components/empty-state'
 import { Pagination } from '@/shared/components/pagination'
 import { SkeletonList } from '@/shared/components/skeleton-loader'
-import { Input } from '@/shared/ui/input'
+import { CatalogHeader, CatalogToolbar } from '@/shared/components/catalog-layout'
+import { SearchBar } from '@/features/search/search-bar'
 import { Button } from '@/shared/ui/button'
 import { APP_SHELL_PAGE_CLASS_NAME } from '@/app/page-shell-style'
+import { cn } from '@/shared/lib/utils'
 
 const PAGE_SIZE = 12
 
@@ -32,80 +34,81 @@ export function SuitesPage() {
     })
 
     return (
-        <div className={APP_SHELL_PAGE_CLASS_NAME}>
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-                <div>
-                    <div className="mb-2 inline-flex items-center gap-2 text-sm font-medium text-primary">
-                        <Boxes className="h-4 w-4" /> {t('suite.listTitle')}
-                    </div>
-                    <h1 className="text-4xl font-bold">{t('suite.listTitle')}</h1>
-                    <p className="mt-2 text-muted-foreground">{t('suite.listDescription')}</p>
-                </div>
-                <Button data-analytics-id="suite.create.open" onClick={() => navigate({ to: '/dashboard/suites/new' })}>
-                    {t('suite.create')}
-                </Button>
-            </div>
+        <div className={cn(APP_SHELL_PAGE_CLASS_NAME, 'space-y-5')}>
+            <CatalogHeader
+                title={t('suite.listTitle')}
+                description={t('suite.listDescription')}
+                action={
+                    <Button data-analytics-id="suite.create.open" onClick={() => navigate({ to: '/dashboard/suites/new' })}>
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        {t('suite.create')}
+                    </Button>
+                }
+            />
 
-            <form
-                data-analytics-id="suite.query.submit"
-                className="flex max-w-xl gap-2"
-                onSubmit={event => {
-                    event.preventDefault()
-                    setQuery(queryInput.trim())
-                    setPage(0)
-                }}
-            >
-                <Input
-                    value={queryInput}
-                    placeholder={t('suite.searchPlaceholder')}
-                    onChange={event => setQueryInput(event.target.value)}
-                />
-                <Button type="submit" variant="outline">
-                    {t('nav.search')}
-                </Button>
-            </form>
-
-            <section className="space-y-2" aria-labelledby="suite-label-filter-title">
-                <div id="suite-label-filter-title" className="text-sm font-medium text-foreground">
-                    {t('suite.labelFilterTitle')}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                    <Button
-                        data-analytics-id="suite.label.clear"
-                        type="button"
-                        size="sm"
-                        variant={selectedLabel === '' ? 'default' : 'outline'}
-                        onClick={() => {
-                            setSelectedLabel('')
+            <CatalogToolbar
+                label={t('suite.filters')}
+                search={
+                    <SearchBar
+                        variant="compact"
+                        analyticsId="suite.query.submit"
+                        value={queryInput}
+                        onChange={setQueryInput}
+                        onSearch={text => {
+                            setQuery(text.trim())
                             setPage(0)
                         }}
-                    >
-                        {t('suite.allLabels')}
-                    </Button>
-                    {isLoadingLabels ? (
-                        <span className="px-2 py-1 text-sm text-muted-foreground">{t('suite.loadingLabels')}</span>
-                    ) : (
-                        labels?.map(label => (
+                        placeholder={t('suite.searchPlaceholder')}
+                    />
+                }
+                chips={
+                    <>
+                        {labels?.length ? (
                             <Button
-                                data-analytics-id="suite.label.filter"
-                                key={label.slug}
+                                data-analytics-id="suite.label.clear"
                                 type="button"
                                 size="sm"
-                                variant={selectedLabel === label.slug ? 'default' : 'outline'}
+                                variant={selectedLabel === '' ? 'soft' : 'ghost'}
+                                aria-pressed={selectedLabel === ''}
                                 onClick={() => {
-                                    setSelectedLabel(current => (current === label.slug ? '' : label.slug))
+                                    setSelectedLabel('')
                                     setPage(0)
                                 }}
                             >
-                                {label.displayName}
+                                {t('search.market.all')}
                             </Button>
-                        ))
-                    )}
-                </div>
-            </section>
+                        ) : null}
+                        {isLoadingLabels ? (
+                            <span className="px-2 py-1 text-sm text-muted-foreground">{t('suite.loadingLabels')}</span>
+                        ) : (
+                            labels?.map(label => (
+                                <Button
+                                    data-analytics-id="suite.label.filter"
+                                    key={label.slug}
+                                    type="button"
+                                    size="sm"
+                                    className="max-w-40"
+                                    title={label.displayName}
+                                    variant={selectedLabel === label.slug ? 'soft' : 'ghost'}
+                                    aria-pressed={selectedLabel === label.slug}
+                                    onClick={() => {
+                                        setSelectedLabel(current => (current === label.slug ? '' : label.slug))
+                                        setPage(0)
+                                    }}
+                                >
+                                    <span className="truncate">{label.displayName}</span>
+                                </Button>
+                            ))
+                        )}
+                    </>
+                }
+                summary={<span className="font-medium text-foreground">{t('suite.resultCount', { count: data?.total ?? 0 })}</span>}
+            />
 
             {isLoading ? (
-                <SkeletonList count={PAGE_SIZE} />
+                <div role="status" aria-label={t('common.loading')}>
+                    <SkeletonList count={PAGE_SIZE} />
+                </div>
             ) : data?.items.length ? (
                 <>
                     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
@@ -130,7 +133,25 @@ export function SuitesPage() {
                     />
                 </>
             ) : (
-                <EmptyState title={t('suite.emptyTitle')} description={t('suite.emptyDescription')} />
+                <EmptyState
+                    title={t('suite.emptyTitle')}
+                    description={t('suite.emptyDescription')}
+                    action={
+                        query || selectedLabel ? (
+                            <Button
+                                variant="outline"
+                                onClick={() => {
+                                    setQuery('')
+                                    setQueryInput('')
+                                    setSelectedLabel('')
+                                    setPage(0)
+                                }}
+                            >
+                                {t('search.market.reset')}
+                            </Button>
+                        ) : undefined
+                    }
+                />
             )}
         </div>
     )

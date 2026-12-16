@@ -279,7 +279,7 @@ Currently only PostgreSQL is supported; MySQL is not supported.
 
 ### The web page loads, but login or register requests fail?
 
-In local development, the web dev server proxies API requests to the backend on `http://localhost:8080`. If the page loads but API requests fail, check that the backend is running, inspect its log under `.dev/server.log`, and confirm the proxy target and port in the web configuration.
+In local development, the web dev server proxies API requests to the backend on `http://localhost:8888`. If the page loads but API requests fail, check that the backend is running, inspect its log under `.dev/server.log`, and confirm the proxy target and port in the web configuration.
 
 ### Why doesn't my configuration change take effect?
 
@@ -287,7 +287,7 @@ Backend configuration is read at startup. After changing `application-local.yml`
 
 ### Startup fails with `bind: address already in use` (a port is taken). What should I do?
 
-Local development uses port `3000` for the web UI and `8080` for the backend. Find the process with `lsof -i :3000` or `lsof -i :8080`. Stop it, or change the corresponding port in the Makefile or your local environment and update `SKILLHUB_PUBLIC_BASE_URL` if redirects depend on it.
+Local development uses port `3000` for the web UI and `8888` for the backend. Find the process with `lsof -i :3000` or `lsof -i :8888`. Stop it, or change the corresponding port in the Makefile or your local environment and update `SKILLHUB_PUBLIC_BASE_URL` if redirects depend on it.
 
 ### What external dependencies does HT PLUS require at runtime?
 
@@ -354,13 +354,13 @@ java -version
 
 #### 3. Port already in use
 
-**Symptoms**: `Port 8080 already in use`
+**Symptoms**: `Port 8888 already in use`
 
 **Solution**:
 
 ```bash
 # Find the process using the port
-lsof -i :8080
+lsof -i :8888
 
 # Terminate the process
 # Identify the process owner and stop it through its service manager

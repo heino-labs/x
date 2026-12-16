@@ -44,7 +44,7 @@
         "lint": "eslint . --max-warnings 0",
         "format": "prettier --write \"**/*.{ts,tsx,js,jsx,css,json,html}\"",
         "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,css,json,html}\"",
-        "generate-api": "openapi-typescript http://localhost:8080/v3/api-docs -o src/api/generated/schema.d.ts"
+        "generate-api": "openapi-typescript http://localhost:8888/v3/api-docs -o src/api/generated/schema.d.ts"
     },
     "dependencies": {
         "@dnd-kit/react": "0.5.3",
