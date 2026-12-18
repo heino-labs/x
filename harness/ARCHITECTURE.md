@@ -203,7 +203,7 @@ Step rules. The prose of each step is in `core/flows/dev.md`, one section for ea
 - `plan` reads the code of the current behavior, but only the spec and the person decide the required behavior.
 - `plan` sorts each open item: `investigate` (find the answer now), `critical` (a question in the plan), or `reversible` (decide, mark it `assumed`).
 - `build` follows the test method of the plan. A fix does not change its own test.
-- A floor path in the diff makes the risk High at least, whatever `state.md` says. A project can make a step run always with `slots.<step>.always`.
+- A floor path in the diff makes the risk High at least, whatever `state.md` says. G1 records the risk of `state.md` in the trail. A lower risk after G1 does not count. A new G1, after a return to `plan`, records the new risk. A project can make a step run always with `slots.<step>.always`.
 - Review triage: fix a defect from this change now. Put a defect that was there before in the deferred list. Send a plan flaw back to `plan`.
 - `accept` gets the spec, the answers of the person, and the check results. It does not get the agent summary.
 - A task with no code, such as analysis, uses a later work type. The server already takes its result with `report_result`.
@@ -366,8 +366,10 @@ The format is JSON. Each tool and the CLI read it with no extra library. Markdow
 - The runtime does the mechanical check: schema, file, path, hash, and command exit code.
 - A file that exists does not prove a good output. Each output names who judges its content and the proof: a command result, a review in a fresh context, or an approval.
 - The local trail is `.mindforge/tasks/<id>/trail.jsonl`. Git ignores it, because customer repositories do not keep it.
+- A task ends when the runtime writes `close`, after the last step of the process of the task. The steps that the project adds count too. A `return` opens the task again. The hooks read this from the trail, not from the `stage` row of `state.md`, because the agent can edit that row. A task with no trail and no `process.json` is from an older harness, so its `stage` row decides. The G1 hook blocks an edit tool on `trail.jsonl` and `process.json`. Before a shell command writes them, the G2 hook asks the person, so a person can allow a repair; on a host that cannot ask, it denies. A read runs. The hook reads the command text, so a hidden write can pass; CI stays the last check.
 - The durable record is in git and on the code host. Each commit of a task has `Task:`. After G1, commit-msg also adds `Plan: <hash>`. It runs after pre-commit, so the trailer shows that G1 and the approved files were checked. `mr.md` is the merge request description, with the G1 line.
 - Git keeps the plan files of a task. CI computes the plan hash again and compares it with the newest `Plan:` trailer. It also checks that each changed file is in §Approved files, and that each required lens has a decision row. It refuses a product commit without `Plan:`: that commit was made before G1, or with `--no-verify`.
+- The `Plan:` trailer proves the hash of the plan, not the approval. A person who uses `--no-verify` can write it by hand. commit-msg removes a hand-written `Plan:` line when G1 is not valid, and the G2 hook blocks `--no-verify` for an agent. The reviewer of the merge request checks the G1 line in `mr.md`. [Target] For the `mindforge` source, CI asks the server if a person approved the hash.
 
 ## 8. Run
 
@@ -446,11 +448,11 @@ Candidates for a new lens. Add one only when a real task shows a gap (L-10):
 
 | Checkpoint | Event | Action | Status |
 | --- | --- | --- | --- |
-| G1 hook | Before a file edit | Block the edit if the plan is not approved or the file is not in the approved list | [Now] |
-| G2 hook | Before a shell command or an MCP call | Ask before a push, a merge request, or an approval call. Block a force-push, a push to a protected branch, and a print of the code host token. | [Now] |
-| Session start | Start, resume, compaction | Name the task, the step, and the files to read again. Give the lens index. | [Now] |
+| G1 hook | Before a file edit | Block the edit if the plan is not approved or the file is not in the approved list. A task that `mf start` started without `state.md` is not approved. | [Now] |
+| G2 hook | Before a shell command or an MCP call | Ask before a push, a merge request, or an approval call. Block a force-push, a push to a protected branch, a print of the code host token, and a git command that skips the git hooks (`--no-verify`, `commit -n`, a change of `core.hooksPath`). | [Now] |
+| Session start | Start, resume, compaction | Name the task, the step, and the files to read again. Give the lens index without a runtime task: a task gets the lenses from `mf next` in the step `plan`. | [Now] |
 | Human turn | Each message of the person | Keep the last message for G1 | [Now] |
-| Sub-agent start | A sub-agent starts | Give it the task code, its limits, and the lens questions | [Now] |
+| Sub-agent start | A sub-agent starts | Give it the task code and its limits. No lens text, so a review keeps its own method. | [Now] |
 | After edit | A file edit | Run the short format or lint command of the project | [Now] |
 | pre-commit | A commit | Scan the diff for secrets, with gitleaks too if the machine has it. On `task/<TASK>`, block a staged product file before G1, after a plan change, or outside the approved files. It covers a file that a shell command wrote. | [Now] |
 | commit-msg | A commit on `task/<TASK>` | Add the `Task:` trailer. With a valid G1, set `Plan: <hash>`. After `mf escalate`, set `Escalated-from`. Other branches stay as they are. | [Now] |
@@ -463,11 +465,7 @@ Candidates for a new lens. Add one only when a real task shows a gap (L-10):
 - In Claude Code, G1 and G2 fail closed (`"onFailure": "block"`). `doctor` checks it.
 - Hooks print nothing when they pass. A block names the rule and the next action.
 
-| Hook | Claude Code | Codex | Copilot |
-| --- | --- | --- | --- |
-| G1, G2, session start, human turn | Checked | Not checked live | Not checked |
-| Sub-agent start, after edit | Built, not checked live | Not registered | Not checked |
-| Git hooks | Tested in a sample repository | Same | Same |
+The status of each hook for each tool is in `adapters/README.md`. The facts of each tool that the hooks depend on are in §Vendor facts of its adapter README.
 
 ## 11. Extension
 
@@ -480,7 +478,7 @@ Candidates for a new lens. Add one only when a real task shows a gap (L-10):
 | An AI tool | One adapter and its manifest | Harness | No |
 | A tracker: Jira, Redmine | One task source that gives the task package | Harness | No |
 | A machine check | A gate of a step, or a CI job | Company or project | No |
-| A project skill for all projects | Move it to the company layer, with trail data that shows its value | The company | No |
+| A project skill for all projects | Move it to the company layer, with trail data that shows its value: the G2 hook writes a `skill` event for each use in a task | The company | No |
 
 ## 12. Install and versions
 
@@ -542,9 +540,9 @@ Open questions:
 
 | # | Situation | Handling | Status |
 | --- | --- | --- | --- |
-| A1 | A small fix, prompted directly | An Op. CI checks the floors. | Op [Now], CI [Target] |
+| A1 | A small fix, prompted directly | An Op. CI checks the floors. | [Now] (`mf ci --only policy`) |
 | A2 | Read or explore code | No harness step | [Now] |
-| A3 | A quick fix grows into a large change | `mf escalate` (§3) | [Target] |
+| A3 | A quick fix grows into a large change | `mf escalate` (§3) | [Now] |
 | A4 | Parallel tasks, more repositories | One branch for each task. The overlay lists the repositories. | [Now] |
 | A5 | A new machine or a new developer | One install | Per repository [Now], per machine [Target] |
 | A6 | No server or offline | An Op, or a Task with the `prompt` source | [Now] |

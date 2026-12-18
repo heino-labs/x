@@ -23,6 +23,7 @@ import {
     readInput,
     readRepositoryRows,
     readTask,
+    startedProblem,
     taskEnded,
     taskOfBranch,
 } from "./lib.mjs";
@@ -75,7 +76,11 @@ function fileProblem(filePath, input, root) {
     const code = taskOfBranch(git?.branch, root, git?.top);
     if (!code) return null;
     const t = readTask(root, code);
-    if (!t.stateText || taskEnded(t.stateText)) return null;
+    if (taskEnded(t)) return null;
+    if (!t.stateText) {
+        const started = startedProblem(t);
+        return started ? `G1 gate (${started.replace(": ", "): ")}` : null;
+    }
 
     if (isInside(target, join(mindforge, "harness")) || target === join(mindforge, "project.json")) return `G1 gate (K-20): ${code} is a task. Do not change the harness or the manifest in a task. Propose the change in mr.md.`;
     const problems = g1Problems(t);
@@ -85,7 +90,7 @@ function fileProblem(filePath, input, root) {
 
 const input = readInput();
 const root = projectRoot(input);
-const open = listTasks(root).filter((t) => !taskEnded(t.stateText));
+const open = listTasks(root).filter((t) => !taskEnded(t));
 
 // Without input, the hook cannot prove a safe edit while a task is open.
 if (!input) {

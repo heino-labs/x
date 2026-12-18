@@ -254,12 +254,20 @@ function planProofProblems(root, code, commits, range) {
     return problems;
 }
 
-/** The risk of a task. A floor path in the diff makes it HIGH at least, so the agent cannot skip review. */
+/** The risk in the `risk` row of `state.md`, as an index of RISK, or -1. */
+function statedRisk(root, code) {
+    return RISK.indexOf(String(stateValue(readTask(root, code).stateText ?? "", "risk") ?? "").trim().toUpperCase());
+}
+
+/**
+ * The risk of a task. A floor path in the diff makes it HIGH at least, so the agent cannot skip review.
+ * The newest G1 records the risk that the person approved. The agent can edit `state.md`, so a lower risk after G1 does not count.
+ * A new G1, after a return to `plan`, records the new risk.
+ */
 function riskOf(root, code) {
-    const value = stateValue(readTask(root, code).stateText ?? "", "risk");
-    const stated = RISK.indexOf(String(value ?? "").trim().toUpperCase());
+    const approved = RISK.indexOf(readTrail(root, code).filter((e) => e.event === "gate" && e.gate === "G1").at(-1)?.risk ?? "");
     const floor = measure(root).floors.length > 0 ? RISK.indexOf("HIGH") : -1;
-    const i = Math.max(stated, floor);
+    const i = Math.max(statedRisk(root, code), approved, floor);
     return i < 0 ? null : i;
 }
 
@@ -340,7 +348,8 @@ export function next(root, code) {
  * It works with each task source, because the checks are project commands.
  */
 export function runChecks(root, code, stepId, flags = {}) {
-    const process = currentProcess(root);
+    // The process of the task, as next and done use: a check that the manifest adds after the start does not change the task.
+    const process = taskProcess(root, code);
     const at = process.steps.findIndex((s) => s.id === stepId);
     if (at < 0) throw new RuntimeError(`Unknown step "${stepId}". Steps: ${process.steps.map((s) => s.id).join(", ")}`);
     const after = [];
@@ -477,6 +486,8 @@ export function done(root, code, stepId, flags = {}) {
     // A person approves G1 and G2 in the local flow.
     const person = ["G1", "G2"].includes(n.step.gate);
     const event = n.step.gate ? { event: "gate", step: stepId, gate: n.step.gate, ...(person ? { approval: "person" } : {}) } : { event: "step", step: stepId };
+    // G1 approves the plan at its risk. Record the risk of state.md, so a later edit of that row cannot lower it.
+    if (n.step.gate === "G1" && statedRisk(root, code) >= 0) event.risk = RISK[statedRisk(root, code)];
     trail(root, code, { ...event, ...(proof ? { proof } : {}) });
     const after = next(root, code);
     setStage(root, code, after.step?.id ?? "DELIVERED");

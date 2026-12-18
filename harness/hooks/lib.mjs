@@ -191,8 +191,42 @@ export function listTasks(root) {
         .filter((t) => t.stateText);
 }
 
-export function taskEnded(stateText) {
-    return /^DELIVERED\b/i.test(stateValue(stateText, "stage") ?? "");
+/** The events of `trail.jsonl` of a task. A line that is not JSON is skipped. `mf.mjs` writes it; the G2 hook adds only `skill` events. */
+export function readTrailEvents(dir) {
+    return readText(join(dir, "trail.jsonl")).split("\n").filter(Boolean).flatMap((line) => {
+        try {
+            return [JSON.parse(line)];
+        } catch {
+            return [];
+        }
+    });
+}
+
+// The trail events that open or close a task.
+const OPEN_EVENTS = new Set(["start", "return", "escalate"]);
+
+/**
+ * True if the runtime closed the task: its newest open-or-close event is `close`.
+ * `done` writes `close` only after the last step of the process of the task, so the steps that the project adds count too.
+ * `return` after a close opens the task again, for example for comments on the merge request.
+ * The agent can edit the `stage` row of `state.md`, so the gates do not read it.
+ * A task with no trail and no process.json is from a harness before the runtime. Only its `stage` row can tell.
+ */
+export function taskEnded(t) {
+    const events = readTrailEvents(t.dir).filter((e) => e.event === "close" || OPEN_EVENTS.has(e.event));
+    if (events.length > 0) return events.at(-1).event === "close";
+    if (existsSync(join(t.dir, "process.json")) || existsSync(join(t.dir, "trail.jsonl"))) return false;
+    return /^DELIVERED\b/i.test(stateValue(t.stateText ?? "", "stage") ?? "");
+}
+
+/**
+ * The G1 problem of a task that `mf.mjs start` started but that has no `state.md` yet, as "RULE: text", or null.
+ * The start writes `process.json` and the trail. Without this check, the gates would treat the task as no task.
+ * A task folder without `process.json` is not started by the runtime, so it stays outside the gates, as before.
+ */
+export function startedProblem(t) {
+    if (t.stateText || !existsSync(join(t.dir, "process.json"))) return null;
+    return `K-03: ${t.task} is started, but .mindforge/tasks/${t.task}/state.md is missing. Write it in the step 'start', then plan, then ask for G1.`;
 }
 
 /**

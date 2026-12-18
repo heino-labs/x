@@ -34,13 +34,13 @@ Each adapter has `install.json`. `mf.mjs install` runs its steps in order.
 | --- | --- | --- | --- |
 | Entry pointer | `CLAUDE.md` | `AGENTS.md` | not built |
 | G1 hook | `PreToolUse` on edit tools: checked | `PreToolUse` on `apply_patch`: not checked live | not built |
-| G2 hook | `PreToolUse` on Bash and MCP, can ask: checked | can only deny. Asks through rules and MCP `approval_mode`: not checked live | not built |
+| G2 hook | `PreToolUse` on Bash, MCP, and `Skill` (trail only), can ask: checked | can only deny. Asks through rules and MCP `approval_mode`: not checked live | not built |
 | Session start | `SessionStart`: checked | `SessionStart`: not checked live | not built |
 | After edit | `PostToolUse`: built, not checked live | not registered | not built |
 | Human turn (G1 words) | `UserPromptSubmit`: built, not checked live | `UserPromptSubmit`: not checked live | not built |
 | Sub-agent context | `SubagentStart`: built, not checked live | not registered | not built |
-| Requirement check (`accept`) | `.claude/agents/mf-reviewer.md` | `.codex/agents/mf-reviewer.toml`: not checked live | `.github/agents/mf-reviewer.agent.md`: not checked live |
-| Optional code review (`review`) | skill `code-review` | one sub-agent or a new session: not checked live | not built |
+| Plan review (`review`) and requirement check (`accept`) | `.claude/agents/mf-reviewer.md` | `.codex/agents/mf-reviewer.toml`: not checked live | `.github/agents/mf-reviewer.agent.md`: not checked live |
+| Code review when the person asks | skill `code-review` | one sub-agent or a new session: not checked live | not built |
 | Git hooks | shared by all tools: `mf.mjs hooks` | shared | shared |
 
 Copilot: check each hook event in a live session before an adapter uses it.
@@ -51,3 +51,4 @@ Copilot: check each hook event in a live session before an adapter uses it.
 2. Register the shared hooks in the hook config of the tool. Read the hook input of the tool. If its shape differs, normalize it in `hooks/lib.mjs` `normalizeInput`.
 3. Add the tool to `installedAgents` and to `doctor` in `bin/mf-install.mjs`.
 4. Check one G1 block and one G2 block in a live session. Record the result in the table above.
+5. List each fact of the tool that the hooks depend on in §Vendor facts of its README, with its source and date.

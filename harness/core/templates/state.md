@@ -3,7 +3,7 @@ id: TPL-STATE
 kind: template
 artifact: .mindforge/tasks/<TASK>/state.md
 written_in: every step
-version: 1.0.0
+version: 1.1.0
 status: active
 ---
 
@@ -20,8 +20,6 @@ status: active
 | source | prompt \| mindforge \| <other> |
 | baseline | <DOC@v3 · sha256 of request.md · chat <ISO>> |
 | mode | NEW \| REWORK \| RESUME \| RESYNC \| FEEDBACK |
-| branch | <the task branch> |
-| target | <target branch> |
 | risk | Low \| Medium \| High \| Critical |
 | lenses | <lens (signal)>, security, … |
 | stage | <written by `mf.mjs done` and `return`> |

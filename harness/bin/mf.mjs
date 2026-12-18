@@ -92,7 +92,7 @@ function requireTask(code) {
 }
 
 function status(root, code) {
-    const tasks = code ? [readTask(root, code)].filter((t) => t.stateText) : listTasks(root).filter((t) => !taskEnded(t.stateText));
+    const tasks = code ? [readTask(root, code)].filter((t) => t.stateText) : listTasks(root).filter((t) => !taskEnded(t));
     if (tasks.length === 0) fail(1, code ? `${code} has no state.md.` : "No open tasks.");
     for (const t of tasks) process.stdout.write(`${taskAnchor(t, "status").join("\n")}\n\n`);
 }

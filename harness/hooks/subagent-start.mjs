@@ -10,7 +10,7 @@ const input = readInput();
 const root = projectRoot(input);
 const code = taskOfBranch(currentBranch(input?.cwd ?? root), root, input?.cwd ?? root);
 const t = code ? readTask(root, code) : null;
-if (!t?.stateText || taskEnded(t.stateText)) process.exit(0);
+if (!t?.stateText || taskEnded(t)) process.exit(0);
 
 const text = `Task ${t.task}. You are a sub-agent. Follow your brief, and return your result to the main session. Do not ask for a gate. Do not write state.md.`;
 process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: "SubagentStart", additionalContext: text } }));

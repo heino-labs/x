@@ -3,13 +3,13 @@ id: TPL-CHANGE
 kind: template
 artifact: proposal.md, specs/<capability>/spec.md, design.md, tasks.md (in .mindforge/tasks/<TASK>/)
 written_in: plan (risk High or Critical)
-version: 0.3.0
+version: 0.4.0
 status: active
 ---
 
 # The change files of a task
 
-<!-- The format follows OpenSpec. The files stay in the task folder. G1 binds them with plan.md. -->
+<!-- The format follows OpenSpec. The files stay in the task folder. G1 binds them with plan.md. The scope limits are in plan.md §Goal only. -->
 
 ## proposal.md
 
@@ -21,7 +21,6 @@ Crux: <the point that sends the solution the wrong way if it is wrong>
 ## What changes
 - <behavior>
 
-Out of scope: <limits>
 Capabilities: <capability> (new | changed)
 ```
 
@@ -49,3 +48,5 @@ The detail is an algorithm, a data shape, or steps. Do not repeat the chosen opt
 ## 1. <group>
 - [ ] 1.1 <action> — files: <paths> — for: <scenario | tech: reason> — check: <test or command>
 ```
+
+A group is one slice that works end to end: its data, logic, and interface, and a check that shows it. Do not group by layer.

@@ -7,7 +7,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { BEFORE_G1, COMPANY_FILES, currentBranch, findRoot, g1Problems, gitInfo, matchesEntry, planPathOf, readApprovedFiles, readRepositoryRows, readTask, taskEnded, taskOfBranch } from "../lib.mjs";
+import { BEFORE_G1, COMPANY_FILES, currentBranch, findRoot, g1Problems, gitInfo, matchesEntry, planPathOf, readApprovedFiles, readRepositoryRows, readTask, startedProblem, taskEnded, taskOfBranch } from "../lib.mjs";
 
 const SECRET_FILE = /(^|\/)(\.env(\.[^/]*)?|[^/]*\.env|\.mcp-token[^/]*|id_rsa|id_ed25519|[^/]*\.pem|[^/]*\.p12)$/;
 const SAFE_SUFFIX = /\.(example|sample|template)$/;
@@ -57,11 +57,13 @@ function g1CommitProblems() {
     const code = root ? taskOfBranch(currentBranch(cwd), root, cwd) : null;
     if (!code) return [];
     const t = readTask(root, code);
-    if (!t.stateText || taskEnded(t.stateText)) return [];
+    const started = startedProblem(t);
+    if (taskEnded(t) || (!t.stateText && !started)) return [];
     if (existsSync(git(["rev-parse", "--git-path", "MERGE_HEAD"]).trim())) return [];
 
     const staged = git(["diff", "--cached", "--name-only", "--no-renames"]).split("\n").filter(Boolean).filter((f) => !BEFORE_G1.test(f));
     if (staged.length === 0) return [];
+    if (started) return [started];
     const problems = g1Problems(t);
     if (problems.length > 0) return problems;
 
