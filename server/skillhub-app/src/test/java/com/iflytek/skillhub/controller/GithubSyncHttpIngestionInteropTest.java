@@ -588,7 +588,7 @@ class GithubSyncHttpIngestionInteropTest {
         environment.put("SPRING_DATASOURCE_PASSWORD", POSTGRES.getPassword());
         environment.put("SPRING_DATA_REDIS_HOST", REDIS.getHost());
         environment.put("SPRING_DATA_REDIS_PORT", REDIS.getMappedPort(6379).toString());
-        environment.put("SKILLHUB_GITHUB_SYNC_SERVICE_TOKENS", SERVICE_TOKEN);
+        environment.put("SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN", SERVICE_TOKEN);
         environment.put("SKILLHUB_GITHUB_SYNC_CREDENTIAL_KEYS",
                 "v1=" + Base64.getEncoder().encodeToString(CREDENTIAL_KEY));
         environment.put("SKILLHUB_GITHUB_SYNC_ACTIVE_CREDENTIAL_KEY_VERSION", "v1");

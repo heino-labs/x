@@ -25,11 +25,10 @@ cd github-sync-go
 go build ./...
 ```
 
-For local development, export a matching service token in the same shell, run `make dev-all` first, then run `make dev-github-sync` in another terminal. The second terminal must inherit the same Go service token. This target builds and starts the Go service in the foreground and does not change the dependency services of the development Compose stack.
+For local development, export a matching service token in the same shell, run `make dev-all` first, then run `make dev-github-sync` in another terminal. Both terminals must share the same service token. This target builds and starts the Go service in the foreground and does not change the dependency services of the development Compose stack.
 
 ```bash
 export SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN='<random service token of at least 32 characters>'
-export SKILLHUB_GITHUB_SYNC_SERVICE_TOKENS="$SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN"
 make dev-github-sync
 ```
 
@@ -38,7 +37,7 @@ Do not put real tokens in command history, the repository or logs; inject them t
 | Environment variable | Purpose | Default or requirement |
 | --- | --- | --- |
 | `SKILLHUB_GITHUB_SYNC_JAVA_URL` | Root URL of the Java internal contract | Required; defaults to `http://localhost:8888` locally. |
-| `SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN` | Service identity used by Go to call Java | Required, at least 32 characters; Java's `SKILLHUB_GITHUB_SYNC_SERVICE_TOKENS` must include it. |
+| `SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN` | Service identity used by Go to call Java | Required, at least 32 characters; the same variable configures the token Java accepts. |
 | `SKILLHUB_GITHUB_SYNC_TEMP_ROOT` | Restricted temporary directory | Required absolute path; the image defaults to `/var/lib/skillhub-github-sync`. One directory can be used by only one Go process at a time. |
 | `SKILLHUB_GITHUB_SYNC_DISCOVERY_WORKERS` / `SKILLHUB_GITHUB_SYNC_REPOSITORY_WORKERS` | Concurrency of the two worker pools | 1 each. |
 | `SKILLHUB_GITHUB_SYNC_POLL_INTERVAL` | Polling interval when there is no task or a claim fails | `5s`. |

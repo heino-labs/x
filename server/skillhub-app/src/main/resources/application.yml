@@ -197,7 +197,7 @@ skillhub:
     ingestion-validation-interval-ms: ${SKILLHUB_GITHUB_SYNC_INGESTION_VALIDATION_INTERVAL_MS:5000}
     publication-lease: ${SKILLHUB_GITHUB_SYNC_PUBLICATION_LEASE:PT4H}
     publication-interval-ms: ${SKILLHUB_GITHUB_SYNC_PUBLICATION_INTERVAL_MS:5000}
-    service-tokens: ${SKILLHUB_GITHUB_SYNC_SERVICE_TOKENS:}
+    service-tokens: ${SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN:}
     credential-keys: ${SKILLHUB_GITHUB_SYNC_CREDENTIAL_KEYS:}
     active-credential-key-version: ${SKILLHUB_GITHUB_SYNC_ACTIVE_CREDENTIAL_KEY_VERSION:}
     lease-duration: ${SKILLHUB_GITHUB_SYNC_LEASE_DURATION:PT5M}
