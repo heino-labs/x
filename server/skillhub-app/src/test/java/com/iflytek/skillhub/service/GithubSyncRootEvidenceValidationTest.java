@@ -38,6 +38,17 @@ class GithubSyncRootEvidenceValidationTest {
     }
 
     @Test
+    void canonicalRootLicenseIsRecognizedWithSpdxId() throws Exception {
+        byte[] license;
+        try (var input = getClass().getResourceAsStream("/github-sync/licenses/MIT.txt")) {
+            license = ("MIT License\n\nCopyright (c) 2026 Example\n\n"
+                    + new String(input.readAllBytes(), StandardCharsets.UTF_8)).getBytes(StandardCharsets.UTF_8);
+        }
+        var result = validate(List.of(evidence("LICENSE", license, true)), Map.of("LICENSE", license));
+        assertThat(result.evidenceJson()).contains("\"status\":\"RECOGNIZED\"", "\"spdxId\":\"MIT\"");
+    }
+
+    @Test
     void tamperedDigestAndUndeclaredRootFileAreRejected() throws Exception {
         byte[] original = "Original".getBytes(StandardCharsets.UTF_8);
         assertThatThrownBy(() -> validate(List.of(evidence("LICENSE", original, true)),

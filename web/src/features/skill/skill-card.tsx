@@ -6,7 +6,7 @@ import { Card } from '@/shared/ui/card'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 import { NamespaceBadge } from '@/shared/components/namespace-badge'
 import { SkillAvatar } from './skill-avatar'
-import { getHeadlineVersion } from '@/shared/lib/skill-lifecycle'
+import { formatVersionLabel, getHeadlineVersion } from '@/shared/lib/skill-lifecycle'
 import { formatCompactCount } from '@/shared/lib/number-format'
 import { formatRelativeTime } from '@/shared/lib/format-relative-time'
 import { GitBranch, LayoutGrid, Bookmark, Boxes, ShieldCheck, User, Clock } from 'lucide-react'
@@ -167,7 +167,7 @@ export function SkillCard({ skill, onClick, highlightStarred = true, analyticsId
                             title={`v${headlineVersion.version}`}
                             className="max-w-full truncate font-mono text-[11px] font-medium text-[hsl(var(--text-secondary))]"
                         >
-                            v{headlineVersion.version}
+                            {formatVersionLabel(headlineVersion, t)}
                         </span>
                     )}
                     <span className="flex items-center gap-1 text-muted-foreground" title={downloadLabel} aria-label={downloadLabel}>

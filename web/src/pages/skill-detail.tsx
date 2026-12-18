@@ -63,7 +63,7 @@ import { incrementSkillDownloadCount } from '@/shared/lib/skill-download-cache'
 import { getSkillLabelSearch, getSkillSquareSearch, normalizeSkillDetailReturnTo } from '@/shared/lib/skill-navigation'
 import { formatCompactCount } from '@/shared/lib/number-format'
 import { resolveDocumentationFilePath } from '@/shared/lib/skill-documentation'
-import { getHeadlineVersion, getOwnerPreviewVersion, getPublishedVersion } from '@/shared/lib/skill-lifecycle'
+import { formatVersionLabel, getHeadlineVersion, getOwnerPreviewVersion, getPublishedVersion } from '@/shared/lib/skill-lifecycle'
 import { navigateAfterOverlays } from '@/shared/lib/navigate-after-overlays'
 import { NamespaceBadge } from '@/shared/components/namespace-badge'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/shared/ui/tabs'
@@ -1688,7 +1688,7 @@ export function SkillDetailPage() {
                                     {t('skillDetail.pendingReviewVersionLabel')}
                                 </div>
                                 <div className="mt-2 break-all font-mono text-sm font-semibold leading-snug text-foreground">
-                                    v{ownerPreviewVersion.version}
+                                    {formatVersionLabel(ownerPreviewVersion, t)}
                                 </div>
                             </div>
                             <div className="rounded-xl border border-amber-500/20 bg-background/70 p-3">
@@ -1753,7 +1753,7 @@ export function SkillDetailPage() {
                                     {t('skillDetail.lifecyclePublicVersionLabel')}
                                 </div>
                                 <div className="mt-2 text-sm font-semibold text-foreground">
-                                    {publishedVersion ? `v${publishedVersion.version}` : t('skillDetail.lifecycleNoPublishedVersion')}
+                                    {publishedVersion ? formatVersionLabel(publishedVersion, t) : t('skillDetail.lifecycleNoPublishedVersion')}
                                 </div>
                             </div>
                             <div className="rounded-xl border border-border/60 bg-secondary/20 p-3">

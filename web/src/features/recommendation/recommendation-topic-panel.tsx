@@ -14,6 +14,7 @@ import { Button } from '@/shared/ui/button'
 import { SkillAvatar } from '@/features/skill/skill-avatar'
 import { RecommendationCover, recommendationCoverStyle } from './recommendation-cover'
 import { recommendationTone } from './recommendation-skill-card'
+import { formatVersionLabel } from '@/shared/lib/skill-lifecycle'
 
 type Topic = RecommendationDisplay['topics'][number]
 function Collection({ skills, onSkillNavigate }: { skills: RecommendedSkill[]; onSkillNavigate: () => void }) {
@@ -40,7 +41,7 @@ function Collection({ skills, onSkillNavigate }: { skills: RecommendedSkill[]; o
                                 <h4>{skill.displayName}</h4>
                                 <p>
                                     @{skill.namespace}
-                                    {version && <span>v{version.version}</span>}
+                                    {version && <span title={`v${version.version}`}>{formatVersionLabel(version, t)}</span>}
                                 </p>
                             </div>
                             <span className="recommendation-collection-index" aria-hidden="true">

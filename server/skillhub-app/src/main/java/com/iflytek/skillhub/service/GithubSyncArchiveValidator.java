@@ -32,6 +32,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.regex.Pattern;
@@ -367,11 +368,32 @@ public class GithubSyncArchiveValidator {
             }
             documents.add(document);
         }
-        String status = !hasLicenseEvidence(rootEvidence, entries) ? "MISSING"
-                : rootEvidence.stream().anyMatch(evidence -> !evidence.bundled())
-                    ? "PRESENT_UNPREVIEWABLE" : "PRESENT_UNCLASSIFIED";
-        return objectMapper.writeValueAsString(Map.of(
-                "formatVersion", 1, "status", status, "documents", documents));
+        Optional<String> spdxId = Optional.empty();
+        String status;
+        if (!hasLicenseEvidence(rootEvidence, entries)) {
+            status = "MISSING";
+        } else if (rootEvidence.stream().anyMatch(evidence -> !evidence.bundled())) {
+            status = "PRESENT_UNPREVIEWABLE";
+        } else {
+            spdxId = GithubLicenseClassifier.classifyAll(licenseTexts(rootEvidence, entries));
+            status = spdxId.isPresent() ? "RECOGNIZED" : "PRESENT_UNCLASSIFIED";
+        }
+        Map<String, Object> snapshot = new LinkedHashMap<>();
+        snapshot.put("formatVersion", 1);
+        snapshot.put("status", status);
+        spdxId.ifPresent(id -> snapshot.put("spdxId", id));
+        snapshot.put("documents", documents);
+        return objectMapper.writeValueAsString(snapshot);
+    }
+
+    /** Texts of every LICENSE/COPYING file; null marks a file whose text is not readable. */
+    private List<String> licenseTexts(List<RootEvidence> rootEvidence, List<PackageEntry> entries) {
+        List<String> texts = new ArrayList<>();
+        rootEvidence.stream().filter(evidence -> LICENSE_NAME.matcher(evidence.path()).matches())
+                .forEach(evidence -> texts.add(evidence.content() == null ? null : utf8Preview(evidence.content())));
+        entries.stream().filter(entry -> LICENSE_NAME.matcher(entry.path()).matches())
+                .forEach(entry -> texts.add(entry.size() > MAX_EVIDENCE_FILE_BYTES ? null : utf8Preview(entry.content())));
+        return texts;
     }
 
     private boolean hasLicenseEvidence(List<RootEvidence> rootEvidence,
