@@ -14,10 +14,15 @@
             "Bash(git push -f:*)",
             "Bash(git push origin main:*)",
             "Bash(git push origin develop:*)",
+            "Bash(git push origin master:*)",
             "Bash(git push origin HEAD:main:*)",
             "Bash(git push origin HEAD:develop:*)",
+            "Bash(git push origin HEAD:master:*)",
             "Bash(glab mr merge:*)",
             "Bash(gh pr merge:*)",
+            "Bash(git commit --no-verify:*)",
+            "Bash(git commit -n:*)",
+            "Bash(git push --no-verify:*)",
             "Read(**/.env)",
             "Read(**/.env.*)",
             "Read(**/*.env)",
@@ -37,7 +42,7 @@
                 ]
             },
             {
-                "matcher": "Bash|mcp__.*",
+                "matcher": "Bash|mcp__.*|Skill",
                 "hooks": [
                     {
                         "type": "command",

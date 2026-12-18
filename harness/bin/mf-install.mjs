@@ -1318,6 +1318,15 @@ export async function doctor(flags) {
     return errors.length ? 1 : 0;
 }
 
+// The first Claude Code version that reads "onFailure" of a hook.
+const CLAUDE_MIN = [2, 1, 295];
+
+/** True if version a is b or later. */
+function newer(a, b) {
+    const i = a.findIndex((n, k) => n !== b[k]);
+    return i < 0 || a[i] > b[i];
+}
+
 function doctorClaude(root, fail) {
     log.head("Claude Code");
     const settings = safeJson(readText(join(root, ".claude", "settings.json")) ?? "");
@@ -1331,6 +1340,10 @@ function doctorClaude(root, fail) {
     const gates = Object.values(settings.hooks ?? {}).flat().flatMap((e) => e.hooks ?? []).filter((h) => /hooks\/g[12]-gate\.mjs/.test(h.command ?? ""));
     if (gates.length >= 2 && gates.every((h) => h.onFailure === "block")) log.ok("G1 and G2 block the call if the hook fails");
     else fail(`.claude/settings.json: set "onFailure": "block" on the G1 and G2 hooks, or run upgrade`);
+    const version = onPath("claude") ? /(\d+)\.(\d+)\.(\d+)/.exec(run("claude", ["--version"]) ?? "") : null;
+    if (!version) log.warn(`claude is not on PATH, or did not give its version. "onFailure": "block" needs Claude Code ${CLAUDE_MIN.join(".")} or later.`);
+    else if (newer(version.slice(1).map(Number), CLAUDE_MIN)) log.ok(`Claude Code ${version[0]} keeps the gates closed if a hook fails`);
+    else fail(`Claude Code ${version[0]} ignores "onFailure": "block", so a gate that crashes lets the call go ahead. Update Claude Code to ${CLAUDE_MIN.join(".")} or later.`);
     if (!(readText(join(root, ".claude", "rules", "mindforge-harness.md")) ?? "").includes(".mindforge/harness/core/kernel.md")) fail(".claude/rules/mindforge-harness.md does not point to the kernel: run upgrade");
     const reviewer = readText(join(root, ".claude", "agents", "mf-reviewer.md"));
     if (reviewer === null) fail(".claude/agents/mf-reviewer.md is missing");

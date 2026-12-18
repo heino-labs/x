@@ -10,7 +10,7 @@ load: on-demand
 # Lenses
 
 A lens is a trigger. It names one concern, so that the model applies what it knows to the real code.
-The Index column is the short form. The session start hook gives it once to each session, and again after a compaction.
+The Index column is the short form. A runtime task gets it from `mf next` in the step `plan`. Without a task, the session start hook gives it, and again after a compaction.
 
 ## Router
 

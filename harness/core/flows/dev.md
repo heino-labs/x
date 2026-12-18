@@ -25,6 +25,7 @@ risk High or Critical adds: proposal.md · specs/ · design.md · tasks.md · ac
 - `mf.mjs start`, `next`, and `done` give the next step with `guide`, its part of this flow, and `context`, the files that it needs (kernel §5). Do not open this flow or the templates yourself.
 - After a step, run `mf.mjs done <TASK> <step>`. It runs the checks, checks the outputs, and writes the trail. If an output has no file, give `--proof`.
 - Do not copy code, scripts, or command output into task files. The trail keeps the exit codes.
+- A `<!-- -->` comment of a template is an instruction. Do not copy it into the file.
 
 ## start
 

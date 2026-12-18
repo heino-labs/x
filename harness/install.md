@@ -180,6 +180,18 @@ Use the tools of the project: `make`, `npm`, `mvnw`. A command that is not there
 "commands": { "lint": "make check", "test": "make test" }
 ```
 
+A build that passes does not show that the app works. To run the app before the step `build` is done, add a check, and bind it to the step:
+
+```json
+"checks": { "e2e": "timeout 600 npm run e2e" },
+"slots": { "build": { "checks": ["e2e"] } }
+```
+
+- `mf.mjs done <TASK> build` runs it after the commands. A failed check stops the step, and the trail keeps its exit code.
+- The command sets its own time limit. The harness does not choose the test tool or the browser.
+- Run E2E as a test command, not through a browser MCP server. The tools of such a server stay in the context of each session.
+- The command keeps its own reports, for example in `.mindforge/tasks/{TASK}/evidence/`.
+
 ### Step 2: the Git push hook
 
 ```bash

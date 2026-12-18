@@ -26,7 +26,8 @@ You get the diff of the task and the approved `plan.md`, and `specs/` if it exis
 ## Job: requirements
 
 1. List each requirement from the spec, its acceptance conditions, and the answers of the person. Leave out only what the person agreed to leave out.
-2. For each requirement, find the code and a result that shows the behavior. Start from the requirement. A claim of the author is not proof.
+2. For each requirement, find the code and a result that shows the behavior. Start from the requirement. A claim of the author is not proof. A test proves a behavior only if it fails without the code.
+   For a REMOVED requirement, search for the old behavior. It must be gone.
 3. Write one row or more for each requirement to the result file: `| Item | Result | Evidence | Fix |`. Start Item with the exact requirement name from `specs/`, in its language. Then add the scenario if you need it. Put a status in Result:
    - `DONE`: the proof shows all of it.
    - `PARTIAL`: a part is missing.

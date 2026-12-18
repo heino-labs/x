@@ -16,7 +16,7 @@ Read `plan.md`, and `proposal.md`, `specs/`, `design.md`, `tasks.md` if they exi
 | Vague | A word without a number: fast, many, secure, robust, easy. A placeholder: TODO, ???, `<...>`. |
 | Conflict | A task or a decision against a project rule, `decisions.md`, a scenario, or another decision. Two names for one thing. |
 | Scope | Work outside `proposal.md` §What changes. A task file outside §Approved files. |
-| Order | A task before a task that it needs. Tests or docs only in a last group. |
+| Order | A task before a task that it needs. A group of one layer, or of tests or docs only. |
 | Lens | A selected lens without a row in §Decisions, or without a test. |
 | Design | New code that repeats code that exists (`file:line`). An abstraction without a reason of `solution-design` step 5. An extend without proof. A dependency from shared code to a feature. |
 

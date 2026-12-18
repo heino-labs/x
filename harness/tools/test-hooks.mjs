@@ -77,6 +77,15 @@ function setup() {
     test("doctor exits 0", doctor, { code: 0 });
     test("doctor: G1 and G2 block the call if the hook fails", doctor, { out: /G1 and G2 block the call if the hook fails/ });
     test("doctor warns if the manifest has no test command", doctor, { out: /no test command/ });
+    const fakeBin = mkdtempSync(join(tmpdir(), "mf-claude-"));
+    const withClaude = (version) => {
+        writeFileSync(join(fakeBin, "claude"), `#!/bin/sh\necho "${version} (Claude Code)"\n`, { mode: 0o755 });
+        return run(process.execPath, [MF, "doctor"], undefined, { PATH: `${fakeBin}:${process.env.PATH}` });
+    };
+    test("doctor fails on a Claude Code that ignores onFailure", withClaude("2.1.294"), { code: 1, out: /Claude Code 2\.1\.294 ignores "onFailure"/ });
+    test("doctor accepts Claude Code 2.1.295", withClaude("2.1.295"), { code: 0, out: /Claude Code 2\.1\.295 keeps the gates closed/ });
+    test("doctor accepts a newer minor version", withClaude("2.2.0"), { code: 0, out: /Claude Code 2\.2\.0 keeps/ });
+    rmSync(fakeBin, { recursive: true, force: true });
     const settings = join(REPO, ".claude", "settings.json");
     const open = readFileSync(settings, "utf8");
     writeFileSync(settings, open.replaceAll('"onFailure": "block"', '"onFailure": "continue"'));
@@ -132,6 +141,8 @@ function g1Cases() {
     say("Duyệt");
     test("approve writes the g1 line from the words of the person", run(process.execPath, [MF, "approve", TASK]), { code: 0, out: /approved .* plan [0-9a-f]{12} "Duyệt"[\s\S]*step approve: done(?![\s\S]*new session)/ });
     test("after approve the next step is build", run(process.execPath, [MF, "next", TASK]), { code: 0, out: /"id": "build"/ });
+    const g1Event = readFileSync(join(TASK_DIR, "trail.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).find((e) => e.event === "gate" && e.gate === "G1");
+    results.push({ name: "approve records the approved risk in the trail", ok: g1Event?.risk === "MEDIUM", detail: JSON.stringify(g1Event) });
     for (const f of ["process.json", "trail.jsonl"]) rmSync(join(TASK_DIR, f), { force: true });
     const stateFile = join(TASK_DIR, "state.md");
     const approved = readFileSync(stateFile, "utf8");
@@ -173,15 +184,59 @@ function g1Cases() {
 }
 
 function g2Cases() {
+    // The Skill tool only adds a skill event to the trail of the open task. It never blocks and never asks.
+    const trailFile = join(TASK_DIR, "trail.jsonl");
+    const savedTrail = existsSync(trailFile) ? readFileSync(trailFile, "utf8") : null;
+    const skill = (name) => hook("g2-gate.mjs", { tool_name: "Skill", tool_input: { skill: name } });
+    test("G2 lets a skill run in a task, without output", skill("clarify"), { code: 0, out: /^$/ });
+    const skillEvent = readFileSync(trailFile, "utf8").trim().split("\n").map((l) => JSON.parse(l)).at(-1);
+    results.push({ name: "G2 records the skill in the trail of the task", ok: skillEvent.event === "skill" && skillEvent.skill === "clarify" && skillEvent.task === TASK, detail: JSON.stringify(skillEvent) });
+    git("checkout", "-q", "main");
+    const before = readFileSync(trailFile, "utf8");
+    test("G2 lets a skill run without a task", skill("clarify"), { code: 0, out: /^$/ });
+    results.push({ name: "a skill without a task writes no trail", ok: readFileSync(trailFile, "utf8") === before });
+    git("checkout", "-q", `task/${TASK}`);
+    if (savedTrail === null) rmSync(trailFile);
+    else writeFileSync(trailFile, savedTrail);
     blocked("G2 blocks a force push", shell("git push --force origin task/CR-1"));
     blocked("G2 blocks a push to a protected branch", shell("git push origin main"));
     blocked("G2 blocks a merge on the code host", shell("gh pr merge 12 --squash"));
     blocked("G2 blocks approve --manual from an agent", shell(`node ${MF} approve ${TASK} --manual --words ok`));
     blocked("G2 blocks a g1 line written by the shell", shell(`echo '| g1 | approved x plan y |' >> state.md`));
     blocked("G2 blocks a shell write to human-turn", shell(`echo '{}' > .mindforge/tasks/${TASK}/human-turn`));
+    // trail.jsonl and process.json decide G1 and the approved risk: a write asks the person, a read runs.
+    const T = `.mindforge/tasks/${TASK}`;
+    asked("G2 asks before a shell append to trail.jsonl", shell(`echo '{"event":"close"}' >> ${T}/trail.jsonl`));
+    asked("G2 asks before a shell delete of trail.jsonl", shell(`rm ${T}/trail.jsonl`));
+    asked("G2 asks before sed -i on process.json", shell(`sed -i '' 's/High/Low/' ${T}/process.json`));
+    asked("G2 asks before a script write to process.json", shell(`python3 -c "open('${T}/process.json','w')"`));
+    test("G2 lets a read of trail.jsonl run", shell(`cat ${T}/trail.jsonl | tail -3`), { code: 0, out: /^$/ });
+    test("G2 lets jq read process.json", shell(`jq .steps ${T}/process.json`), { code: 0, out: /^$/ });
+    test("G2 lets grep read trail.jsonl with a redirect of errors", shell(`grep close ${T}/trail.jsonl 2>/dev/null`), { code: 0, out: /^$/ });
+    test("G2 lets sed print process.json", shell(`sed -n 1,5p ${T}/process.json`), { code: 0, out: /^$/ });
+    asked("G2 asks before mf output goes into trail.jsonl", shell(`node ${MF} next ${TASK} > ${T}/trail.jsonl`));
+    test("G2 lets mf.mjs run with the file names", shell(`node ${MF} next ${TASK} > /dev/null; grep close ${T}/trail.jsonl`), { code: 0 });
+    test("G2 on Codex denies a shell write to trail.jsonl", run(process.execPath, [join(HOOKS, "g2-gate.mjs"), "--host", "codex"], JSON.stringify({ cwd: REPO, tool_name: "Bash", tool_input: { command: `echo x >> ${T}/trail.jsonl` } })), { code: 2, out: /only mf\.mjs writes/ });
     asked("G2 asks before a push of the task branch", shell(`git push origin task/${TASK}`));
     asked("G2 asks before a merge request", shell("gh pr create --fill"));
     test("G2 allows a local command without a prompt", shell("git status"), { code: 0, out: /^$/ });
+
+    // The git hooks scan secrets and check G1. An agent must not skip them.
+    blocked("G2 blocks commit --no-verify", shell("git commit --no-verify -m x"));
+    blocked("G2 blocks commit -n", shell("git commit -n -m x"));
+    blocked("G2 blocks commit with -n in a group of options", shell("git commit -anm x"));
+    blocked("G2 blocks commit --no-verify after a cd", shell("cd src && git -C .. commit --no-verify -m x"));
+    blocked("G2 blocks commit --no-verify inside sh -c", shell(`sh -c "git commit --no-verify -m x"`));
+    blocked("G2 blocks push --no-verify", shell(`git push --no-verify origin task/${TASK}`));
+    blocked("G2 blocks merge --no-verify", shell("git merge --no-verify main"));
+    blocked("G2 blocks a hooksPath override for one command", shell("git -c core.hooksPath=/dev/null commit -m x"));
+    blocked("G2 blocks a change of core.hooksPath", shell("git config core.hooksPath /tmp/none"));
+    blocked("G2 blocks an unset of core.hooksPath", shell("git config --unset core.hooksPath"));
+    allowed("G2 allows -n inside a commit message", shell(`git commit -m "fix the -n flag"`));
+    allowed("G2 allows commit -am", shell("git commit -am x"));
+    allowed("G2 allows commit -m with a value that starts with n", shell("git commit -mnew"));
+    allowed("G2 allows merge -n (no stat)", shell("git merge -n main"));
+    allowed("G2 allows a read of core.hooksPath", shell("git config --get core.hooksPath"));
 }
 
 function lensPolicyCases() {
@@ -329,7 +384,8 @@ function mindforgeSourceCases() {
         }
         file(".mindforge/harness/core/sources/mindforge.md", /^(?![\s\S]*get_gate)[\s\S]*start_work[\s\S]*propose_finding/);
         // Only an adapter with a checked review tool names it. The core stays tool neutral (P4).
-        file(".claude/rules/mindforge-harness.md", /skill `code-review` once with the range[\s\S]*without `--fix` or `--comment`/);
+        file(".claude/rules/mindforge-harness.md", /step `review` uses `mf-reviewer`\. If the person asks for a code review, run the skill `code-review` once with the range[\s\S]*without `--fix` or `--comment`/);
+        file(".claude/settings.json", /"Bash\(git push origin master:\*\)"/);
         file("AGENTS.md", /^(?![\s\S]*code-review)/);
         file(".mindforge/harness/core/flows/dev.md", /^(?![\s\S]*code-review)[\s\S]*Run `mf-reviewer` with the job `requirements` on the final code/);
         // The reviewer gets only the diff and the plan, so it must not load the flow, the lenses, or the project rules.
@@ -398,6 +454,8 @@ function coexistCases() {
         check("install");
         test("doctor fails if the reviewer is a team file", mf("doctor"), { code: 1, out: /mf-reviewer\.md is not the harness file/ });
         allowed("upgrade exits 0", mf("upgrade"));
+        const g2Entries = JSON.parse(get(".claude/settings.json")).hooks.PreToolUse.filter((e) => JSON.stringify(e).includes("g2-gate.mjs"));
+        kept("upgrade keeps one G2 entry, with the Skill matcher", g2Entries.length === 1 && g2Entries[0].matcher === "Bash|mcp__.*|Skill");
         check("upgrade");
         // A harness file of an older version still gets the new text.
         put(".claude/agents/mf-reviewer.md", "You are the reviewer of the Mindforge harness. Old text.\n");
@@ -478,6 +536,9 @@ function sessionStartCases() {
         mkdirSync(join(app, ".mindforge", "tasks", "123"), { recursive: true });
         writeFileSync(join(app, ".mindforge", "tasks", "123", "state.md"), "| stage | design |\n");
         test("the mindforge source keeps the local anchor", start("compact"), { code: 0, out: /^(?![\s\S]*get_g)[\s\S]*Task 123[\s\S]*kernel\.md/ });
+        test("a task without process.json still gets the lens index", start("compact"), { code: 0, out: /Harness lenses/ });
+        writeFileSync(join(app, ".mindforge", "tasks", "123", "process.json"), "{}\n");
+        test("a task of the runtime gets no lens index: mf next gives the lenses", start("compact"), { code: 0, out: /^(?![\s\S]*Harness lenses)[\s\S]*Task 123/ });
         profile("prompt", "none");
         test("the prompt source keeps the local anchor", start("compact"), { code: 0, out: /^(?![\s\S]*get_g)[\s\S]*Task 123[\s\S]*kernel\.md/ });
         for (let i = 1; i <= 8; i++) {
@@ -710,6 +771,15 @@ function ciCases() {
     git("add", "src/app.js");
     git("commit", "-q", "--no-verify", "-m", "no plan", "-m", "Task: CR-9");
     test("ci fails a task with no G1", ci(), { code: 1, out: /CR-9 without a Plan trailer/ });
+
+    // A Plan line that the author writes is not a G1 proof. commit-msg removes it when the task has no valid G1.
+    const msg = join(REPO, ".git", "MF_TEST_PLAN_MSG");
+    writeFileSync(msg, "forged\n\nPlan: a body line stays.\n\nPlan: 0123456789ab\nTask: CR-9\n");
+    allowed("commit-msg runs on a task with no G1", run(process.execPath, [join(HOOKS, "git", "commit-msg.mjs"), msg]));
+    const forged = readFileSync(msg, "utf8");
+    const trailers = git("interpret-trailers", "--parse", msg).out;
+    results.push({ name: "commit-msg removes a hand-written Plan trailer without G1", ok: !/^Plan:/m.test(trailers) && /^Task: CR-9$/m.test(trailers) && /^Plan: a body line stays\.$/m.test(forged), detail: forged.replaceAll("\n", "|") });
+    rmSync(msg);
     git("checkout", "-q", `task/${TASK}`);
 }
 
@@ -974,11 +1044,29 @@ function runtimeCases() {
     writeProjectFile({ ...saved, commands: { ...saved.commands, lint: "echo lint-broken; exit 3" } });
     writeFileSync(join(dir, "trail.jsonl"), ["start", "plan"].map((step) => JSON.stringify({ at, task: code, event: "step", step })).concat(JSON.stringify({ at, task: code, event: "gate", step: "approve", gate: "G1" })).join("\n") + "\n");
     test("done build refuses a failed project command", mf("done", code, "build"), { code: 1, out: /lint \(exit 3\)[\s\S]*lint-broken/ });
+    // An E2E check of the project, bound to build (install.md §5): no new mechanism, the checks of the overlay.
+    writeProjectFile({ ...saved, checks: { ...saved.checks, e2e: "echo e2e-broken; exit 4" }, slots: { ...saved.slots, build: { checks: ["e2e"] } } });
+    // The task keeps the process of its start, so a check that the manifest adds later does not run for it.
+    test("a check added after the start does not run for the task", mf("check", code, "build"), { code: 0, out: /^(?![\s\S]*e2e)/ });
+    const processFile = join(dir, "process.json");
+    const savedProcess = readFileSync(processFile, "utf8");
+    const started = JSON.parse(savedProcess);
+    started.checks = { ...started.checks, e2e: "echo e2e-broken; exit 4" };
+    started.steps.find((st) => st.id === "build").checks = [...(started.steps.find((st) => st.id === "build").checks ?? []), "e2e"];
+    writeFileSync(processFile, JSON.stringify(started));
+    test("done build refuses a failed E2E check of the project", mf("done", code, "build"), { code: 1, out: /e2e \(exit 4\)[\s\S]*e2e-broken/ });
+    writeFileSync(processFile, savedProcess);
+    const e2eEvent = readFileSync(join(dir, "trail.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((e) => e.event === "check").at(-1);
+    results.push({ name: "the trail keeps the exit code of the E2E check", ok: e2eEvent?.check === "e2e" && e2eEvent.exit === 4 && e2eEvent.step === "build", detail: JSON.stringify(e2eEvent) });
     writeProjectFile(saved);
     const events = [["step", "start"], ["step", "plan"], ["gate", "approve"], ["step", "build"]];
     writeFileSync(join(dir, "trail.jsonl"), events.map(([event, step]) => JSON.stringify({ at, task: code, event, step, ...(event === "gate" ? { gate: "G1" } : {}) })).join("\n") + "\n");
     test("a Low task goes from build to deliver", mf("next", code), { code: 0, out: /"id": "deliver"[\s\S]*"skipped": \[\s*"review",\s*"accept",\s*"evidence"\s*\]/ });
     test("next gives the part of the flow for the step", mf("next", code), { code: 0, out: /"guide": "1\. If `mr\.md` does not exist/ });
+    const lowTrail = readFileSync(join(dir, "trail.jsonl"), "utf8");
+    writeFileSync(join(dir, "trail.jsonl"), lowTrail.replace('"gate":"G1"', '"gate":"G1","risk":"HIGH"'));
+    test("a risk lowered in state.md after G1 does not skip review", mf("next", code), { code: 0, out: /"id": "review"/ });
+    writeFileSync(join(dir, "trail.jsonl"), lowTrail);
 
     stepContextCases(mf, code, dir);
 
@@ -1012,6 +1100,59 @@ function runtimeCases() {
     accept(["| Requirement: Pay | DONE | src/pay.js:3 | |", "| Requirement: Refund | partial (HIGH) | no test for zero | add the test |"]);
     test("accept lets the person decide a partial row at G2", mf("done", code, "accept"), { code: 0, out: /"id": "evidence"[\s\S]*"guide": / });
     git("checkout", "-q", `task/${TASK}`);
+}
+
+// A task ends only when the runtime closes it: after the last step of its process, project steps included.
+// The agent can edit the stage row of state.md, so the gates read the trail.
+function endedCases() {
+    const mf = (...args) => run(process.execPath, [MF, ...args]);
+    const code = "CR-6";
+    const dir = join(REPO, ".mindforge", "tasks", code);
+    const saved = readProjectFile();
+    writeProjectFile({ ...saved, insert_after: { deliver: [{ id: "notify-qa", kind: "default", gives: ["qa-note"], judged_by: "person" }] } });
+    git("checkout", "-q", "main");
+    test("start a task with a project step after deliver", mf("start", code), { code: 0, out: /"branch": "task\/CR-6"/ });
+    test("G1 blocks a product edit of a started task without state.md", edit("src/app.js"), { code: 2, out: /CR-6 is started, but [^ ]*state\.md is missing/ });
+    allowed("G1 allows the first write of state.md", edit(`.mindforge/tasks/${code}/state.md`));
+    writeFileSync(join(REPO, "src", "app.js"), "export const a = 60;\n");
+    git("add", "src/app.js");
+    test("pre-commit blocks a product file of a started task without state.md", git("commit", "-q", "-m", "too early"), { code: 1, out: /state\.md is missing/ });
+    git("reset", "-q", "HEAD", "src/app.js");
+    git("checkout", "-q", "--", "src/app.js");
+    const state = (stage) => writeFileSync(join(dir, "state.md"), `# State — ${code}\n\n| Key | Value |\n| --- | --- |\n| task | ${code} |\n| stage | ${stage} |\n| risk | Low |\n| g1 | |\n| lenses | security |\n`);
+    state("build");
+    const at = new Date().toISOString();
+    const events = [["step", "start"], ["step", "plan"], ["gate", "approve", "G1"], ["step", "build"], ["gate", "deliver", "G2"]];
+    writeFileSync(join(dir, "trail.jsonl"), readFileSync(join(dir, "trail.jsonl"), "utf8") + events.map(([event, step, gate]) => `${JSON.stringify({ at, task: code, event, step, ...(gate ? { gate } : {}) })}\n`).join(""));
+    test("next gives the project step after deliver", mf("next", code), { code: 0, out: /"id": "notify-qa"/ });
+
+    state("DELIVERED");
+    blocked("G1 ignores a DELIVERED stage that the agent writes", edit("src/app.js"));
+    writeFileSync(join(REPO, "src", "app.js"), "export const a = 6;\n");
+    git("add", "src/app.js");
+    test("pre-commit ignores a DELIVERED stage that the agent writes", git("commit", "-q", "-m", "after fake delivery"), { code: 1, out: /G1/ });
+    git("reset", "-q", "HEAD", "src/app.js");
+    git("checkout", "-q", "--", "src/app.js");
+    test("session start still lists a task with a fake DELIVERED stage", (git("checkout", "-q", "main"), hook("session-start.mjs", { hook_event_name: "SessionStart", source: "startup" })), { code: 0, out: /CR-6 on task\/CR-6/ });
+    git("checkout", "-q", `task/${code}`);
+
+    test("done of the project step closes the task", mf("done", code, "notify-qa", "--proof", "QA has the build"), { code: 0 });
+    const last = readFileSync(join(dir, "trail.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).at(-1);
+    results.push({ name: "the runtime writes close after the project step", ok: last.event === "close" && last.outcome === "done", detail: JSON.stringify(last) });
+    allowed("G1 allows an edit after the runtime closed the task", edit("src/app.js"));
+
+    test("return after the close opens the task again", mf("return", code, "code"), { code: 0, out: /"id": "build"/ });
+    blocked("G1 blocks again after a return", edit("src/app.js"));
+
+    // A task from a harness before the runtime has no trail and no process.json. Its stage row still counts.
+    rmSync(join(dir, "trail.jsonl"));
+    rmSync(join(dir, "process.json"));
+    state("DELIVERED");
+    allowed("G1 reads the stage row of a task from before the runtime", edit("src/app.js"));
+
+    git("checkout", "-q", `task/${TASK}`);
+    rmSync(dir, { recursive: true, force: true });
+    writeProjectFile(saved);
 }
 
 function gitHookCases() {
@@ -1083,6 +1224,7 @@ try {
     ciTrustCases();
     escalateCases();
     runtimeCases();
+    endedCases();
     gitHookCases();
 } finally {
     rmSync(HOME, { recursive: true, force: true });

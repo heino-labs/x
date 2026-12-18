@@ -8,7 +8,7 @@ For a task (a code like `CR-12`, or "run the harness on …"), follow the harnes
 - Read `.mindforge/harness/core/kernel.md`. Follow its load order (§5). The K and C codes below apply only here.
 - Start: `/mindforge-task CR-12`, or say "Run the harness on CR-12". Resume: "Resume CR-12".
 - During the task, do not save task facts or decisions to your own memory. They go to the task files.
-- Code review, if the workflow asks for one: run the skill `code-review` once with the range `<start>..<head>`, without `--fix` or `--comment`. The start is the merge base, or the end of a checked one-command commit.
+- The step `review` uses `mf-reviewer`. If the person asks for a code review, run the skill `code-review` once with the range `<start>..<head>`, without `--fix` or `--comment`. The start is the merge base, or the end of a checked one-command commit.
 - In a task, commit on `task/<TASK>` after each green step. Do not ask. Only G1 and actions that leave the machine need the person.
 - The harness controls the process. This file and the other project rules still decide how to write code.
 

@@ -3,14 +3,18 @@
 // Tools: Claude Code and Codex CLI (`--host codex`).
 // A permission pattern matches the command text only. This hook reads the command, so another spelling does not avoid it.
 //
-// It denies (exit 2) in every mode: force push, push to a protected branch, merge on the code host, print of the code host token.
+// It denies (exit 2) in every mode: force push, push to a protected branch, merge on the code host, print of the code host token,
+// and a git command that skips the git hooks (`--no-verify`, `commit -n`, a change of `core.hooksPath`).
 // It asks (JSON output): other pushes, code host writes, network writes, Mindforge MCP write tools.
 // An indirect command, such as a script or an alias, can still avoid it. The git hooks and the code host stay the hard stop.
 // The tool permissions and sandbox protect secret files. This hook does not check them.
+// On the Skill tool of Claude Code, it only adds a `skill` event to the trail of the open task, and never blocks.
 // Codex CLI cannot ask from a hook, so `--host codex` exits 0 without output.
 // The Codex adapter asks through `.codex/rules/` and MCP `approval_mode` instead.
 
-import { currentBranch, hasProject, isOpen, projectRoot, protectedBranches, readInput, readProject } from "./lib.mjs";
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
+import { currentBranch, hasProject, isOpen, projectRoot, protectedBranches, readInput, readProject, readTask, taskEnded, taskOfBranch } from "./lib.mjs";
 
 // `approve_plan` records the Yes of the person, so only the person can confirm it.
 const MCP_WRITE_TOOLS = /^mcp__.+__(approve_plan|report_review|report_result|propose_finding)$/;
@@ -19,6 +23,10 @@ const PREFIX_WORDS = new Set(["env", "sudo", "nohup", "time", "command", "exec"]
 const GIT_GLOBAL_WITH_VALUE = new Set(["-C", "-c", "--git-dir", "--work-tree", "--namespace"]);
 const PUSH_WITH_VALUE = new Set(["-o", "--push-option", "--repo", "--receive-pack", "--exec"]);
 const PUSH_DENY_FLAGS = /^(-f|--force|--force-with-lease(=.*)?|--force-if-includes|--mirror|--all|-[a-zA-Z]*f[a-zA-Z]*)$/;
+// Short options of `git commit` that take a value. In a group such as `-am`, the rest of the word after one of them is its value.
+const COMMIT_VALUE_SHORT = "mFCctSu";
+const COMMIT_VALUE_LONG = new Set(["--message", "--file", "--author", "--date", "--template", "--reuse-message", "--reedit-message", "--fixup", "--squash", "--trailer", "--cleanup"]);
+const SKIP_HOOKS = { kind: "deny", reason: "K-11, K-03: \"--no-verify\" skips the git hooks: the secret scan and the G1 check. Fix the cause. A person decides about a false match in their own terminal." };
 const HOST_READ_ACTIONS = new Set(["view", "list", "ls", "status", "diff", "checks", "browse", "clone"]);
 const API_WRITE_FLAGS = /^(-f|-F|--field|--raw-field|--input)$/;
 const CURL_WRITE_FLAGS = /^(-d|--data.*|-F|--form.*|-T|--upload-file|--json|--post-data|--post-file|--body-data|--body-file)$/;
@@ -79,6 +87,38 @@ function checkPush(args, dir, protectedSet) {
     return { kind: "ask", reason: "G2 (K-05): a push is an external action. Approve this exact commit and target." };
 }
 
+/**
+ * True if a git command skips the git hooks: `--no-verify` on commit, merge, or push, and `-n` on commit.
+ * `git merge -n` means `--no-stat`, so only commit reads `-n`.
+ */
+function skipsHooks(sub, args) {
+    for (let i = 0; i < args.length; i++) {
+        const arg = args[i];
+        if (arg === "--") return false;
+        if (arg === "--no-verify") return true;
+        if (sub !== "commit") continue;
+        if (COMMIT_VALUE_LONG.has(arg)) {
+            i++;
+            continue;
+        }
+        if (!/^-[^-]/.test(arg)) continue;
+        for (const [at, ch] of [...arg.slice(1)].entries()) {
+            if (ch === "n") return true;
+            if (COMMIT_VALUE_SHORT.includes(ch)) {
+                if (at === arg.length - 2 && "mFCct".includes(ch)) i++;
+                break;
+            }
+        }
+    }
+    return false;
+}
+
+/** A change of `core.hooksPath` turns the git hooks off. Reading it is allowed. */
+function changesHooksPath(sub, args) {
+    if (sub !== "config" || !args.some((a) => /^core\.hookspath$/i.test(a))) return false;
+    return !args.some((a) => ["--get", "--get-all", "--get-regexp", "-l", "--list", "--show-origin", "get"].includes(a));
+}
+
 function checkCodeHost(tokens) {
     const [cli, group, action] = tokens;
     if (action === "merge" && (group === "pr" || group === "mr")) return { kind: "deny", reason: "K-06: do not merge on the code host. A person merges." };
@@ -112,8 +152,16 @@ function checkRecords(tokens, segment) {
     if (/\bmf\.mjs\b/.test(segment) && tokens.includes("approve") && tokens.includes("--manual")) {
         return { kind: "deny", reason: "K-03: \"approve --manual\" is for a person in a terminal. Ask the person, then run approve without --manual." };
     }
-    if (/human-turn/.test(segment) && /(>|\btee\b|\bsed\b|\bcp\b|\bmv\b|\brm\b|\btouch\b|\bnode\b|\bpython)/.test(segment)) {
+    const writes = /(>|\btee\b|\bsed\b|\bcp\b|\bmv\b|\brm\b|\btouch\b|\btruncate\b|\bnode\b|\bpython|\bperl\b)/.test(segment);
+    if (/human-turn/.test(segment) && writes) {
         return { kind: "deny", reason: "K-03: only the human-turn hook writes the human-turn file." };
+    }
+    // The trail says if the task is closed and which risk G1 approved. A person may still allow a repair.
+    const record = /(trail\.jsonl|process\.json)\b/;
+    const recordWrite = /(>>?|\btee\b(\s+-a)?)\s*\S*(trail\.jsonl|process\.json)\b/.test(segment)
+        || (record.test(segment) && (/\b(cp|mv|rm|touch|truncate|dd|node|python\d?|perl)\b/.test(segment) || /\bsed\b[^|]*\s-i/.test(segment)));
+    if (recordWrite) {
+        return { kind: "ask", strict: true, reason: "K-03: only mf.mjs writes trail.jsonl and process.json. They decide G1 and the approved risk. Allow only a repair that you asked for." };
     }
     return { kind: "none" };
 }
@@ -131,11 +179,16 @@ function checkSegment(segment, ctx) {
     if (tokens[0] === "git") {
         let i = 1;
         let dir = ctx.cwd;
+        let hooksOff = false;
         while (i < tokens.length && tokens[i].startsWith("-")) {
             if (tokens[i] === "-C") dir = tokens[i + 1] ?? dir;
+            if (tokens[i] === "-c" && /^core\.hookspath=/i.test(tokens[i + 1] ?? "")) hooksOff = true;
             i += GIT_GLOBAL_WITH_VALUE.has(tokens[i]) ? 2 : 1;
         }
-        if (tokens[i] === "push") result = decide(result, checkPush(tokens.slice(i + 1), dir, ctx.protectedSet));
+        const [sub, args] = [tokens[i], tokens.slice(i + 1)];
+        if (hooksOff || changesHooksPath(sub, args)) result = decide(result, { kind: "deny", reason: "K-11, K-03: a change of core.hooksPath turns the git hooks off." });
+        if (skipsHooks(sub, args)) result = decide(result, SKIP_HOOKS);
+        if (sub === "push") result = decide(result, checkPush(args, dir, ctx.protectedSet));
     } else if (tokens[0] === "gh" || tokens[0] === "glab") {
         result = decide(result, checkCodeHost(tokens));
     } else if (tokens[0] === "curl" || tokens[0] === "wget") {
@@ -161,6 +214,20 @@ if (!input) process.exit(0);
 const root = projectRoot(input);
 if (!hasProject(root)) process.exit(0);
 
+// The use of each skill in a task: the data to move a project skill to the company layer (ARCHITECTURE §11).
+if (input.tool_name === "Skill") {
+    try {
+        const skill = String(input.tool_input?.skill ?? "").slice(0, 200);
+        const cwd = input.cwd ?? root;
+        const code = skill ? taskOfBranch(currentBranch(cwd), root, cwd) : null;
+        const t = code ? readTask(root, code) : null;
+        if (t?.stateText && !taskEnded(t)) appendFileSync(join(t.dir, "trail.jsonl"), `${JSON.stringify({ at: new Date().toISOString(), task: code, event: "skill", skill })}\n`);
+    } catch {
+        // A record that fails must not stop the skill.
+    }
+    process.exit(0);
+}
+
 let result = { kind: "none" };
 if (MCP_WRITE_TOOLS.test(input.tool_name ?? "")) {
     result = { kind: "ask", reason: "G2 (K-05): a Mindforge MCP write tool is an external action. Approve this exact content." };
@@ -169,11 +236,13 @@ if (MCP_WRITE_TOOLS.test(input.tool_name ?? "")) {
     result = checkCommand(input.tool_input.command, ctx);
 }
 
+const host = process.argv.includes("--host") ? process.argv[process.argv.indexOf("--host") + 1] : "claude";
+// A host that cannot ask denies a strict ask.
+if (result.kind === "ask" && result.strict && host !== "claude") result = { kind: "deny", reason: result.reason };
 if (result.kind === "deny") {
     process.stderr.write(`G2 gate (${result.reason})\n`);
     process.exit(2);
 }
-const host = process.argv.includes("--host") ? process.argv[process.argv.indexOf("--host") + 1] : "claude";
 if (result.kind === "ask" && host === "claude") {
     process.stdout.write(JSON.stringify({
         hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: result.reason },

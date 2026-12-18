@@ -3,13 +3,13 @@ id: TPL-MR
 kind: template
 artifact: merge request description (draft in .mindforge/tasks/<TASK>/mr.md)
 written_in: evidence, deliver
-version: 0.8.0
+version: 0.9.1
 status: active
 ---
 
 # <TASK>: <short title>
 
-<!-- Risk Low or Medium: write only §Short. Risk High or Critical: write the full form below it. -->
+<!-- Risk Low or Medium: write only §Short. Risk High or Critical: write only the full form below it, without §Short. -->
 
 ## Short
 
@@ -51,9 +51,8 @@ status: active
 <!-- The exit codes of the trail. Git ignores it, so name each check here. -->
 
 - Verdict: <READY \| NOT READY>
-- Passed: <check names> · Coverage: <n>% against <floor>
-- Failed or NOT RUN: <check — exit or reason> \| none
-- Pre-existing failures: <check> \| none
+- Passed: <check names> · Coverage: <n>% against `testing.coverage_floor` \| none
+- Failed or not run: <check — exit or reason — risk> \| none
 - Review: <head SHA> · <n> findings · fixed: <list> · open: <list with the reason> \| none
 
 ## Deviations
@@ -72,10 +71,6 @@ status: active
 <!-- Changes to the project rules, the manifest, or the harness that this task showed (K-20, `deliver`). The person ticks each line to keep. After the merge, one commit applies the ticked lines. -->
 
 - [ ] <source: comment link or file:line> → <rule line, or check command> → <target: AGENTS.md, <dir>/rules/…, or `checks`> \| none
-
-## Not checked
-
-- <what did not run, and the risk>
 
 ## Approvals
 

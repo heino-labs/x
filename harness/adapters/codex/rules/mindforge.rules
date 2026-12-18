@@ -3,9 +3,13 @@
 
 # K-06: no force push, no push to a protected branch, no merge on the code host.
 prefix_rule(pattern = ["git", "push", ["--force", "-f", "--force-with-lease", "--mirror", "--all"]], decision = "forbidden", justification = "K-06: force push is not allowed.")
-prefix_rule(pattern = ["git", "push", "origin", ["main", "develop", "master", "HEAD:main", "HEAD:develop"]], decision = "forbidden", justification = "K-06: push the task branch only.")
+prefix_rule(pattern = ["git", "push", "origin", ["main", "develop", "master", "HEAD:main", "HEAD:develop", "HEAD:master"]], decision = "forbidden", justification = "K-06: push the task branch only.")
 prefix_rule(pattern = ["glab", "mr", "merge"], decision = "forbidden", justification = "K-06: a maintainer merges.")
 prefix_rule(pattern = ["gh", "pr", "merge"], decision = "forbidden", justification = "K-06: a maintainer merges.")
+
+# K-11, K-03: the git hooks scan secrets and check G1. The G2 hook denies the other spellings.
+prefix_rule(pattern = ["git", "commit", ["--no-verify", "-n"]], decision = "forbidden", justification = "K-11: do not skip the git hooks.")
+prefix_rule(pattern = ["git", "push", "--no-verify"], decision = "forbidden", justification = "K-11: do not skip the git hooks.")
 
 # K-05: a person approves each external action.
 prefix_rule(pattern = ["git", "push"], decision = "prompt", justification = "G2 (K-05): approve this push.")

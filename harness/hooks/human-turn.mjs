@@ -14,7 +14,7 @@ if (!prompt) process.exit(0);
 const root = projectRoot(input);
 const code = taskOfBranch(currentBranch(input.cwd ?? root), root, input.cwd ?? root);
 const t = code ? readTask(root, code) : null;
-if (!t?.stateText || taskEnded(t.stateText) || !existsSync(t.dir)) process.exit(0);
+if (!t?.stateText || taskEnded(t) || !existsSync(t.dir)) process.exit(0);
 try {
     writeFileSync(join(t.dir, "human-turn"), `${JSON.stringify({ time: new Date().toISOString(), prompt: prompt.slice(0, 4000) })}\n`);
 } catch {
