@@ -117,8 +117,7 @@ services:
             timeout: 3s
             retries: 3
 
-    # GitHub Sync worker. Opt-in: set COMPOSE_PROFILES=github-sync in .env.
-    # Reaches Java only on the internal network; /internal/* is not proxied by web.
+    # GitHub Sync worker
     github-sync:
         profiles: ["github-sync"]
         build:
@@ -137,8 +136,8 @@ services:
             NO_PROXY: backend,localhost,127.0.0.1
         read_only: true
         tmpfs:
-            - /var/lib/skillhub-github-sync:size=768m,uid=10001,gid=10001,mode=0700
-            - /tmp:size=64m,uid=10001,gid=10001,mode=0700
+            - /var/lib/skillhub-github-sync:size=768m,mode=1777
+            - /tmp:size=64m,mode=1777
         mem_limit: 1536m
         depends_on:
             backend:
