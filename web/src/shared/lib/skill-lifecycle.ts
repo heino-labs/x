@@ -31,3 +31,17 @@ export function hasPendingOwnerPreview(skill: SkillLifecycleCarrier): boolean {
 export function isOwnerPreviewResolution(skill: SkillLifecycleCarrier): boolean {
     return skill.resolutionMode === 'OWNER_PREVIEW' && skill.headlineVersion?.status !== 'PUBLISHED'
 }
+
+/**
+ * Display label for a version. GitHub-synced versions carry a long generated semver
+ * (content digest + ingestion id), so they are shown by their sync revision instead.
+ * Callers keep the raw version in a title or secondary line for traceability.
+ */
+export function formatVersionLabel(
+    version: Pick<SkillLifecycleVersion, 'version' | 'syncRevision'>,
+    t: (key: string, options?: Record<string, unknown>) => string,
+): string {
+    return version.syncRevision != null
+        ? t('review.githubRevisionValue', { count: version.syncRevision })
+        : `v${version.version}`
+}

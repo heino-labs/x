@@ -3,6 +3,7 @@ import { ArrowUpRight, Bookmark, Download, User } from 'lucide-react'
 import type { RecommendedSkill } from '@/api/recommendations'
 import { SkillAvatar } from '@/features/skill/skill-avatar'
 import { formatCompactCount } from '@/shared/lib/number-format'
+import { formatVersionLabel } from '@/shared/lib/skill-lifecycle'
 
 /** Local editorial tint; marketplace cards keep their existing appearance. */
 export function recommendationTone(seed: string) {
@@ -54,7 +55,7 @@ export function RecommendationSkillCard({ skill, onClick }: { skill: Recommended
                     </ul>
                 ) : null}
                 <div className="recommendation-skill-meta">
-                    {version && <span className="font-mono">v{version.version}</span>}
+                    {version && <span className="font-mono" title={`v${version.version}`}>{formatVersionLabel(version, t)}</span>}
                     <span aria-label={t('skillCard.downloads', { value: formatCompactCount(skill.downloadCount) })}>
                         <Download aria-hidden="true" />
                         {formatCompactCount(skill.downloadCount)}

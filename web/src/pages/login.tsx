@@ -94,11 +94,11 @@ export function LoginPage() {
 
     return (
         <AuthShell>
-            <div className="flex flex-col gap-5 animate-fade-up xl:min-h-[calc(100svh-12rem)]">
+            <div className="flex flex-col gap-6 animate-fade-up">
                 <div className="space-y-2">
-                    <p className="text-sm font-medium text-muted-foreground">{t('login.eyebrow')}</p>
-                    <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">{t('login.title')}</h1>
-                    <p className="text-sm text-muted-foreground">{t('login.subtitle')}</p>
+                    <p className="text-sm font-medium text-primary">{t('login.eyebrow')}</p>
+                    <h1 className="text-3xl font-semibold tracking-tight text-foreground">{t('login.title')}</h1>
+                    <p className="text-sm leading-6 text-muted-foreground">{t('login.subtitle')}</p>
                 </div>
 
                 {disabledMessage ? (
@@ -116,14 +116,14 @@ export function LoginPage() {
                     <div
                         role="group"
                         aria-label={t('login.loginMode')}
-                        className="grid grid-cols-2 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-900"
+                        className="grid grid-cols-2 rounded-lg border border-border bg-muted/60 p-1"
                     >
                         <button
                             data-analytics-id="auth.personal.select"
                             type="button"
                             aria-pressed={loginMode === 'personal'}
                             onClick={() => setLoginMode('personal')}
-                            className={`h-11 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 xl:h-10 ${loginMode === 'personal' ? 'bg-sky-100 text-sky-900 dark:bg-sky-900 dark:text-sky-100' : 'text-muted-foreground hover:text-foreground'}`}
+                            className={`h-10 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${loginMode === 'personal' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             {t('login.tabPersonal')}
                         </button>
@@ -132,7 +132,7 @@ export function LoginPage() {
                             type="button"
                             aria-pressed={loginMode === 'organization'}
                             onClick={() => setLoginMode('organization')}
-                            className={`h-11 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 xl:h-10 ${loginMode === 'organization' ? 'bg-sky-100 text-sky-900 dark:bg-sky-900 dark:text-sky-100' : 'text-muted-foreground hover:text-foreground'}`}
+                            className={`h-10 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${loginMode === 'organization' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
                         >
                             {t('login.tabEnterprise')}
                         </button>
@@ -149,7 +149,7 @@ export function LoginPage() {
                                 <div className="relative">
                                     <UserRound
                                         aria-hidden="true"
-                                        className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+                                        className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                                     />
                                     <Input
                                         id="username"
@@ -163,7 +163,7 @@ export function LoginPage() {
                                         }}
                                         placeholder={t('login.usernamePlaceholder')}
                                         aria-invalid={fieldErrors.username ? 'true' : 'false'}
-                                        className="h-11 pl-10 xl:h-10"
+                                        className="h-11 bg-background pl-10"
                                     />
                                 </div>
                                 {fieldErrors.username ? (
@@ -178,7 +178,7 @@ export function LoginPage() {
                                     <Link
                                         data-analytics-id="auth.password.reset.open"
                                         to="/reset-password"
-                                        className="text-sm font-medium text-sky-700 hover:underline dark:text-sky-300"
+                                        className="text-sm font-medium text-primary hover:underline"
                                     >
                                         {t('login.forgotPassword')}
                                     </Link>
@@ -186,7 +186,7 @@ export function LoginPage() {
                                 <div className="relative">
                                     <LockKeyhole
                                         aria-hidden="true"
-                                        className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground"
+                                        className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
                                     />
                                     <Input
                                         id="password"
@@ -200,7 +200,7 @@ export function LoginPage() {
                                             }
                                         }}
                                         placeholder={t('login.passwordPlaceholder')}
-                                        className="h-11 pl-10 pr-12 xl:h-10"
+                                        className="h-11 bg-background pl-10 pr-12"
                                         aria-invalid={fieldErrors.password ? 'true' : 'false'}
                                     />
                                     <button
@@ -222,12 +222,15 @@ export function LoginPage() {
                                 <p className="text-sm text-red-600 dark:text-red-400">{loginMutation.error.message}</p>
                             ) : null}
                             <Button
-                                className="h-11 w-full bg-[#315b86] text-white hover:bg-[#25496d] dark:bg-sky-300 dark:text-sky-950 dark:hover:bg-sky-200 xl:h-10"
+                                className="group h-11 w-full text-sm font-semibold shadow-sm"
                                 disabled={loginMutation.isPending}
                                 type="submit"
                             >
                                 {loginMutation.isPending ? t('login.submitting') : t('login.submit')}
-                                <ArrowRight aria-hidden="true" className="ml-2 h-4 w-4" />
+                                <ArrowRight
+                                    aria-hidden="true"
+                                    className="ml-2 h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none"
+                                />
                             </Button>
                         </form>
                     </div>
@@ -286,14 +289,14 @@ export function LoginPage() {
                             data-analytics-id="auth.register.open"
                             to="/register"
                             search={{ returnTo }}
-                            className="font-medium text-sky-700 hover:underline dark:text-sky-300"
+                            className="font-medium text-primary hover:underline"
                         >
                             {t('login.register')}
                         </Link>
                     </p>
                 ) : null}
 
-                <p className="mt-auto text-center text-xs text-muted-foreground">
+                <p className="border-t border-border pt-5 text-center text-xs leading-5 text-muted-foreground">
                     <Trans
                         t={t}
                         i18nKey="login.agreement"

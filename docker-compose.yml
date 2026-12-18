@@ -74,6 +74,10 @@ services:
             SKILLHUB_COMPANY_USERS_FILE: /opt/company-users/company-users.csv
             SKILLHUB_COMPANY_USERS_PASSWORD: ${SKILLHUB_COMPANY_USERS_PASSWORD:-}
             SKILLHUB_COMPANY_USERS_ADMIN_PASSWORD: ${SKILLHUB_COMPANY_USERS_ADMIN_PASSWORD:-}
+            SKILLHUB_GITHUB_SYNC_SERVICE_TOKENS: ${SKILLHUB_GITHUB_SYNC_SERVICE_TOKENS:-${SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN:-}}
+            SKILLHUB_GITHUB_SYNC_CREDENTIAL_KEYS: ${SKILLHUB_GITHUB_SYNC_CREDENTIAL_KEYS:-}
+            SKILLHUB_GITHUB_SYNC_ACTIVE_CREDENTIAL_KEY_VERSION: ${SKILLHUB_GITHUB_SYNC_ACTIVE_CREDENTIAL_KEY_VERSION:-}
+            SKILLHUB_GITHUB_SYNC_REPOSITORY_CHECK_INTERVAL: ${SKILLHUB_GITHUB_SYNC_REPOSITORY_CHECK_INTERVAL:-PT24H}
         ports:
             - "127.0.0.1:${BACKEND_PORT:-8888}:8888"
         volumes:
@@ -112,6 +116,39 @@ services:
             interval: 10s
             timeout: 3s
             retries: 3
+
+    # GitHub Sync worker. Opt-in: set COMPOSE_PROFILES=github-sync in .env.
+    # Reaches Java only on the internal network; /internal/* is not proxied by web.
+    github-sync:
+        profiles: ["github-sync"]
+        build:
+            context: ./github-sync-go
+        restart: unless-stopped
+        environment:
+            SKILLHUB_GITHUB_SYNC_JAVA_URL: http://backend:8888/internal/github-sync/v1
+            SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN: ${SKILLHUB_GITHUB_SYNC_SERVICE_TOKEN:-}
+            SKILLHUB_GITHUB_SYNC_DISCOVERY_WORKERS: ${SKILLHUB_GITHUB_SYNC_DISCOVERY_WORKERS:-1}
+            SKILLHUB_GITHUB_SYNC_REPOSITORY_WORKERS: ${SKILLHUB_GITHUB_SYNC_REPOSITORY_WORKERS:-1}
+            SKILLHUB_GITHUB_SYNC_MAX_WORKSPACE_BYTES: ${SKILLHUB_GITHUB_SYNC_MAX_WORKSPACE_BYTES:-536870912}
+            SKILLHUB_GITHUB_SYNC_TOTAL_WORKSPACE_BYTES: ${SKILLHUB_GITHUB_SYNC_TOTAL_WORKSPACE_BYTES:-536870912}
+            SKILLHUB_GITHUB_SYNC_MIN_FREE_BYTES: ${SKILLHUB_GITHUB_SYNC_MIN_FREE_BYTES:-134217728}
+            HTTP_PROXY: ${GITHUB_SYNC_HTTP_PROXY:-}
+            HTTPS_PROXY: ${GITHUB_SYNC_HTTPS_PROXY:-}
+            NO_PROXY: backend,localhost,127.0.0.1
+        read_only: true
+        tmpfs:
+            - /var/lib/skillhub-github-sync:size=768m,uid=10001,gid=10001,mode=0700
+            - /tmp:size=64m,uid=10001,gid=10001,mode=0700
+        mem_limit: 1536m
+        depends_on:
+            backend:
+                condition: service_healthy
+        healthcheck:
+            test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8090/health/ready >/dev/null || exit 1"]
+            interval: 15s
+            timeout: 3s
+            retries: 4
+            start_period: 30s
 
     backup:
         image: docker.io/library/postgres:16-alpine

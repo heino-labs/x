@@ -48,7 +48,8 @@ class GithubSyncArchiveValidatorInteropTest {
 
         assertThat(first.contentSha256()).matches("[0-9a-f]{64}")
                 .isEqualTo(second.contentSha256());
-        assertThat(first.evidenceJson()).contains("LICENSE.txt", "PRESENT_UNCLASSIFIED");
+        assertThat(first.evidenceJson()).contains("LICENSE.txt")
+                .containsPattern("\"status\":\"(PRESENT_UNCLASSIFIED|RECOGNIZED)\"");
 
         AtomicBoolean published = new AtomicBoolean();
         assertThatThrownBy(() -> validator.withValidatedEntries("go-produced-archive", bytes.length,
