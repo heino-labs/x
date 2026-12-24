@@ -3,13 +3,12 @@
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { isOpen, lensPolicyProblems, readProject, sectionLines, stateValue, TASKS_IGNORE, taskSource } from "../hooks/lib.mjs";
+import { globRe, isOpen, lensPolicyProblems, readProject, sectionLines, stateValue, TASKS_IGNORE, taskSource } from "../hooks/lib.mjs";
 import { CUSTOM_DIR, PROJECT_FILE, resolveProcess } from "./contracts.mjs";
-import { globRe } from "../hooks/lib.mjs";
 import { POLICY_FILES } from "./runtime.mjs";
 
 const SOURCE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -999,6 +998,42 @@ export async function install(flags, { upgrade = false } = {}) {
     await installProject(resolveRoot(flags), flags, upgrade);
 }
 
+/** The newest release tag of the harness repository, as a version, or null. */
+function latestRelease(url) {
+    const out = spawnSync("git", ["ls-remote", "--tags", "--refs", "--", url, "harness-v*"], { encoding: "utf8", stdio: ["inherit", "pipe", "inherit"], timeout: 60_000 });
+    if (out.status !== 0) throw new Error(`cannot read the releases of ${url}. Nothing changed. Check the network and your Git access.`);
+    const versions = [...out.stdout.matchAll(/refs\/tags\/harness-v(\d+\.\d+\.\d+)$/gm)].map((m) => m[1]);
+    return versions.reduce((best, v) => (best === null || inRange(v, `>${best}`) ? v : best), null);
+}
+
+/**
+ * Upgrade from the copy in the project: get the newest release, and let that release install itself.
+ * Return its exit code, or null if this copy must do the work: it is the newest one, or it is not in the project.
+ */
+export function upgradeFromRelease(flags, args) {
+    const root = resolveRoot(flags);
+    if (SOURCE !== resolve(root, ".mindforge", "harness")) return null;
+    const url = String(typeof flags.from === "string" ? flags.from : safeJson(readText(join(SOURCE, "package.json")) ?? "")?.repository ?? "").replace(/^git\+/, "");
+    if (!url) throw new Error("package.json of the harness has no repository. Give --from <git URL>.");
+    const have = harnessVersion(SOURCE);
+    const latest = latestRelease(url);
+    if (!latest || !inRange(latest, `>${have}`)) {
+        log.step(`${latest ? `${have} is the newest release` : `${url} has no release`}. Only the tool files are refreshed.`);
+        return null;
+    }
+    const tmp = mkdtempSync(join(tmpdir(), "mindforge-harness-"));
+    try {
+        log.step(`get the harness ${latest} (this project has ${have})`);
+        const clone = spawnSync("git", ["-c", "advice.detachedHead=false", "clone", "-q", "--depth", "1", "--branch", `harness-v${latest}`, "--", url, tmp], { stdio: "inherit", timeout: 300_000 });
+        if (clone.status !== 0) throw new Error(`cannot get harness-v${latest} from ${url}. Nothing changed.`);
+        const upgrade = spawnSync(process.execPath, [join(tmp, "bin", "mf.mjs"), ...args], { cwd: root, stdio: "inherit" });
+        if (upgrade.status !== 0 || flags["dry-run"]) return upgrade.status ?? 1;
+        return spawnSync(process.execPath, [join(SOURCE, "bin", "mf.mjs"), "doctor"], { cwd: root, stdio: "inherit" }).status ?? 1;
+    } finally {
+        rmSync(tmp, { recursive: true, force: true });
+    }
+}
+
 async function installProject(root, flags, upgrade) {
     const opts = options(root, flags);
     if (resolve(root) === SOURCE || resolve(root) === resolve(SOURCE, "..")) throw new Error("Run install in a project folder, not in the harness source.");
@@ -1306,7 +1341,7 @@ export const INSTALL_USAGE = `  install --agents A,B [--source prompt|mindforge]
           [--kind maintenance|migration|new|none] [--roles dev] [--packs A,B] [--lang en|vi|ja] [--target BRANCH] [--root DIR] [--dry-run]
                                          Install the harness into a project. Agents: claude, codex.
                                          The default source is prompt. --mcp-url selects the Mindforge source.
-  upgrade [--agents A,B] [--dry-run]     Replace .mindforge/harness with this source, and refresh the adapter files
+  upgrade [--from URL] [--dry-run]       Get the newest release, replace .mindforge/harness, refresh the tool files, and run doctor
   hooks                                  Install the git hooks in this clone (each clone runs it once)
   doctor                                 Check the install: files, task source, tool hooks, git hooks, each tool
   sync [--check]                         Generate the tool skills and agents from .mindforge/custom/skills, .mindforge/custom/agents, and the packs`;

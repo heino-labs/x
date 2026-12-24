@@ -5,7 +5,7 @@
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { resolveProcess } from "./contracts.mjs";
-import { doctor, INSTALL_USAGE, install, installGitHooks, sync } from "./mf-install.mjs";
+import { doctor, INSTALL_USAGE, install, installGitHooks, sync, upgradeFromRelease } from "./mf-install.mjs";
 import { ciCheck, done, escalate, goBack, guided, newSessionAdvice, next, route, runChecks, RuntimeError, start } from "./runtime.mjs";
 import {
     findRoot,
@@ -199,6 +199,8 @@ if (!command || flags.help) fail(command ? 0 : 2, USAGE);
 
 if (command === "install" || command === "upgrade") {
     try {
+        const released = command === "upgrade" ? upgradeFromRelease(flags, process.argv.slice(2)) : null;
+        if (released !== null) process.exit(released);
         await install(flags, { upgrade: command === "upgrade" });
     } catch (err) {
         fail(2, `${command}: ${err.message}`);

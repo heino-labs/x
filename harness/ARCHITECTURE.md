@@ -1,7 +1,7 @@
 ---
 id: ARCHITECTURE
 kind: meta
-version: 1.1.1
+version: 1.2.0
 status: active
 load: never-at-runtime
 ---
@@ -39,6 +39,25 @@ Three ideas hold the design:
 - Do not claim that the local harness cannot be bypassed.
 - Trust comes from outside the change that is judged. A merge request does not choose its rules, its validator, or who can skip them.
 - A task source gives only the task and the spec. The gates stay in the harness for each source.
+
+### 1.2 What makes it effective
+
+The harness is a layer around the AI tools, common to the company. These principles decide what goes into it. A part that serves none of them goes out.
+
+| # | Principle | Why | In the harness |
+| --- | --- | --- | --- |
+| E1 | Correct the process first, then add AI. | An AI tool makes the strong and the weak parts of a team larger. | `doctor`, and the ready list in `ROLLOUT.md` §2.1 |
+| E2 | Small changes. | A small change is easy to review and easy to revert. | Op limits, approved files |
+| E3 | The depth follows the risk. | If each change gets the same review, the review becomes the bottleneck. | Op or Task, risk, floors |
+| E4 | Spend the time of people where judgment counts. | People who confirm many prompts stop to read them. | One approval of the plan, one review of the merge |
+| E5 | Guide before the work, check after it. | With only guides, no one knows if they work. With only checks, the same mistake comes back. | Skills and lenses guide. `mf done`, hooks, and CI check. |
+| E6 | A hard rule is a check, not a sentence. | A model can miss a sentence. An exit code does not depend on the model. | Hooks, `mf ci`, code host |
+| E7 | Give a short map, not a manual. | Too much context hides the task, and old text misleads. | Kernel budget, load by step and path |
+| E8 | The writer does not judge its own work. | A fresh context finds what the writer did not see. | `review` and `accept` in a fresh context |
+| E9 | Measure. Do not trust the feeling. | People can feel faster and be slower. | `ROLLOUT.md` §3. [Target] No command collects the numbers. |
+| E10 | Remove what the tools now do. | A rule for an old model can limit a new one. | §2.2, `ROLLOUT.md` §5 |
+
+`ROLLOUT.md` tells how a company starts: the roles, the stages, the numbers, and when to stop.
 
 ## 2. Operating model
 
@@ -529,6 +548,7 @@ The kernel holds the invariants of every work type. The agent loads it in each t
 | Runtime | [Now] `start`, `route`, `next`, `check`, `done`, `return`, `escalate`, `ci`, plus `approve`, `gate-check` | — |
 | Trail | [Now] `trail.jsonl` with the definition hash, the `Task:` trailer | The server reads the trail |
 | Gates | [Now] One meaning for each gate (§5) | — |
+| Measures (§1.2 E9) | `ROLLOUT.md` §3 names the numbers and their sources | No pilot has measured this version. The last measure is of version 0.10 (§4.2). |
 | Task source | `prompt`, `mindforge` | The task package as a written contract |
 | Project part | [Now] `.mindforge/project.json`: slots, inserts, rules, floors | — |
 | Zones (§6.2) | [Now] `harness/`, `custom/`, `project.json`, `mf sync` | The hash check of `harness/`, the `mf-` prefix |

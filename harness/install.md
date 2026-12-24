@@ -8,14 +8,16 @@ load: never-at-runtime
 
 # Install
 
+For the first project of a company, read `ROLLOUT.md` §1 and §2 first.
+
 ## 1. Get the harness
 
 Each release is a git tag `harness-v<version>` in the repository that holds `harness/`. The tag commit holds only the harness folder (`tools/release.sh`). Node 18 or later.
 
 ```bash
 # H = the git URL of that repository and the tag, for example:
-H="git+https://github.com/heino-labs/x.git#harness-v0.14.0"
-# H="git+https://gitlab.example.local/<group>/x.git#harness-v0.14.0"   (a self-hosted GitLab)
+H="git+https://github.com/heino-labs/x.git#harness-v0.15.0"
+# H="git+https://gitlab.example.local/<group>/x.git#harness-v0.15.0"   (a self-hosted GitLab)
 npx --yes "$H" install ...   # runs the command mindforge-harness of that version
 ```
 
@@ -95,12 +97,20 @@ A shared skill can help inside a step, but it does not bring its own steps. Do n
 
 ## 4. Upgrade
 
+One person in each project does this on a new branch:
+
 ```bash
-npx --yes "$H" upgrade         # H names the new tag. Replaces .mindforge/harness, refreshes the tool files, keeps the manifest
-node .mindforge/harness/bin/mf.mjs doctor
+node .mindforge/harness/bin/mf.mjs upgrade
 ```
 
-### 4a. Weekly upgrade in CI
+The command gets the newest release, replaces `.mindforge/harness`, refreshes the tool files, and runs `doctor`. It keeps `custom/` and your values in the manifest. `--dry-run` shows the changes and writes nothing.
+
+Then commit the changes and merge them through a merge request. The other developers only run `git pull`.
+
+- The release comes from `repository` in `.mindforge/harness/package.json`. For another Git server, give `--from <git URL>`.
+- A copy that does not have this command yet, or a fixed version: `npx --yes "$H" upgrade`, where `H` names the tag (§1). Then run `doctor`.
+
+### 4a. Optional: weekly upgrade in CI
 
 The job looks for a newer `harness-v<version>` tag. If there is one, it runs `upgrade` and `doctor`, then opens a merge request. A person reviews and merges it.
 

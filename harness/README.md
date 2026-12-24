@@ -1,7 +1,7 @@
 ---
 id: README
 kind: meta
-version: 0.14.0
+version: 0.15.0
 status: active
 load: never-at-runtime
 ---
@@ -14,7 +14,12 @@ The company workflow for AI coding tools: Claude Code, Codex CLI, and others. It
 - The harness gives the order of the work, the gates, the evidence, and the triggers for each concern (lenses).
 - The project keeps its own rules. The harness lists them and loads them by path and step.
 
-The target design is in `ARCHITECTURE.md`.
+| To | Read |
+| --- | --- |
+| Start with AI tools in the company | `ROLLOUT.md` |
+| Install the harness in one project | `install.md` |
+| Know why it is built this way | `ARCHITECTURE.md` §1.2 |
+| Change a file of the harness | `SPEC.md` |
 
 ## Layers
 
@@ -45,7 +50,7 @@ harness/
 ├── bin/                   mf.mjs (CLI, sync) · runtime.mjs (start, route, next, done, escalate, ci) · contracts.mjs (validator, resolver) · mf-install.mjs (install, upgrade, hooks, doctor)
 ├── tools/check.mjs        maintainer check of the text (not copied into projects)
 ├── tools/test-hooks.mjs   maintainer test of the gates in a temporary repository
-├── ARCHITECTURE.md · SPEC.md · install.md · CHANGELOG.md · package.json
+├── ARCHITECTURE.md · SPEC.md · ROLLOUT.md · install.md · CHANGELOG.md · package.json
 ```
 
 ## Flow: dev
@@ -75,7 +80,7 @@ side flows: findings (WHAT questions) · resync (new baseline, moved target, rev
 
 ## Status
 
-Version 0.14.0. The gaps are in `ARCHITECTURE.md` §15.
+Version 0.15.0. The gaps are in `ARCHITECTURE.md` §15.
 
 | Gap | Effect | Plan |
 | --- | --- | --- |
