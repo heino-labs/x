@@ -511,7 +511,7 @@ export function lensIndex(root) {
     return lines;
 }
 
-const esc = (s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+export const esc = (s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * A path glob as a regular expression. The hooks, the runtime, and CI all use it, so one pattern has one meaning.

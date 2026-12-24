@@ -7,7 +7,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writ
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadSchemas, resolveProcess, validate } from "./contracts.mjs";
-import { BEFORE_G1, decisionLenses, escalatedFromKey, filesBelow, g1Problems, globRe, lensRows, matchesEntry, pinProject, PLAN_REQUIRED, planBundle, planHash, planPathOf, protectedBranches, readApprovedFiles, readinessProblems, readProject, readRepositoryRows, readTask, requiredLenses, scopesOverlap, stateValue, taskBranch, taskKey, taskOfBranch } from "../hooks/lib.mjs";
+import { BEFORE_G1, decisionLenses, esc, escalatedFromKey, filesBelow, g1Problems, globRe, lensRows, matchesEntry, pinProject, PLAN_REQUIRED, planBundle, planHash, planPathOf, protectedBranches, readApprovedFiles, readinessProblems, readProject, readRepositoryRows, readTask, requiredLenses, scopesOverlap, stateValue, taskBranch, taskKey, taskOfBranch } from "../hooks/lib.mjs";
 
 // In CI, this is the copy of the target branch, not of the merge request.
 const HARNESS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -38,8 +38,6 @@ function tryGit(dir, args) {
         return null;
     }
 }
-
-const esc = (s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
 
 function taskDir(root, code) {
     return join(root, ".mindforge", "tasks", code);

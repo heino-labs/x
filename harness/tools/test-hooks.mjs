@@ -615,6 +615,53 @@ function manyProjectCases() {
     }
 }
 
+// `upgrade` from the copy in the project gets the newest release. A local git repository stands in for the code host.
+function releaseCases() {
+    const base = mkdtempSync(join(tmpdir(), "mf-release-"));
+    const [dir, releases, empty] = ["app", "releases", "empty"].map((name) => join(base, name));
+    const node = (script, ...args) => {
+        const r = spawnSync(process.execPath, [script, ...args], { cwd: dir, env: { ...ENV, CLAUDE_PROJECT_DIR: dir }, encoding: "utf8", timeout: 60000 });
+        return { code: r.status, out: r.stdout ?? "", err: r.stderr ?? "" };
+    };
+    const upgrade = (...args) => node(join(dir, ".mindforge", "harness", "bin", "mf.mjs"), "upgrade", ...args);
+    const gitIn = (cwd, ...args) => spawnSync("git", args, { cwd, env: ENV, encoding: "utf8" });
+    const ok = (name, value) => test(name, { code: value ? 0 : 1, out: "", err: "" }, { code: 0 });
+    const installed = () => [/^version: (\S+)/m.exec(readFileSync(join(dir, ".mindforge", "harness", "core", "kernel.md"), "utf8"))[1], JSON.parse(readFileSync(join(dir, ".mindforge", "project.json"), "utf8")).harness].join(" ");
+    const release = (version) => {
+        const kernel = join(releases, "core", "kernel.md");
+        writeFileSync(kernel, readFileSync(kernel, "utf8").replace(/^version: .*$/m, `version: ${version}`));
+        gitIn(releases, "add", "-A");
+        gitIn(releases, "commit", "-q", "-m", version);
+        gitIn(releases, "tag", `harness-v${version}`);
+    };
+    try {
+        for (const d of [dir, releases, empty]) {
+            mkdirSync(d);
+            gitIn(d, "init", "-q", "-b", "main");
+        }
+        cpSync(HARNESS, releases, { recursive: true, filter: (src) => ![".git", "node_modules"].includes(basename(src)) });
+        allowed("the project of the release cases installs", node(join(HARNESS, "bin", "mf.mjs"), "install", "--agents", "claude", "--kind", "none", "--target", "main"));
+        const first = installed();
+        const [version] = first.split(" ");
+        mkdirSync(join(dir, ".mindforge", "custom", "skills"), { recursive: true });
+        writeFileSync(join(dir, ".mindforge", "custom", "context.md"), "team text\n");
+        test("upgrade stops if it cannot read the releases", upgrade("--from", join(base, "missing")), { code: 2, out: /cannot read the releases/ });
+        test("upgrade without a release refreshes the tool files only", upgrade("--from", empty), { code: 0, out: /has no release/ });
+        release("0.0.1");
+        test("upgrade does not install an older release", upgrade("--from", releases), { code: 0, out: /is the newest release/ });
+        ok("the version stays without a newer release", installed() === first);
+        release("0.100.0");
+        release("0.99.0");
+        test("upgrade --dry-run names the newest release", upgrade("--from", releases, "--dry-run"), { code: 0, out: /would copy the harness 0\.100\.0/ });
+        ok("upgrade --dry-run changes nothing", installed() === first);
+        test("upgrade installs the newest release and runs doctor", upgrade("--from", releases), { out: new RegExp(`copied the harness 0\\.100\\.0 to .mindforge/harness \\(was ${version.replaceAll(".", "\\.")}\\)[\\s\\S]*G1 and G2 block the call`) });
+        ok("the copy and the manifest have the new version", installed() === "0.100.0 0.100.0");
+        ok("upgrade keeps the files of the project", readFileSync(join(dir, ".mindforge", "custom", "context.md"), "utf8") === "team text\n");
+    } finally {
+        rmSync(base, { recursive: true, force: true });
+    }
+}
+
 /** The project gets the default pack, or the packs of its manifest. A skill of the team stays. */
 function packCases() {
     const base = mkdtempSync(join(tmpdir(), "mf-packs-"));
@@ -1250,6 +1297,7 @@ try {
     taskCodeCases();
     sessionStartCases();
     manyProjectCases();
+    releaseCases();
     packCases();
     preCommitG1Cases();
     ciCases();
