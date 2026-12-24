@@ -2,7 +2,7 @@
 id: FLOW-DEV
 kind: flow
 prefix: D
-version: 2.2.0
+version: 2.2.1
 status: active
 load: on-demand
 role: dev
@@ -22,7 +22,7 @@ risk High or Critical adds: proposal.md · specs/ · design.md · tasks.md · ac
 - Read narrow first: the spec of the task, the code map of the area, then its code. For a wide search, use one read-only sub-agent that returns `file:line` facts.
 - After a change, run `mf.mjs return <TASK> <reason>` (§Returns). Do again only the work that depends on the change.
 - `mf.mjs` means `node .mindforge/harness/bin/mf.mjs`, run from the repository root. Run it without arguments to list its commands. Do not read its source.
-- `mf.mjs start`, `next`, and `done` give the next step with `guide`, its part of this flow, and `context`, the files that it needs (kernel §5). Do not open this flow or the templates yourself.
+- `mf.mjs start`, `next`, and `done` give the next step. Its `guide` is the part of this flow for that step. Its `context` lists the files that the step needs (kernel §5). Do not open this flow or the templates yourself.
 - After a step, run `mf.mjs done <TASK> <step>`. It runs the checks, checks the outputs, and writes the trail. If an output has no file, give `--proof`.
 - Do not copy code, scripts, or command output into task files. The trail keeps the exit codes.
 - A `<!-- -->` comment of a template is an instruction. Do not copy it into the file.
@@ -31,7 +31,10 @@ risk High or Critical adds: proposal.md · specs/ · design.md · tasks.md · ac
 
 1. Get the task package as the task source in `context` says.
 2. If `state.md` exists, read it. Select the mode from the table below.
-3. Run `mf.mjs start <TASK>`. It uses the current branch, or creates `task/<TASK>` on the target branch, and keeps the process of the task. To move a started task to `task/<TASK>`, use `--new`. If it asks about own commits, ask the person, then run it again with `--reuse` or `--new`.
+3. Run `mf.mjs start <TASK>`. It keeps the process of the task.
+   - On the target branch, it creates `task/<TASK>`. On another branch, it uses that branch.
+   - To move a started task to `task/<TASK>`, use `--new`.
+   - If it asks about own commits, ask the person. Then run it again with `--reuse` or `--new`.
 4. Write `state.md` from `core/templates/state.md`. Do not copy the skills and rules that `mf.mjs` lists.
    - Obey the rules, skills, and hooks of the project that the tool loads. Ask only about a conflict, and write it to §Rules (kernel §4).
    - Ignore an override of a rule without the mark `default`. Tell the person.
@@ -50,7 +53,7 @@ If you cannot decide between NEW and REWORK, ask.
 
 Code shows the current behavior. Only the spec and the person decide the required behavior.
 
-1. Read the request and the spec parts that hold behavior. Read `.mindforge/custom/memory/code-map.md` §System and §<area>. If the area has no map, or its code changed after it, map that area in 15 lines or fewer, with `file:line`. The next task uses it.
+1. Read the request and the spec parts that hold behavior. Read `.mindforge/custom/memory/code-map.md` §System and §<area>. If the area has no map, or its code changed after the map, map that area in 15 lines or fewer, with `file:line`. The next task uses it.
 2. Read the code of the current behavior, its callers, and the code that it calls. Find code with the same business rule. Check a code pattern against the spec and the project rules before you follow it.
 3. Select each lens whose `when` in `context` is true. Write them to `lenses` in `state.md`. Open the file of a lens only if its concern has a decision that the code and the project rules do not settle. For a new signal, use L-03.
 4. Run the skill `clarify`. Sort each open item. Use the first row that applies.
@@ -64,7 +67,12 @@ Code shows the current behavior. Only the spec and the person decide the require
 5. Set `risk` in `state.md` by the cost of a mistake, not by the topic. A floor path in the diff makes it High at least.
    - Low: one module, and no change of business behavior.
    - Medium: business logic, money included, that one commit can revert. A new store, or a normal write of the feature to existing records, is Medium.
-   - High: a mistake is hard to revert, or reaches outside the task: a schema change or migration, a script that rewrites existing data, new auth or access rules, an API that other systems call, more repositories. A larger scope alone is not High.
+   - High: a mistake is hard to revert, or its effect reaches outside the task. A larger scope alone is not High. These changes are High:
+     - a schema change or a migration
+     - a script that rewrites existing data
+     - new auth or access rules
+     - an API that other systems call
+     - a change in more than one repository
    - Critical: an irreversible data change, or no rollback on a critical path.
 6. Write `plan.md` from `core/templates/plan.md`.
    - Choose the smallest solution that meets the spec. Use this order: existing code, the platform or an installed dependency, new code. Share code only if it holds the same business rule.
@@ -80,7 +88,7 @@ Code shows the current behavior. Only the spec and the person decide the require
 
 1. Show one screen: the goal and what is out of scope, the questions with your proposals, the decisions and the risk, the approved files.
 2. On the same screen, ask for G1 with the phrase of kernel §3, as a chat message. Say that `duyệt` also accepts each proposal. Do not use a question dialog.
-3. If the person approves, do not change the plan files. Run `mf.mjs approve <TASK>`. It also ends this step. An open answer then means: the proposal.
+3. If the person approves, do not change the plan files. Run `mf.mjs approve <TASK>`. It also ends this step. For each open question, the proposal is then the answer.
 4. If the person gives an answer or a change, write it to §Questions at once, with the exact words. Update the plan, show only the change, and ask for G1 again.
 5. Go on with `build` in the same session.
 
@@ -111,9 +119,9 @@ Code shows the current behavior. Only the spec and the person decide the require
 
 Only for risk High or Critical.
 
-1. Run `mf-reviewer` with the job `requirements` on the final code. If it does not exist, use one fresh sub-agent: is each requirement done (C-07)?
+1. Run `mf-reviewer` with the job `requirements` on the final code. If it does not exist, use one fresh sub-agent (C-07). Ask it if each requirement is done.
 2. Its prompt is the `brief` of `mf.mjs`. Add only how to run the project and what it must not touch. Do not add `state.md` or your summary.
-3. It writes one row or more for each requirement. Each Item starts with the exact name from `specs/`. Correct only a name, not a result. Finish each `NOT_DONE` row in `build`, and check again only that row. Do not ask for G1 again for a `PARTIAL` or `UNPROVEN` row: `mr.md` §Traceability shows it, and the person decides at G2.
+3. It writes one row or more for each requirement. Each Item starts with the exact name from `specs/`. Correct only a name, not a result. Finish each `NOT_DONE` row in `build`, and check again only that row. For a `PARTIAL` or `UNPROVEN` row, do not ask for G1 again. `mr.md` §Traceability shows the row, and the person decides at G2.
 
 ## evidence
 
@@ -123,13 +131,13 @@ Only for risk High or Critical. Write `mr.md` from `core/templates/mr.md`. Remov
 
 1. If `mr.md` does not exist, write its short form (`core/templates/mr.md` §Short).
    - §Decided: each point that the spec did not answer, your choice, and the reason.
-   - §Proposals: a lesson from a correction of the person or a review comment on a project convention. Propose a check first, a text rule only if no check works. Do not change the target in the task (K-20). If none, write `none`.
+   - §Proposals: a lesson from a correction of the person or a review comment on a project convention. Propose a check first. Propose a text rule only if no check works. Do not change the target in the task (K-20). If none, write `none`.
 2. Fetch the target branch. If it moved, go to §Returns.
 3. Push the task branch, and create or update the merge request with `mr.md` (G2). Use `install.md` §Code host commands. The code review of the tool or the code host runs on the merge request.
 4. If the task source takes reports, report the result (G2).
 5. Run `mf.mjs done <TASK> deliver --proof <merge request URL>`.
 
-If the push is rejected, find the cause.
+If the code host rejects the push, find the cause.
 
 ## Findings
 

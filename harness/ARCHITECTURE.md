@@ -1,7 +1,7 @@
 ---
 id: ARCHITECTURE
 kind: meta
-version: 1.1.0
+version: 1.1.1
 status: active
 load: never-at-runtime
 ---
@@ -17,7 +17,7 @@ Labels: **[Now]** exists in the code. **[Target]** is design, not built. §15 ma
 - The harness is the company workflow for AI coding tools. It works with each tool and with a person.
 - The AI tool does the work. The harness holds the order of the work, the gates, the policy, the state, and the evidence.
 - The harness is not an agent. It calls no model. It does not plan.
-- [Target] `mf` is a workflow runtime: a small state machine that reads the process as data.
+- `mf` is a workflow runtime: a small state machine that reads the process as data.
 - The harness does not replace Jira, Redmine, GitLab, an IDE, or an AI tool. It links them to one process.
 
 Three ideas hold the design:
@@ -109,7 +109,7 @@ The harness keeps the process, the policy, the state, and the evidence across to
 | Step order, Op or Task, floors, scope | Harness | All |
 | G1 bound to a plan hash, output contracts, cross-tool trail, lenses | Harness | All |
 
-The native support differs by tool. From vendor docs, December 2026. Only Claude Code is checked live.
+The native support differs by tool. The source is the vendor docs of December 2026. Only the Claude Code column has a live check.
 
 | Capability | Claude Code | Codex | Copilot |
 | --- | --- | --- | --- |
@@ -137,9 +137,11 @@ The native support differs by tool. From vendor docs, December 2026. Only Claude
 - The route comes from measures, after the agent reads the code. Signals: files, changed lines, the readers of the changed thing, and floor paths.
 - A floor is a path that always needs a Task, for example a migration, a schema, auth, or a shared contract. A small diff on a floor is a Task.
 - A floor is an exact path glob that the company or the project writes. It is never a word match.
+- The floors apply to each changed file. Lock files, minified files, and files in `dist/`, `build/`, and `vendor/` do not count for the Op limits. `mf route` and `mf ci` list them in `not_counted`.
 - Default Op limits: 5 files and 100 changed lines. The company sets them. A project can make them smaller, not larger.
 - If the agent sees a floor or a large change before an edit, stop. Open a Task. Do not edit first.
-- If the diff passes the limits after edits, keep the diff. Close the Op as `escalated`. Open a Task on the current branch. The Task runs `plan` on the diff. Edits continue after G1. No commit is made. The task branch keeps the Op branch name in its local git config. commit-msg adds `Escalated-from` to each task commit. CI accepts the commits without `Task:` that are older than the oldest task commit with `Escalated-from`.
+- If the diff passes the limits after edits, keep the diff. Close the Op as `escalated`. Open a Task on the current branch. The Task runs `plan` on the diff. Edits continue after G1.
+- `mf escalate` makes no commit. The task branch keeps the Op branch name in its local git config. commit-msg adds `Escalated-from` to each task commit. CI accepts the commits without `Task:` that are older than the oldest task commit with `Escalated-from`.
 - An Op closes as `done`, `escalated`, or `abandoned`. Only `done` means finished work.
 - The trail of the new Task records the Op that it came from.
 - CI checks the real diff against the route. An Op diff over the limits or on a floor fails with the next action: `mf escalate`.
@@ -155,14 +157,14 @@ This is the company definition of the work type `dev`. A project fills the slots
 2. **One home for each fact.** Each file uses the IDs of the file before it and does not copy its text. A copy drifts, and an agent reads it twice.
 3. **WHAT and HOW are separate files.** The specs say what the system must do. The design and the tasks say how. A reviewer can reject the WHAT before reading the HOW.
 4. **A check, not a sentence, holds each rule that a check can hold.** The hash binds the plan. The hooks block edits outside the plan. The specs and the tests must link both ways.
-5. **Old code is documented one change at a time.** No task writes specs for the full system. Each task writes the delta of the part that it changes, and `mr.md` keeps it. The code map of the area grows the same way.
+5. **Document old code one change at a time.** No task writes specs for the full system. Each task writes the delta of the part that it changes, and `mr.md` keeps it. The code map of the area grows the same way.
 6. **Few tokens, full coverage.** Read narrow first: the spec of the task, the code map of the area, then the code. A wide search goes to one read-only sub-agent that returns `file:line` facts. A skill loads only at its step.
 
-The method comes from three public projects. Only the parts that remove a real failure are used:
+The method comes from three public projects. The harness uses only the parts that remove a real failure:
 
 | Source | Used | Not used |
 | --- | --- | --- |
-| OpenSpec | The file format: proposal, delta specs with scenarios, design, tasks. | The CLI, the `openspec/` folder, and the archive. The change files stay in the git-ignored task folder. |
+| OpenSpec | The file format: proposal, delta specs with scenarios, design, tasks. | The CLI, the `openspec/` folder, and the archive. The change files stay in the task folder. |
 | GitHub Spec Kit | Clarify: a gap scan and 5 questions or fewer. Analyze: a read-only check of the plan. Converge: the code against each requirement. | Research, data model, and contract files. Tasks by user story. |
 | AI-DLC (AWS) | The work kind sets the depth. A map of old code that the next task reuses. An answer such as "maybe" is not an answer. | 33 stages. Agent swarms. A full scan of each repository. |
 
@@ -189,13 +191,13 @@ Why this shape:
 - `review` checks the code and the plan together below High. `accept` and the full record run only where traceability pays.
 - The build goes on in the same session. The approved files hold the plan, so the person can start a new session, but a new session must read the code again.
 
-The traceability chain for High and Critical: requirement → scenario → task (`for:`) → test → result (`evidence/accept.md`) → `mr.md` §Traceability. `plan-check` checks it before G1. `mf done accept` refuses a requirement with no row, and a `missing`, `contradicts`, `partial`, or `not_done` row. `mf done review` refuses an `open` or `plan` finding.
+The traceability chain for High and Critical: requirement → scenario → task (`for:`) → test → result (`evidence/accept.md`) → `mr.md` §Traceability. `plan-check` checks it before G1. `mf done accept` refuses a requirement with no row, and a `missing`, `contradicts`, or `not_done` row. A `PARTIAL` or `UNPROVEN` row goes to `mr.md`, and the person decides at G2. `mf done review` refuses an `open` or `plan` finding.
 
 | Unit | When | Files |
 | --- | --- | --- |
 | Op | Under the Op limits, no floor | None. CI checks the route. |
 | Task, risk Low or Medium | Over the Op limits, no floor | `plan.md` (Low: impact Q1 only), `evidence/review.md` for Medium. 3 or 5 questions or fewer. |
-| Task, risk High or Critical | A floor, a schema, money, auth, or more repositories | All files, `accept`, and `mr.md`. |
+| Task, risk High or Critical | A floor, a schema, new access rules, or more repositories. Money logic that one commit can revert is Medium. | All files, `accept`, and `mr.md`. |
 
 Step rules. The prose of each step is in `core/flows/dev.md`, one section for each step ID. `tools/check.mjs` keeps the sections and the definition in the same order.
 
@@ -222,7 +224,7 @@ Project kinds are company overlays of `dev`:
 
 | Overlay | Effect |
 | --- | --- |
-| maintenance | None. `plan` reads the code of the current behavior. |
+| maintenance | `plan` finds the current behavior and each caller. A defect fix starts with a test. `build` records the failures that exist before the change. |
 | migration | In `plan`: read the old behavior. Adds tests that compare the old and the new system. |
 | new | `plan` skips the scan of existing code. The first task sets the project structure. |
 
@@ -232,16 +234,16 @@ Each gate has one meaning across the harness, the server, and the tools.
 
 | Gate | Meaning | Who approves | Record |
 | --- | --- | --- | --- |
-| G1 | The plan is approved before edits. It binds to the plan hash. | A person. Or a policy: a person with the right sets the rule before, for example LOW risk on `IN_CHARGE`. | The trail records `person` or `policy`, and the policy ID. |
+| G1 | The plan is approved before edits. It binds to the plan hash. | A person. [Target] Or a policy: a person with the right sets the rule before, for example LOW risk on `IN_CHARGE`. | The trail records `person`. [Target] Or `policy`, with the policy ID. |
 | G2 | An action that leaves the machine is approved | A person, for this task | The trail. The tool prompt is the mechanism, not the record. |
 | Evidence gate | The evidence is complete before review | `mf done`, or the server. CI does not see the evidence files, because Git ignores them. | Trail, or server events |
 
-- A policy approval is the only exception to "a person approves the plan". The kernel names it.
+- [Target] A policy approval is the only exception to "a person approves the plan". The kernel and the runtime do not have it yet. K-03 needs a person.
 - G1 accepts only a message that is the approval phrase: `approve` or `duyệt`, with or without `<TASK>`. It also accepts the proposals of the open questions. A message older than the plan does not count.
 - G1 proves that a decision row exists for each required lens. The person judges if the decision is good.
 - An edit outside the approved files needs G1 again.
 - An Op has no G1. Its G2 is the git hooks and the merge request review.
-- [Now] The server, the kernel, and the guides use these names. K-03 names the policy approval.
+- [Now] The kernel and the guides use these names.
 
 ## 6. Layers, packs, and overlays
 
@@ -265,7 +267,7 @@ The resolver merges the layers in order. A later layer wins, with these limits:
 - Two rules with the same `id` are an error.
 - `mf resolve` prints the effective process. `doctor` runs the same checks.
 
-A project writes, changes, and deletes its skills and rules at any time. It binds each one to a slot. The company does not keep a list of them. The company sees them in the resolved process and in the trail.
+A project adds, changes, and removes its skills and rules at any time. It binds each one to a slot. The company does not keep a list of them. The company sees them in the resolved process and in the trail.
 
 The project rules stay in the project files: `AGENTS.md`, `rules/`, and the skill folders. The harness does not copy them. The overlay points to them.
 
@@ -318,7 +320,7 @@ Three zones. Each zone has one owner and one writer. One zone does not edit the 
 ├── harness/        COMPANY: kernel, workflow, hooks, packs, lenses. Only `mf upgrade` writes it.
 ├── custom/         PROJECT: skills/, agents/, lenses/, context.md, memory/
 ├── project.json    LINK: the harness version, and the bindings of project parts to steps
-└── tasks/          Task files. Git ignores them.
+└── tasks/          Task files. Git keeps the plan files and ignores the others.
 .claude/ .codex/ …  GENERATED: only `mf sync` writes them.
 ```
 
@@ -361,14 +363,17 @@ The format is JSON. Each tool and the CLI read it with no extra library. Markdow
 | --- | --- |
 | Task package | `id`, `source`, `goal`, `scope`, `acceptance`, `baseline`. The baseline is a release number or a hash of the agreed text. |
 | Step output | `task`, `step`, `gives` (key → path), `hash`, `judged_by` (`check`, `agent`, `person`, `server`), `proof` |
-| Trail event | `at`, `task`, `event`, `step`, `route`, `def_hash`, `actor`, `tool`. Events: `start`, `route`, `step`, `gate`, `escalate`, `close`. One JSON line for each event. |
+| Trail event | `at`, `task`, `event`, `step`, `route`, `def_hash`, `actor`, `tool`. Events: `start`, `route`, `step`, `gate`, `check`, `return`, `escalate`, `close`, `skill`. One JSON line for each event. |
 
 - The runtime does the mechanical check: schema, file, path, hash, and command exit code.
 - A file that exists does not prove a good output. Each output names who judges its content and the proof: a command result, a review in a fresh context, or an approval.
 - The local trail is `.mindforge/tasks/<id>/trail.jsonl`. Git ignores it, because customer repositories do not keep it.
-- A task ends when the runtime writes `close`, after the last step of the process of the task. The steps that the project adds count too. A `return` opens the task again. The hooks read this from the trail, not from the `stage` row of `state.md`, because the agent can edit that row. A task with no trail and no `process.json` is from an older harness, so its `stage` row decides. The G1 hook blocks an edit tool on `trail.jsonl` and `process.json`. Before a shell command writes them, the G2 hook asks the person, so a person can allow a repair; on a host that cannot ask, it denies. A read runs. The hook reads the command text, so a hidden write can pass; CI stays the last check.
-- The durable record is in git and on the code host. Each commit of a task has `Task:`. After G1, commit-msg also adds `Plan: <hash>`. It runs after pre-commit, so the trailer shows that G1 and the approved files were checked. `mr.md` is the merge request description, with the G1 line.
-- Git keeps the plan files of a task. CI computes the plan hash again and compares it with the newest `Plan:` trailer. It also checks that each changed file is in §Approved files, and that each required lens has a decision row. It refuses a product commit without `Plan:`: that commit was made before G1, or with `--no-verify`.
+- A task ends when the runtime writes `close`, after the last step of the process of the task. The steps that the project adds count too. A `return` opens the task again.
+- The hooks read the end of a task from the trail. They do not read the `stage` row of `state.md`, because the agent can edit that row. A task with no trail and no `process.json` is from an older harness, so its `stage` row decides.
+- The G1 hook blocks an edit tool on `trail.jsonl` and `process.json`. The G2 hook lets a shell command read them. Before a shell command writes them, the G2 hook asks the person, so a person can allow a repair. On a host that cannot ask, it denies the write.
+- The G2 hook reads only the command text, so a hidden write can pass. CI stays the last check.
+- The durable record is in git and on the code host. Each commit of a task has `Task:`. After G1, commit-msg also adds `Plan: <hash>`. It runs after pre-commit, so the trailer shows that pre-commit checked G1 and the approved files. `mr.md` is the merge request description, with the G1 line.
+- Git keeps the plan files of a task. CI computes the plan hash again and compares it with the newest `Plan:` trailer. It also checks that each changed file is in §Approved files, and that each required lens has a decision row. It refuses a product commit without `Plan:`. The author made that commit before G1, or with `--no-verify`.
 - The `Plan:` trailer proves the hash of the plan, not the approval. A person who uses `--no-verify` can write it by hand. commit-msg removes a hand-written `Plan:` line when G1 is not valid, and the G2 hook blocks `--no-verify` for an agent. The reviewer of the merge request checks the G1 line in `mr.md`. [Target] For the `mindforge` source, CI asks the server if a person approved the hash.
 
 ## 8. Run
@@ -423,7 +428,7 @@ A lens names a concern. The model already knows the concern. The lens makes it a
 | Triggered | A signal in the parts, the impact, or the diff | The router in `core/lenses/README.md` |
 | Domain | A project or an industry | A project lens in `.mindforge/custom/lenses/` |
 
-- `SessionStart` gives the index once for each new context. A tool without this hook gets no index. That is an accepted limit.
+- `SessionStart` gives the index once for each new context without a runtime task. A runtime task gets the lenses from `mf next` in the step `plan`. A tool without this hook gets no index. That is an accepted limit.
 - A required lens uses a project path, not a word list (L-11). `approve` refuses a plan that touches the path without a decision row of the lens. `mf ci` does the same check on the real diff [Now].
 - A lens file with §Questions gives only that section to a task.
 
@@ -437,19 +442,17 @@ Candidates for a new lens. Add one only when a real task shows a gap (L-10):
 
 | Candidate | Signal | Evidence that adds it |
 | --- | --- | --- |
-| integration | An outside system can be down, slow, or wrong | A task with a wrong fallback for a call |
 | observability | A change on a production path | A defect that nobody found from the logs |
-| ux | A screen, a form, or a long action | A review that finds missing states: loading, error, empty |
 | privacy | Personal data with retention, consent, or deletion | A project with a legal rule on personal data |
-| i18n | Time zones, money formats, translated text | A defect from a time zone or a locale |
-| accessibility | A public screen | A contract that names accessibility |
+| i18n | More than the format questions of `ui`: translated content, sort order, text direction | A defect from a locale that `ui` does not find |
+| accessibility | More than question U4 of `ui`: a public screen | A contract that names accessibility |
 
 ## 10. Checkpoints
 
 | Checkpoint | Event | Action | Status |
 | --- | --- | --- | --- |
 | G1 hook | Before a file edit | Block the edit if the plan is not approved or the file is not in the approved list. A task that `mf start` started without `state.md` is not approved. | [Now] |
-| G2 hook | Before a shell command or an MCP call | Ask before a push, a merge request, or an approval call. Block a force-push, a push to a protected branch, a print of the code host token, and a git command that skips the git hooks (`--no-verify`, `commit -n`, a change of `core.hooksPath`). | [Now] |
+| G2 hook | Before a shell command or an MCP call | Ask before a push, a merge request, or an approval call. Block a force-push, a push to a protected branch, and a print of the code host token. Also block a git command that skips the git hooks (`--no-verify`, `commit -n`, a change of `core.hooksPath`). | [Now] |
 | Session start | Start, resume, compaction | Name the task, the step, and the files to read again. Give the lens index without a runtime task: a task gets the lenses from `mf next` in the step `plan`. | [Now] |
 | Human turn | Each message of the person | Keep the last message for G1 | [Now] |
 | Sub-agent start | A sub-agent starts | Give it the task code and its limits. No lens text, so a review keeps its own method. | [Now] |
@@ -483,7 +486,7 @@ The status of each hook for each tool is in `adapters/README.md`. The facts of e
 ## 12. Install and versions
 
 - [Now] The install copies the core into `.mindforge/harness/` of each repository. A change of the harness needs `upgrade` in each repository.
-- [Target] One CLI on each machine holds the core, the hooks, and the content. The repository keeps the overlay, the native pointers, and the git hook shims. the overlay pins a range of versions.
+- [Target] One CLI on each machine holds the core, the hooks, and the content. The repository keeps the overlay, the native pointers, and the git hook shims. The overlay pins a range of versions.
 - [Target] If the CLI is missing, the shim allows the action and prints a warning. If the CLI fails, the hook blocks.
 - The install writes the native files of each tool. The native files point to the core. They do not copy it.
 - The install never writes into a generated file. It prints the block for the generator source.
@@ -492,12 +495,12 @@ The status of each hook for each tool is in `adapters/README.md`. The facts of e
 
 ## 13. Kernel
 
-The kernel holds the invariants of every work type. The tools load it in each session, so it stays under 1,500 words.
+The kernel holds the invariants of every work type. The agent loads it in each task, so it stays under 1,500 words.
 
 | Part | Rule |
 | --- | --- |
 | Evidence | Each claim has a `file:line` or a command with its exit code. |
-| G1 | A person approves the plan before edits. A policy that a person set can approve it (§5). |
+| G1 | A person approves the plan before edits. [Target] A policy that a person set can approve it (§5). |
 | G2 | A person approves each action that leaves the machine. |
 | Irreversible action | Ask before an action that cannot roll back, or that changes environment settings or a database. |
 | Findings | A gap in the requirement goes to its owner. The agent does not decide it in code. |
@@ -523,7 +526,7 @@ The kernel holds the invariants of every work type. The tools load it in each se
 | --- | --- | --- |
 | Definition | [Now] `core/workflows/dev.json`. `mf` and `dev.md` follow it. | The company layer |
 | Resolver | [Now] `mf resolve`, `doctor`. | — |
-| Runtime | [Now] `start`, `route`, `next`, `done`, `escalate`, plus `approve`, `gate-check` | — |
+| Runtime | [Now] `start`, `route`, `next`, `check`, `done`, `return`, `escalate`, `ci`, plus `approve`, `gate-check` | — |
 | Trail | [Now] `trail.jsonl` with the definition hash, the `Task:` trailer | The server reads the trail |
 | Gates | [Now] One meaning for each gate (§5) | — |
 | Task source | `prompt`, `mindforge` | The task package as a written contract |

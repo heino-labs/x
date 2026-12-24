@@ -15,7 +15,7 @@ How to write and change the harness files. For maintainers. Agents do not load t
 | # | Principle | Effect on the files |
 | --- | --- | --- |
 | P1 | One concern, one file | The kernel, a flow, a profile, a source, a lens, or a template. |
-| P2 | Small always-loaded set | Only `core/kernel.md` loads in each session. Other files load by step, path, or selection. |
+| P2 | Small always-loaded set | Only `core/kernel.md` loads in each task. Other files load by step, path, or selection. |
 | P3 | Stable IDs | Each rule has an ID. Other files cite the ID, not the text. |
 | P4 | Tool neutral core | No file in `core/` names a tool product. Tool details live in `adapters/`. |
 | P5 | Project neutral core | No file in `core/` names a stack, a command, or a branch. Project facts live in the manifest. |
@@ -26,7 +26,7 @@ How to write and change the harness files. For maintainers. Agents do not load t
 
 ## 2. File kinds and front matter
 
-Every file in `core/`, `packs/`, and `adapters/` starts with YAML front matter.
+Every Markdown file in `core/` and each README starts with this YAML front matter. A skill and an agent use the front matter of their own format.
 
 ```yaml
 id: FLOW-DEV         # unique, never reused
@@ -46,7 +46,7 @@ load: on-demand      # always | on-demand | never-at-runtime (default on-demand)
 
 ## 3. Body layout
 
-- Kernel: §1 Purpose, §2 Rules, §3 Gates, §4 Precedence, §5 Load, §6 Task files, §7 Start and resume.
+- Kernel: §1 Principles, §2 Rules, §3 Gates, §4 Precedence, §5 Load, §6 Task files, §7 Start and resume.
 - Flow: `core/flows/contract.md`.
 - Profile: one table, `Step | Change`. A profile adds or skips steps. It does not change a kernel rule.
 - Source: §Task package, §Spec reading, §Findings and reports.
@@ -65,10 +65,10 @@ load: on-demand      # always | on-demand | never-at-runtime (default on-demand)
 | C | `core/flows/contract.md` |
 | D | `core/flows/dev.md` (step IDs) |
 | L | `core/lenses/README.md` |
-| X, R, B, M, C, L, A, S | the lens question IDs in `core/lenses/` (letter and number, without a hyphen) |
+| X, R, B, M, C, L, A, E, U, S | the lens question IDs in `core/lenses/` (letter and number, without a hyphen) |
 | G | the gates `G1` and `G2` |
 
-- A flow prefix and a lens prefix must differ. A flow names its steps with the IDs of its definition, for example `design`. `tools/check.mjs` checks both.
+- A flow prefix and a lens prefix must differ. A flow names its steps with the IDs of its definition, for example `build`. `tools/check.mjs` checks both.
 - Number rules in order: `K-01`, `K-02`.
 - Do not reuse a removed ID. Mark the row `Deprecated.` and keep it.
 
@@ -82,7 +82,7 @@ Use English. Use the structural rules of ASD-STE100 (Simplified Technical Englis
 4. Use simple tenses: the imperative, the simple present, the simple past, the simple future. Do not use "has done" or "had done".
 5. Use the imperative for instructions: "Do", "Do not".
 6. Put the condition first: "If X, do Y."
-7. Use one word for one meaning. Use the glossary terms below. Do not use synonyms.
+7. Use one word for one meaning. Use the terms of the kernel. Do not use synonyms.
 8. Use a verb for an action, not a noun. Write "check the log", not "perform a check of the log".
 9. Do not use a two-word verb. Write "remove", not "take off".
 10. Do not use an `-ing` form as a verb.
@@ -112,7 +112,7 @@ The harness text must be original. Other projects can give ideas, but not text.
 | Change | Do |
 | --- | --- |
 | Add a rule | Add a row with the next free ID. |
-| Change a rule | Keep the ID. Record the change in `CHANGELOG.md`. |
+| Change a rule | Keep the ID. Give the reason in the commit message. |
 | Add a flow | Follow `core/flows/contract.md`. Add the role to the install check. |
 | Add a profile | Add `core/profiles/<kind>.md`. |
 | Add a task source | Add `core/sources/<source>.md`. If it needs config, add an `"if"` step to the adapters. |

@@ -2,7 +2,7 @@
 id: LENS-BOUNDARY
 kind: lens
 prefix: B
-version: 1.1.0
+version: 1.1.1
 status: active
 ---
 
@@ -26,7 +26,7 @@ Put the logic in the module that owns it, with dependencies in the direction tha
 | B2 | Does a new import go against the direction that the project rules set? | Imports of each changed file |
 | B3 | Does each piece of logic land in the layer that the project rules name for it? | Project rules by path |
 | B4 | Does a helper, a service, or a component already do this? Does the change copy a rule that another module has? | Code search for the same rule |
-| B5 | Does the change add or alter a surface that other modules use: an export, an endpoint, an event? Do the current callers still work? | Exports, routes, callers of each changed surface |
+| B5 | Does the change add or change a surface that other modules use: an export, an endpoint, an event? Do the current callers still work? | Exports, routes, callers of each changed surface |
 
 ## Output
 

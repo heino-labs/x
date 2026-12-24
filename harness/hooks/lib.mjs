@@ -1,5 +1,5 @@
 // Shared readers for the hooks and the CLI. This file is the single source for the task files.
-// A task is found from the git branch `task/<TASK>`. There are no session locks.
+// A task is found from its git branch: `task/<TASK>`, or a branch that `mf start` bound. There are no session locks.
 
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -24,7 +24,6 @@ export const escalatedFromKey = (branch) => `branch.${branch}.mindforgeEscalated
 export const taskKey = (branch) => `branch.${branch}.mindforgeTask`;
 export const TASK_CODE = /^(?:[A-Za-z][A-Za-z0-9_]*-)*\d+(?:-\d+)*$/;
 
-/** File paths that an `apply_patch` text changes (Codex CLI). */
 export function patchFiles(patch) {
     return typeof patch === "string" ? [...patch.matchAll(PATCH_FILE)].map((m) => m[1].trim()) : [];
 }
@@ -110,7 +109,6 @@ export function tasksDir(root) {
     return join(root, ".mindforge", "tasks");
 }
 
-/** The lines of one `## <heading>` section, without the heading. */
 export function sectionLines(text, heading) {
     const lines = text.split("\n");
     const start = lines.findIndex((line) => line.trim().toLowerCase() === `## ${heading.toLowerCase()}`);
@@ -144,7 +142,7 @@ export function planHash(planText) {
 export const planPathOf = (code) => new RegExp(`^\\.mindforge/tasks/${code.replace(/[.+?^${}()|[\]\\]/g, "\\$&")}/(plan\\.md|proposal\\.md|design\\.md|tasks\\.md|specs/.+)$`);
 export const TASKS_IGNORE = ["/.mindforge/tasks/*/*", "!/.mindforge/tasks/*/plan.md", "!/.mindforge/tasks/*/proposal.md", "!/.mindforge/tasks/*/design.md", "!/.mindforge/tasks/*/tasks.md", "!/.mindforge/tasks/*/specs/"];
 
-// The plan files that G1 approves, in the task folder. Other task files (state, questions, evidence) stay outside.
+// The plan files that G1 approves, in the task folder. Other task files, such as state.md and evidence/, stay outside.
 const PLAN_FILES = ["plan.md", "proposal.md", "design.md", "tasks.md"];
 // A HIGH or CRITICAL task also needs the full change files. A lower risk needs only plan.md.
 export const PLAN_REQUIRED = ["proposal.md", "tasks.md"];
@@ -181,7 +179,6 @@ export function readTask(root, code) {
     return { task: code, dir, root, stateText: readText(join(dir, "state.md")) };
 }
 
-/** Every task folder that has a `state.md`. */
 export function listTasks(root) {
     const dir = tasksDir(root);
     if (!existsSync(dir)) return [];
@@ -202,7 +199,6 @@ export function readTrailEvents(dir) {
     });
 }
 
-// The trail events that open or close a task.
 const OPEN_EVENTS = new Set(["start", "return", "escalate"]);
 
 /**
@@ -281,7 +277,6 @@ export function decisionLenses(planText) {
 
 /**
  * The reasons that product files cannot change yet, as "RULE: text". Empty means G1 holds.
- * The G1 hook and `mf.mjs gate-check` both use it.
  */
 export function g1Problems(t) {
     const approval = g1Approval(t.stateText);
@@ -384,7 +379,6 @@ export function taskOfBranch(branch, root, dir = root) {
     return local ?? found;
 }
 
-/** The task source of the project, and the name of the MCP server or null. */
 export function taskSource(root) {
     const source = readProject(root).source ?? {};
     const type = isOpen(source.type) ? null : source.type;
@@ -398,7 +392,6 @@ export function taskBranch(dir, code) {
     return hit?.[1] ?? `task/${code}`;
 }
 
-/** The repositories of the project: name, real path, target branch. */
 export function readRepositoryRows(root) {
     return (readProject(root).repositories ?? [])
         .filter((r) => !isOpen(r?.name) && !isOpen(r?.path))
@@ -412,7 +405,6 @@ export function protectedBranches(root) {
     return new Set([...DEFAULT_PROTECTED, ...readRepositoryRows(root).map((r) => r.target).filter(Boolean)]);
 }
 
-/** One command of the project, or null. */
 export function manifestCommand(root, key) {
     const command = readProject(root).commands?.[key];
     return isOpen(command) ? null : command;
@@ -467,8 +459,15 @@ export function lensPolicyProblems(root) {
  * `*` stays in one folder, `**` crosses folders, and a path without a glob is a file or a folder. An empty pattern is the whole repository.
  */
 export function scopesOverlap(a, b) {
-    const forms = (p) => (p === "" ? ["**"] : p.includes("*") ? [p] : [p, `${p}/**`]);
+    const forms = (p) => (p === "" ? ["**"] : p.includes("*") ? emptyFolderForms(p) : [p, `${p}/**`]);
     return forms(a).some((x) => forms(b).some((y) => globsMeet(x, y)));
+}
+
+/** The forms of a glob in which each double star that stands for whole folders is there or matches no folder. */
+function emptyFolderForms(pattern) {
+    const [head, ...rest] = pattern.replace(/(\*\*\/)+/g, "**/").split(/(?<=^|\/)\*\*\//);
+    const forms = rest.reduce((list, part) => list.flatMap((p) => [`${p}**/${part}`, `${p}${part}`]), [head]);
+    return forms.flatMap((p) => (p.endsWith("/**") ? [p, p.slice(0, -3)] : [p]));
 }
 
 function globsMeet(a, b) {
@@ -498,7 +497,6 @@ export function lensRows(root) {
     return router.map((l) => l.split("|").slice(1, -1).map((c) => c.trim())).filter((c) => c.length >= 3 && /^[a-z][a-z0-9-]*$/.test(c[0]));
 }
 
-/** The lens index from the router (the Index column), and the required lenses of the manifest. */
 export function lensIndex(root) {
     const rows = lensRows(root);
     if (rows.length === 0) return [];
@@ -513,14 +511,24 @@ export function lensIndex(root) {
     return lines;
 }
 
+const esc = (s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * A path glob as a regular expression. The hooks, the runtime, and CI all use it, so one pattern has one meaning.
+ * A double star for whole folders also matches no folder, so a migrations floor matches `migrations/a.sql`.
+ */
+export function globRe(pattern) {
+    if (!pattern.includes("*")) return new RegExp(`^${esc(pattern)}(/.*)?$`);
+    const source = pattern
+        .split(/((?<=^|\/)\*\*\/|\/\*\*$|\*\*|\*)/)
+        .map((part) => ({ "**/": "(?:.*/)?", "/**": "(?:/.*)?", "**": ".*", "*": "[^/]*" })[part] ?? esc(part))
+        .join("");
+    return new RegExp(`^${source}$`);
+}
+
 /** True if `relPath` is the entry, is inside the entry folder, or matches the entry glob. */
 export function matchesEntry(relPath, pattern) {
-    if (!pattern.includes("*")) return relPath === pattern || relPath.startsWith(`${pattern}/`);
-    const source = pattern
-        .split("**")
-        .map((part) => part.split("*").map((s) => s.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join("[^/]*"))
-        .join(".*");
-    return new RegExp(`^${source}$`).test(relPath);
+    return globRe(pattern).test(relPath);
 }
 
 export function isInside(path, folder) {

@@ -1,3 +1,3 @@
 # Changelog
 
-The harness is not released yet. This file holds only a short summary of the current version. The git history holds the details.
+The harness is not released yet. The git history holds the changes. From the first release, this file holds a short summary of each version.

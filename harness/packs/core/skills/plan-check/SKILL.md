@@ -5,7 +5,6 @@ description: Check a task plan for gaps, vague words, and conflicts before G1. R
 
 # Plan check
 
-
 Do not edit a file. Report the findings. The main session fixes them.
 
 Read `plan.md`, and `proposal.md`, `specs/`, `design.md`, `tasks.md` if they exist, the project rules, and `.mindforge/custom/memory/decisions.md`.

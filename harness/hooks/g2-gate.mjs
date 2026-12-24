@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // G2 gate (K-05, K-06, K-11) as a PreToolUse hook on shell and MCP tools.
 // Tools: Claude Code and Codex CLI (`--host codex`).
-// A permission pattern matches the command text only. This hook reads the command, so another spelling does not avoid it.
+// A permission pattern matches the start of the command text. This hook reads the options too, so `git -C . push` does not avoid it.
 //
 // It denies (exit 2) in every mode: force push, push to a protected branch, merge on the code host, print of the code host token,
 // and a git command that skips the git hooks (`--no-verify`, `commit -n`, a change of `core.hooksPath`).
@@ -42,7 +42,6 @@ function words(segment) {
     return (segment.match(/"(?:[^"\\]|\\.)*"|'[^']*'|\S+/g) ?? []).map((w) => w.replace(/^(["'])([\s\S]*)\1$/, "$2"));
 }
 
-/** Split a command line at the shell operators. */
 function segments(command) {
     return command.split(/&&|\|\||[;|\n]/).map((s) => s.trim()).filter(Boolean);
 }
@@ -172,7 +171,6 @@ function checkSegment(segment, ctx) {
     const tokens = stripPrefixes(raw);
     if (tokens.length === 0) return result;
 
-    // Check the inner command of `sh -c "<command>"` and `eval <command>`.
     if (SHELL_WRAPPERS.has(tokens[0]) && tokens[1] === "-c" && tokens[2]) return decide(result, checkCommand(tokens[2], ctx));
     if (tokens[0] === "eval") return decide(result, checkCommand(tokens.slice(1).join(" "), ctx));
 

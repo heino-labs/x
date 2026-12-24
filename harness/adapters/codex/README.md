@@ -13,7 +13,7 @@ load: never-at-runtime
 | Project file | From | Purpose |
 | --- | --- | --- |
 | `AGENTS.md` block | `agents-md-snippet.md` | Points to the kernel. |
-| `.codex/hooks.json` | `hooks.json` | G1, G2, and session start. |
+| `.codex/hooks.json` | `hooks.json` | G1, G2, session start, and human turn. |
 | `.codex/rules/mindforge.rules` | `rules/` | Forbids a force-push, a push to a protected branch, and a merge. Prompts before a push or a merge request. |
 | `.codex/config.toml` | `config.harness.toml` | Only with the Mindforge source: the MCP server and `approval_mode = "prompt"` for its write tools. |
 | `.agents/skills/mindforge-task/` | `../generic/skills/` | The start skill. |

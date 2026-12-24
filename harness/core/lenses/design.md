@@ -2,7 +2,7 @@
 id: LENS-DESIGN
 kind: lens
 prefix: A
-version: 1.0.0
+version: 1.0.1
 status: active
 ---
 
@@ -26,7 +26,7 @@ Choose the algorithm, the data structure, and the object design that fit the siz
 | A2 | Does a rule with many conditions or states fit a table, a state machine, or a strategy better than nested branches? | Spec rules, branches in the code |
 | A3 | Which single responsibility does each new class or function own? | New code |
 | A4 | Where does the behavior vary? Does one interface hold that variation, and only that variation? | Callers, variants in the spec |
-| A5 | Does each new abstraction have a reason that is true now: two variants, a boundary to an outside system, a layer that a project rule names, or a test that must replace the part? If not, use the concrete code. | Callers, project rules |
+| A5 | Does each new abstraction have a reason that is true now? Valid reasons: two variants, a boundary to an outside system, a layer that a project rule names, or a test that must replace the part. Without a reason, use the concrete code. | Callers, project rules |
 | A6 | Which invariant of the data must each object keep? Where does the code check it? | Constructors, validation |
 
 ## Output

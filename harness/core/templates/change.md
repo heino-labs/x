@@ -39,7 +39,7 @@ The system SHALL <behavior>. Source: <spec reference | plan.md Q<n>>
 
 ## design.md
 
-Only if dev §design step 5 applies: Context (`file:line`) · Detail of a `plan.md` §Decisions row, under its ID · Risks and mitigation · Rollback.
+Only if dev §plan step 7 applies: Context (`file:line`) · Detail of a `plan.md` §Decisions row, under its ID · Risks and mitigation · Rollback.
 The detail is an algorithm, a data shape, or steps. Do not repeat the chosen option, the reason, or the rejected option.
 
 ## tasks.md

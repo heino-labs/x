@@ -12,6 +12,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import {
+    g1Approval,
     g1Lines,
     g1Problems,
     gitInfo,
@@ -33,7 +34,6 @@ function block(message) {
     process.exit(2);
 }
 
-/** The G1 scope problem for a file, or null when the approved files cover it. */
 function scopeProblem(t, git, root) {
     const entries = readApprovedFiles(readFileSync(join(t.dir, "plan.md"), "utf8"));
     const repo = readRepositoryRows(root).find((r) => r.path === git.mainRoot)?.name;
@@ -50,6 +50,17 @@ function newText(tool) {
     return parts.filter((p) => typeof p === "string").join("\n");
 }
 
+/** The text of a file after Edit, MultiEdit, or Write. A patch gives null, because its added lines are full lines. */
+function textAfter(before, tool) {
+    if (typeof tool.content === "string") return tool.content;
+    const edits = tool.edits ?? (typeof tool.new_string === "string" ? [tool] : null);
+    if (!edits) return null;
+    return edits.reduce((text, e) => {
+        const [from, to] = [e.old_string ?? "", e.new_string ?? ""];
+        return e.replace_all && from ? text.split(from).join(to) : text.replace(from, () => to);
+    }, before);
+}
+
 /**
  * The problem with a write to a task file, or null (K-03).
  * Only the human-turn hook writes `human-turn`, and only `mf.mjs approve` writes an approved `g1` line.
@@ -58,14 +69,19 @@ function recordProblem(target, input) {
     if (basename(target) === "human-turn") return "G1 gate (K-03): only the human-turn hook writes this file.";
     if (["trail.jsonl", "process.json"].includes(basename(target))) return "G1 gate: only mf.mjs writes this file. Use start, done, or return.";
     if (basename(target) !== "state.md") return null;
-    const before = new Set(g1Lines(existsSync(target) ? readFileSync(target, "utf8") : ""));
-    if (g1Lines(newText(input.tool_input ?? {})).some((line) => !before.has(line))) {
+    const text = existsSync(target) ? readFileSync(target, "utf8") : "";
+    const before = new Set(g1Lines(text));
+    // An edit can change only a part of the line, so read the approval from the file as it will be.
+    const after = textAfter(text, input.tool_input ?? {});
+    const approval = after === null ? null : g1Approval(after);
+    const old = g1Approval(text);
+    const changed = approval && (approval.hash !== old?.hash || approval.time !== old?.time);
+    if (changed || g1Lines(`${newText(input.tool_input ?? {})}\n${after ?? ""}`).some((line) => !before.has(line))) {
         return "G1 gate (K-03): do not write the g1 line by hand. Ask the person, then run node .mindforge/harness/bin/mf.mjs approve <TASK>.";
     }
     return null;
 }
 
-/** The problem for one file, or null to allow the edit. */
 function fileProblem(filePath, input, root) {
     const target = resolve(input.cwd ?? root, filePath);
     const mindforge = join(root, ".mindforge");

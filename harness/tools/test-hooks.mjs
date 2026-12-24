@@ -16,7 +16,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { newSessionAdvice } from "../bin/runtime.mjs";
-import { planBundle, planHash, readTask, TASK_CODE, taskOfBranch } from "../hooks/lib.mjs";
+import { matchesEntry, planBundle, planHash, readTask, scopesOverlap, TASK_CODE, taskOfBranch } from "../hooks/lib.mjs";
 
 const HARNESS = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TASK = "CR-1";
@@ -157,6 +157,15 @@ function g1Cases() {
     blocked("G1 blocks a harness edit in a task (K-20)", edit(".mindforge/harness/core/kernel.md"));
     test("G1 asks for approval of a project part, and does not forbid it", edit(".mindforge/custom/skills/a/SKILL.md"), { code: 2, out: /K-04.*custom\/skills/ });
     blocked("G1 blocks a hand-written g1 line", edit(`.mindforge/tasks/${TASK}/state.md`, { new_string: "| g1 | approved 2026 plan abcdef123456 \"x\" |" }));
+    const taskState = `.mindforge/tasks/${TASK}/state.md`;
+    const g1Value = /^\| g1 \| (.*?) \|$/m.exec(approved)[1];
+    const forged = "approved 2026 plan abcdef123456 \"x\"";
+    blocked("G1 blocks an edit of only the value of the g1 line", edit(taskState, { old_string: g1Value, new_string: forged }));
+    blocked("G1 blocks an edit of only the hash of the g1 line", edit(taskState, { old_string: /plan ([0-9a-f]{12})/.exec(g1Value)[1], new_string: "abcdef123456" }));
+    blocked("G1 blocks a MultiEdit that builds the g1 line in parts", hook("g1-gate.mjs", { tool_name: "MultiEdit", tool_input: { file_path: join(REPO, taskState), edits: [{ old_string: g1Value, new_string: "PART" }, { old_string: "PART", new_string: forged }] } }));
+    blocked("G1 blocks a Write of state.md with another approval", hook("g1-gate.mjs", { tool_name: "Write", tool_input: { file_path: join(REPO, taskState), content: approved.replace(g1Value, forged) } }));
+    allowed("G1 allows a Write of state.md that keeps the approval", hook("g1-gate.mjs", { tool_name: "Write", tool_input: { file_path: join(REPO, taskState), content: `${approved}\nnote\n` } }));
+    allowed("G1 allows an edit of another row of state.md", edit(taskState, { old_string: "| role | dev |", new_string: "| role | dev | " }));
     blocked("G1 blocks a write to human-turn", edit(`.mindforge/tasks/${TASK}/human-turn`));
     const patch = `*** Begin Patch\n*** Update File: ${join(REPO, "README.md")}\n@@\n-# test\n+# changed\n*** End Patch\n`;
     blocked("G1 blocks a patch outside the approved list", hook("g1-gate.mjs", { tool_name: "apply_patch", tool_input: { command: patch } }));
@@ -297,6 +306,16 @@ function readinessCases() {
     overlap("L-11: a glob inside a folder name matches", ["src/pay*/a.js"], L11);
     overlap("L-11: a file glob in the parent folder does not match", ["src/*.js"], NO_L11);
     overlap("L-11: `./` and `//` in a path still match", ["./src//payment/a.js"], L11);
+    overlap("L-11: a double star that matches no folder", ["src/**/payment/*.js"], L11);
+
+    const same = (path, pattern, want) => test(`glob ${pattern} ${want ? "matches" : "does not match"} ${path}`, { code: matchesEntry(path, pattern) === want && scopesOverlap(path, pattern) === want ? 0 : 1, out: "", err: "" }, { code: 0 });
+    same("src/app.js", "src/**/*.js", true);
+    same("src/a/b/app.js", "src/**/*.js", true);
+    same("app.js", "**/*.js", true);
+    // A path without a glob can also be a folder, so scopesOverlap would match here.
+    test("glob src/**/*.js does not match src/app.ts", { code: matchesEntry("src/app.ts", "src/**/*.js") ? 1 : 0, out: "", err: "" }, { code: 0 });
+    same("srcs/app.js", "src/**", false);
+    same("src/a/b.js", "src/*.js", false);
 
     plan("src/payment/a.js");
     refused("approve refuses a plan without the required lens", L11);
@@ -857,6 +876,19 @@ function ciTrustCases() {
         put(definition, readFileSync(join(repo, definition), "utf8").replace(/"floors": \[.*\]/, '"floors": []'));
         commit("no floor");
         test("a merge request cannot remove a floor", ci("policy"), { code: 1, out: /dev\.json[\s\S]*floor: db\/migrations\/1\.sql/ });
+
+        for (const [i, path] of ["src/main/resources/db/migration/V1__a.sql", "db/migrate/1_a.rb", "build/migrations/1.sql"].entries()) {
+            branch(`floor-${i}`);
+            mkdirSync(dirname(join(repo, path)), { recursive: true });
+            put(path, "select 1;\n");
+            commit("migration");
+            test(`a floor covers ${path}`, ci("policy"), { code: 1, out: new RegExp(`floor: ${path.replace(/[.]/g, "\\.")}`) });
+        }
+        branch("generated");
+        mkdirSync(join(repo, "dist"), { recursive: true });
+        put("dist/app.js", "x\n".repeat(300));
+        commit("generated");
+        test("a generated file does not count for the size, but ci names it", ci("policy"), { code: 0, out: /"not_counted": \[\s*"dist\/app\.js"/ });
 
         branch("own-validator");
         migration();

@@ -1,18 +1,15 @@
-// The contracts of ARCHITECTURE §7: a JSON Schema check, the definition and overlay limits, and the resolver.
-// `tools/check.mjs`, `mf resolve`, and `doctor` share this one copy. No dependencies.
+// The contracts (ARCHITECTURE §7): the schema check, the overlay limits, and the resolver.
 
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
 export const PROJECT_FILE = ".mindforge/project.json";
-// The project zone (ARCHITECTURE §6.2). The harness does not write in it, except the first decision log.
+// The project owns this folder. The harness writes only the first decision log there.
 export const CUSTOM_DIR = ".mindforge/custom";
 
-// A subset of JSON Schema: $ref, type, enum, required, properties, additionalProperties, items,
-// minItems, minLength, minimum, maximum, pattern. The contracts use no other keyword.
 /**
- * Check a value against the supported JSON Schema subset.
- * It returns one message for each problem, and an empty list when the value is valid.
+ * Check a value against a JSON Schema, and return the problems.
+ * It supports only the keywords below. Another keyword has no effect.
  */
 export function validate(value, schema, path, schemas, file) {
     if (schema.$ref) {
@@ -51,7 +48,6 @@ export function validate(value, schema, path, schemas, file) {
     return errors;
 }
 
-/** The definition problems that a schema cannot express. */
 export function definitionErrors(def) {
     const errors = [];
     const ids = new Set();
@@ -67,7 +63,7 @@ export function definitionErrors(def) {
     return errors;
 }
 
-/** The overlay-limit problems of ARCHITECTURE §6, checked against the base definition. */
+/** Check that an overlay makes the process stricter, not looser (ARCHITECTURE §6). */
 export function overlayErrors(overlay, base) {
     const errors = [];
     const steps = new Map(base.steps.map((s) => [s.id, s]));
@@ -91,22 +87,16 @@ export function overlayErrors(overlay, base) {
     return errors;
 }
 
-/** The ID of a skill or an agent: the last part of a path, without `.md`. */
+/** The ID of a skill or an agent. An old manifest gives a path, so only the last part counts. */
 export function componentId(value) {
     return String(value).replace(/\/+$/, "").split("/").pop().replace(/\.md$/, "");
 }
 
-/** All schemas of one contracts folder, by file name. */
 export function loadSchemas(dir) {
     return new Map(readdirSync(dir).filter((f) => f.endsWith(".schema.json")).map((f) => [f, JSON.parse(readFileSync(join(dir, f), "utf8"))]));
 }
 
-/**
- * The effective process of one project: the base definition with the overlay applied.
- * It returns the problems instead of a process if the overlay breaks a limit. A person reads the problems.
- *
- * @param harnessDir - The folder with `core/contracts/` and `core/workflows/`.
- */
+/** Apply the overlay to the base definition. If the overlay breaks a limit, return only the problems. */
 export function resolveProcess(harnessDir, overlay) {
     const schemas = loadSchemas(join(harnessDir, "core", "contracts"));
     const problems = validate(overlay, { $ref: "overlay.schema.json" }, "", schemas, "overlay.schema.json");
@@ -131,7 +121,6 @@ export function resolveProcess(harnessDir, overlay) {
         steps.push(own);
         steps.push(...(overlay.insert_after?.[step.id] ?? []).map((s) => ({ ...s, layer: "project" })));
     }
-    // A skill or an agent is an ID. An old manifest gives a path such as `skills/self-review`, so keep the last part.
     for (const step of steps) for (const key of ["skills", "agents"]) if (step[key]) step[key] = step[key].map(componentId);
     const rules = [...(base.rules ?? []), ...(overlay.rules ?? [])];
     for (const step of steps) {

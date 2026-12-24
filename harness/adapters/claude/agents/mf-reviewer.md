@@ -19,7 +19,12 @@ You get the diff of the task and the approved `plan.md`, and `specs/` if it exis
    - A wrong business rule: a state, a condition, a calculation, or an action that the spec or the plan does not allow. A screen that lets the user do it counts too.
    - Wrong access, wrong money or data, data loss, or a crash.
    - A line that breaks a decision or an invariant of the plan. Name its ID.
-3. Do not report a UI gap that changes no business result, text, style, names, code that was there before, what a linter catches, a "should also", or a guess. Check each finding again in the code before you report it.
+3. Check each finding again in the code before you report it. Do not report:
+   - a UI gap that changes no business result
+   - text, style, or names
+   - code that was there before
+   - a defect that a linter catches
+   - a "should also" or a guess
 4. Report at most 5 findings, the most harmful first.
 5. Write one table to the result file: `| Finding | Result | Fix |`. Start each finding with the plan ID that it breaks, or `bug`, and `file:line`. Write `open` in Result. If none, write `No findings` to it.
 

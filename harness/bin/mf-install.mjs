@@ -1,7 +1,5 @@
-// Install, upgrade, and check the harness in a project: `mf.mjs install | upgrade | doctor`.
-// Run it from the harness source folder, or from the pinned copy for `doctor`.
-// Each adapter declares its files in `adapters/<agent>/install.json`. Add an agent with an adapter folder that has this file.
-// Every step is idempotent, so a second run repairs a project.
+// Install, upgrade, and check the harness in a project. Each step is idempotent, so a second run repairs a project.
+// `adapters/<agent>/install.json` declares the files of each tool.
 
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -11,7 +9,8 @@ import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isOpen, lensPolicyProblems, readProject, sectionLines, stateValue, TASKS_IGNORE, taskSource } from "../hooks/lib.mjs";
 import { CUSTOM_DIR, PROJECT_FILE, resolveProcess } from "./contracts.mjs";
-import { globRe, POLICY_FILES } from "./runtime.mjs";
+import { globRe } from "../hooks/lib.mjs";
+import { POLICY_FILES } from "./runtime.mjs";
 
 const SOURCE = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DEFAULTS_FILE = join(homedir(), ".config", "mindforge", "install.json");
@@ -19,8 +18,7 @@ const TOKEN_DIR = join(homedir(), ".config", "mindforge", "tokens");
 const BEGIN = "<!-- BEGIN:mindforge-harness -->";
 const END = "<!-- END:mindforge-harness -->";
 const LITERAL_BEARER = /^Bearer\s+(?!\$\{|\{env:)(\S{12,})$/;
-// `.github/` in the harness source holds reference clones of other projects. Projects do not need them.
-// `tools/` is for maintainers. `.gitignore` is for the source repository, and npm drops it, so every install method skips it.
+// These files belong to the harness source. A project does not need them.
 const COPY_SKIP = new Set([".git", ".github", ".gitignore", "node_modules", ".DS_Store", "tools"]);
 const GIT_HOOKS = ["pre-commit", "commit-msg", "pre-push"];
 const GIT_HOOK_MARK = "# mindforge-harness";
@@ -28,8 +26,6 @@ const GIT_BLOCK_BEGIN = "# BEGIN mindforge-harness";
 const GIT_BLOCK_END = "# END mindforge-harness";
 const HARNESS_TEXT = /\.mindforge\/|Mindforge (Delivery )?Harness/i;
 const SCAN_SKIP = new Set([".git", ".mindforge", "node_modules", "vendor", "dist", "build", "out", "coverage", "target"]);
-
-// ---------- Small helpers ----------
 
 const log = {
     step: (msg) => process.stdout.write(`  ${msg}\n`),
@@ -63,7 +59,7 @@ function fill(text, vars) {
     return text.replace(/\{\{([A-Z_]+)\}\}/g, (m, key) => (key in vars ? vars[key] : m));
 }
 
-/** A writer that records each change, and changes nothing with --dry-run. */
+/** Record each change. With `dryRun`, write nothing. */
 function makeWriter(root, dryRun, quiet = false) {
     const changed = [];
     const write = (path, text, mode) => {
@@ -77,14 +73,13 @@ function makeWriter(root, dryRun, quiet = false) {
         log.step(`wrote ${path}`);
         return true;
     };
-    /** Write a whole file of the harness. A team file with the same name stays. */
+    /** Write a harness file. A team file with the same name stays. */
     const writeOwned = (path, text) => {
         const current = readText(join(root, path));
         if (current === null || HARNESS_TEXT.test(current)) return write(path, text);
         log.warn(`${path}: the team has its own file with this name. Not changed. Rename it, then run the command again.`);
         return false;
     };
-    /** Remove a file or a folder that the harness wrote. */
     const remove = (path) => {
         if (!existsSync(join(root, path))) return false;
         changed.push(path);
@@ -96,9 +91,7 @@ function makeWriter(root, dryRun, quiet = false) {
     return { write, writeOwned, remove, changed, dryRun };
 }
 
-// ---------- JSON, JSONC, TOML ----------
-
-/** Parse JSON with comments and trailing commas. Strings keep `//` and `/*`. */
+/** Parse JSON with comments and trailing commas. */
 export function parseJsonc(text) {
     let out = "";
     let inString = false;
@@ -145,7 +138,7 @@ export function mergeJson(base, add) {
     return add;
 }
 
-/** Split TOML text into the top-level part and the tables, by header line. */
+/** Split TOML text into the top-level part and the tables. */
 function tomlParts(text) {
     const lines = text.split("\n");
     const first = lines.findIndex((l) => /^\s*\[/.test(l));
@@ -159,7 +152,7 @@ function tomlParts(text) {
     return { top, tables };
 }
 
-/** Merge the harness TOML into a TOML file. Top-level keys and whole tables of the harness replace the same ones. */
+/** Merge TOML. A top-level key or a table of the harness replaces the same one. */
 export function mergeToml(baseText, addText) {
     const base = tomlParts(baseText ?? "");
     const add = tomlParts(addText);
@@ -190,8 +183,6 @@ export function mergeToml(baseText, addText) {
     return `${[head, ...body].filter(Boolean).join("\n\n")}\n`;
 }
 
-// ---------- Project facts ----------
-
 function gitRoot(dir) {
     return run("git", ["-C", dir, "rev-parse", "--show-toplevel"]);
 }
@@ -207,7 +198,6 @@ function saveDefaults(values, dryRun) {
     writeFileSync(DEFAULTS_FILE, `${JSON.stringify(next, null, 4)}\n`);
 }
 
-/** The token variable that an agent config of this project already reads. */
 function existingTokenEnv(root, name) {
     const auth = safeJson(readText(join(root, ".mcp.json")) ?? "")?.mcpServers?.[name]?.headers?.Authorization;
     const fromJson = /\$\{(\w+)\}/.exec(typeof auth === "string" ? auth : "")?.[1];
@@ -216,7 +206,6 @@ function existingTokenEnv(root, name) {
     return new RegExp(`\\[mcp_servers\\.${name}\\][^\\[]*?bearer_token_env_var\\s*=\\s*"(\\w+)"`).exec(toml)?.[1] ?? null;
 }
 
-/** The Mindforge MCP URL that an agent config of this project already has. */
 function existingMcpUrl(root, name) {
     const mcp = safeJson(readText(join(root, ".mcp.json")) ?? "");
     if (mcp?.mcpServers?.[name]?.url) return mcp.mcpServers[name].url;
@@ -268,7 +257,7 @@ function packageFacts(root) {
     return { name: pkg?.name ?? basename(root), commands, hasTests: Boolean(scripts.test) };
 }
 
-/** Folders of the project, as paths relative to the root. Hidden folders and build output stay out. */
+/** The folders of the project, without hidden folders and build output. */
 function projectDirs(root, depth = 6) {
     const out = [""];
     const walk = (rel, level) => {
@@ -298,10 +287,7 @@ const mdIn = (root, rel, skip = "") => {
     }
 };
 
-/**
- * Instruction files of the project that no tool loads by itself, as overlay rules.
- * A tool loads the root files, `.claude/rules/`, and `.cursor/rules/` itself, so they stay out (ARCHITECTURE §2.2).
- */
+/** The instruction files that no tool loads by itself. The other ones stay out (ARCHITECTURE §2.2). */
 function ruleFiles(root) {
     const STEPS = ["plan", "build"];
     const out = [];
@@ -316,7 +302,7 @@ function ruleFiles(root) {
     return out;
 }
 
-/** A rule ID from a file path: `app_api/rules/*.md` gives `app-api-rules`. */
+/** For example, `app_api/rules/*.md` gives `app-api-rules`. */
 function ruleId(file) {
     return file.replace(/\.(instructions\.)?md$/, "").replace(/\*/g, "").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-+|-+$/g, "").toLowerCase() || "rule";
 }
@@ -332,7 +318,7 @@ function hostOf(url) {
 const KINDS = ["maintenance", "migration", "new"];
 const NEW_TESTS = ["always", "when-behavior-changes", "existing-only", "never"];
 
-/** Build `.mindforge/project.json` from the facts of the project. A value that the install cannot find is `TODO`. */
+/** Build the manifest from the facts of the project. An unknown value is `TODO`. */
 function buildProject(root, opts) {
     const pkg = packageFacts(root);
     const remote = remoteInfo(root);
@@ -353,14 +339,12 @@ function buildProject(root, opts) {
     });
 }
 
-/** The JSON text of an overlay, without empty lists, empty objects, and undefined values. */
+/** The JSON text of an overlay, without empty values. */
 function projectJson(data) {
     const empty = (v) => v === undefined || (Array.isArray(v) && v.length === 0) || (v && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length === 0);
     const clean = Object.fromEntries(Object.entries(data).filter(([, v]) => !empty(v)));
     return `${JSON.stringify(clean, null, 4)}\n`;
 }
-
-// ---------- Adapter steps ----------
 
 function loadManifests(names) {
     return names.map((name) => {
@@ -374,19 +358,18 @@ function knownAgents() {
     return readdirSync(join(SOURCE, "adapters")).filter((d) => existsSync(join(SOURCE, "adapters", d, "install.json")));
 }
 
-/** Agents that this project has: the adapter files exist. */
 function installedAgents(root) {
     const marks = { claude: ".claude/settings.json", codex: ".codex/hooks.json", copilot: ".github/agents/mf-reviewer.agent.md" };
     return Object.entries(marks).filter(([, f]) => existsSync(join(root, f))).map(([a]) => a);
 }
 
-/** The snippet text inside the marker block, without its leading "append this block" comments. */
+/** The snippet without its leading comments, inside the marker block. */
 function snippetBlock(text) {
     const body = text.replace(/^(?:<!--[\s\S]*?-->\s*\n)+/, "").trim();
     return `${BEGIN}\n${body}\n${END}`;
 }
 
-/** True if a comment line at the top of the file says that a tool writes the file. */
+/** True if a comment at the top says that a tool writes the file. */
 function isGenerated(text) {
     return text.split("\n", 10).some((l) => /^\s*(<!--|#|\/\/)/.test(l) && /\b(DO NOT EDIT|generated by|auto-?generated)\b|@generated/i.test(l));
 }
@@ -395,7 +378,7 @@ function applySnippet(root, step, text, w) {
     const target = join(root, step.to);
     const block = snippetBlock(text);
     const current = readText(target);
-    // A generator of the team writes the file again and removes the block. Its source must hold the block.
+    // The generator would remove the block, so its source must hold it.
     if (current !== null && isGenerated(current)) {
         log.warn(`${step.to}: a tool of the team writes this file. Not changed. Put this block in the source of the file, then run its generator:\n${block}`);
         return;
@@ -407,7 +390,7 @@ function applySnippet(root, step, text, w) {
     } else if (current.includes(BEGIN) && current.includes(END)) {
         next = current.replace(new RegExp(`${BEGIN}[\\s\\S]*?${END}`), block);
     } else if (/^## Mindforge Delivery Harness/m.test(current)) {
-        // A manual install before this installer: replace the old section up to the next heading of the same level.
+        // An install by hand has no markers. Replace its section up to the next heading.
         next = current.replace(/## Mindforge Delivery Harness[\s\S]*?(?=\n## |$)/, block);
     } else {
         next = `${current.trimEnd()}\n\n${block}\n`;
@@ -415,7 +398,6 @@ function applySnippet(root, step, text, w) {
     w.write(step.to, next);
 }
 
-/** Remove the harness marker block. The rest of the file stays. */
 function dropBlock(root, step, w) {
     const current = readText(join(root, step.to));
     const at = current?.indexOf(BEGIN) ?? -1;
@@ -428,13 +410,12 @@ function dropBlock(root, step, w) {
     else w.remove(step.to);
 }
 
-/** Pick the first target that exists, else the last name. */
 function pickTarget(root, to) {
     const list = Array.isArray(to) ? to : [to];
     return list.find((f) => existsSync(join(root, f))) ?? list.at(-1);
 }
 
-/** The literal bearer tokens in `base` at the paths that the harness template `add` sets. Other servers stay out of scope. */
+/** The literal bearer tokens that the merge would replace. Other servers stay out. */
 function literalTokens(base, add, found = []) {
     if (!base || !add || typeof base !== "object" || typeof add !== "object") return found;
     for (const [k, v] of Object.entries(add)) {
@@ -466,7 +447,7 @@ function applyMergeJson(root, step, text, w, ctx) {
     w.write(to, `${JSON.stringify(merged, null, 4)}\n`);
 }
 
-/** Remove the harness hook entries. An upgrade then keeps no hook to a removed file. */
+/** Remove the old harness hooks, so that no hook points to a removed file. */
 function dropHarnessHooks(config) {
     if (!config?.hooks || typeof config.hooks !== "object") return config;
     const ours = (entry) => (entry?.hooks ?? []).length > 0 && entry.hooks.every((h) => String(h.command ?? "").includes(".mindforge/harness/"));
@@ -475,7 +456,7 @@ function dropHarnessHooks(config) {
 }
 
 function applyMergeToml(root, step, text, w, ctx) {
-    // A table of the harness replaces the same table, so a literal `bearer_token` in it goes away. Keep its value first.
+    // The merge replaces the whole table, so save a literal `bearer_token` first.
     const current = readText(join(root, step.to));
     const ours = new Set(tomlParts(text).tables.map((t) => t.header));
     for (const t of tomlParts(current ?? "").tables.filter((t) => ours.has(t.header))) {
@@ -487,18 +468,12 @@ function applyMergeToml(root, step, text, w, ctx) {
     w.write(step.to, mergeToml(current, text));
 }
 
-// An agent source is neutral (ARCHITECTURE §6.1). `tools` uses the words below.
-// `tier` names a model class. A block named for a tool (`claude:`, `codex:`) holds keys that only that tool reads.
-// A source with Claude tool names and `model` still works.
+// The neutral tool words of an agent source, and their Claude Code names (ARCHITECTURE §6.1).
 const TOOL_WORDS = { read: ["Read"], search: ["Grep", "Glob"], edit: ["Edit"], write: ["Write"], shell: ["Bash"], web: ["WebFetch", "WebSearch"] };
 const TOOL_BLOCKS = ["claude", "codex", "copilot"];
 const NEUTRAL_KEYS = new Set(["name", "description", "tools", "tier", "model"]);
 
-/**
- * The front matter and body of an agent file.
- * A key with indented lines below it gets one value. A list (`- x`) joins with commas.
- * Other lines join as text, and `|` keeps the line breaks.
- */
+/** Parse an agent file. A list joins with commas, and `|` keeps the line breaks. */
 function parseAgent(text) {
     const m = /^---\n([\s\S]*?)\n---\n?([\s\S]*)$/.exec(text);
     const data = {};
@@ -534,17 +509,16 @@ function yamlString(s) {
     return JSON.stringify(s);
 }
 
-/** A front matter value as it was, or quoted if it is not a safe plain value. */
+/** Quote a front matter value only if it is not a safe plain value. */
 function yamlValue(s) {
     return /^["']/.test(s) || !/\n|: | #|^[>|&*!%@`[{-]/.test(s) ? s : yamlString(s);
 }
 
-/** The tool names of Claude Code for the `tools` of a source. A word that is not neutral stays as it is. */
+/** The Claude Code tool names. A word that is not neutral stays. */
 function claudeTools(tools) {
     return [...new Set(tools.split(",").map((t) => t.trim()).filter(Boolean).flatMap((t) => TOOL_WORDS[t] ?? [t]))];
 }
 
-/** The tool names of Copilot custom agents for the Claude tool names. MCP tools use `server/tool`. */
 const COPILOT_TOOLS = { Read: "read", Grep: "search", Glob: "search", Edit: "edit", Write: "edit", Bash: "execute", WebFetch: "web", WebSearch: "web" };
 
 function copilotTools(tools) {
@@ -556,11 +530,7 @@ function agentFile(format, id) {
     return `${id}.${{ codex: "toml", copilot: "agent.md" }[format] ?? "md"}`;
 }
 
-/**
- * The model of an agent for one tool. A `tier` uses the `models` of the adapter step.
- * A tier with no model there uses the default model of the tool.
- * A bare `model` key is a Claude model name, so only Claude reads it.
- */
+/** Null means the default model of the tool. A bare `model` key is a Claude name, so only Claude reads it. */
 function agentModel(format, data, models) {
     if (data.tier) return models?.[data.tier] ?? null;
     return format === "claude" ? data.model ?? null : null;
@@ -573,7 +543,7 @@ function agentFor(format, text, vars, models = {}) {
     const model = agentModel(format, data, models);
     const own = data[format] ?? {};
     if (format === "claude") {
-        // An old source keeps Claude keys at the top level. They stay for Claude only.
+        // An old source has Claude keys at the top level.
         const legacy = Object.entries(data).filter(([k, v]) => !NEUTRAL_KEYS.has(k) && typeof v === "string");
         const head = [
             `name: ${data.name}`,
@@ -649,8 +619,6 @@ function applyAdapter(root, manifest, w, ctx) {
     }
 }
 
-// ---------- Harness copy, project files ----------
-
 function copyHarness(root, packs, w, { replace }) {
     const target = join(root, ".mindforge", "harness");
     if (resolve(target) === SOURCE) return log.step("the harness copy is the source. No copy.");
@@ -681,24 +649,20 @@ function projectFiles(root, opts, w) {
     const current = readText(join(root, PROJECT_FILE));
     if (current === null) w.write(PROJECT_FILE, buildProject(root, opts));
     else {
-        // Keep the values of the team. Only the harness version follows the install.
         const project = safeJson(current);
         if (project && project.harness !== harnessVersion(SOURCE)) w.write(PROJECT_FILE, projectJson({ ...project, harness: harnessVersion(SOURCE) }));
         else log.ok(`${PROJECT_FILE} exists. Not changed.`);
     }
     const decisions = `${CUSTOM_DIR}/memory/decisions.md`;
     if (!existsSync(join(root, decisions))) w.write(decisions, readFileSync(join(SOURCE, "core", "templates", "decisions.md"), "utf8"));
-    // The old line ignores the whole folder. Git then cannot keep the plan files, so the install removes it.
-    // Match the whole line only: a prefix match eats the start of `/.mindforge/tasks/*/*` on each later run.
+    // The old line ignores the whole folder, so Git cannot keep the plan files.
+    // Match the full line: a prefix match would damage `/.mindforge/tasks/*/*`.
     const ignoreText = readText(join(root, ".gitignore")) ?? "";
     const ignore = ignoreText.replace(/^(# Mindforge harness task files\n)?\/?\.mindforge\/tasks\/?[ \t]*(?:\n|$)/m, "");
     const block = ignore.includes(TASKS_IGNORE[0]) ? "" : `${ignore.trim() ? "\n\n" : ""}# Mindforge harness task files\n${TASKS_IGNORE.join("\n")}\n`;
     if (block || ignore !== ignoreText) w.write(".gitignore", block ? `${ignore.trimEnd()}${block}` : ignore);
 }
 
-// ---------- Packs ----------
-
-// The generated-file record, the project component folders, and the default packs.
 const GENERATED = ".mindforge/generated.json";
 const PROJECT_SKILLS = `${CUSTOM_DIR}/skills`;
 const PROJECT_AGENTS = `${CUSTOM_DIR}/agents`;
@@ -716,12 +680,11 @@ function knownPacks() {
     return existsSync(join(SOURCE, "packs")) ? readdirSync(join(SOURCE, "packs")).filter((d) => packInfo(d)) : [];
 }
 
-/** The default packs of a new project: the ones that exist in this source. */
 function defaultPacks() {
     return DEFAULT_PACKS.filter((p) => packInfo(p));
 }
 
-/** True if `version` meets each comparator of `range`, for example ">=0.7.0 <0.8.0". */
+/** True if `version` is in `range`, for example ">=0.7.0 <0.8.0". */
 export function inRange(version, range) {
     const num = (v) => v.split(".").map(Number);
     const cmp = (a, b) => {
@@ -736,14 +699,14 @@ export function inRange(version, range) {
     });
 }
 
-/** The packs of the project. A --packs flag wins. Else the overlay packs apply. A new project gets the default packs. */
+/** The `--packs` flag wins over the manifest. A new project gets the default packs. */
 function selectedPacks(root, opts) {
     if (opts.packsFlag) return opts.packs;
     const project = safeJson(readText(join(root, PROJECT_FILE)) ?? "");
     return project ? Object.keys(project.packs ?? {}) : defaultPacks();
 }
 
-/** Stop before the first write if a pack does not exist, does not support this harness, or repeats a rule ID. */
+/** Stop before the first write if a pack is unknown, does not support this harness, or repeats a rule ID. */
 function checkPacks(packs) {
     const core = harnessVersion(SOURCE);
     const ids = new Map();
@@ -774,7 +737,6 @@ function filesIn(dir, base = dir) {
     });
 }
 
-/** Make the folder `to` equal to the skill folder `from`. */
 function syncSkill(root, from, to, w) {
     const want = new Set(filesIn(from));
     for (const f of want) w.write(join(to, f), readFileSync(join(from, f)));
@@ -782,8 +744,8 @@ function syncSkill(root, from, to, w) {
 }
 
 /**
- * The generated pack skills that the team replaced with its own, for example from a skill registry.
- * An upgrade must call this before it replaces the installed harness: an old harness skill is not a team skill.
+ * The pack skills that the team replaced with its own.
+ * Call this before the upgrade replaces the harness, else an old pack skill looks like a team skill.
  */
 function replacedSkills(root) {
     const record = safeJson(readText(join(root, GENERATED)) ?? "") ?? {};
@@ -795,12 +757,10 @@ function replacedSkills(root) {
     });
 }
 
-/** The front matter block of a skill file, without the `---` lines. */
 function frontMatter(text) {
     return { head: /^---\n([\s\S]*?)\n---/.exec(text)?.[1] ?? "" };
 }
 
-/** The project skills (`.mindforge/custom/skills/<id>/SKILL.md`) and agents (`.mindforge/custom/agents/<id>.md`). */
 export function projectComponents(root) {
     const skillDir = join(root, PROJECT_SKILLS);
     const agentDir = join(root, PROJECT_AGENTS);
@@ -810,14 +770,11 @@ export function projectComponents(root) {
     };
 }
 
-/**
- * A tool skill that points to the project skill. The source folder keeps the scripts and references, so one copy exists.
- * The front matter stays, so that the tool lists the skill with its own description.
- */
+/** A pointer to the project skill, so that one copy exists. The front matter stays, because the tool reads it. */
 function skillPointer(id, text) {
     const { head } = frontMatter(text);
     const src = `${PROJECT_SKILLS}/${id}/SKILL.md`;
-    // With `context: fork`, Claude Code gives the forked agent only this text, so it must name the task.
+    // With `context: fork`, the agent gets only this text, so it must name the task.
     const task = /^context:/m.test(head) ? [`Run \`${src}\` for $ARGUMENTS.`, ""] : [];
     return [
         "---",
@@ -833,9 +790,8 @@ function skillPointer(id, text) {
 }
 
 /**
- * Generate the tool files: the skills of the selected packs, and the project skills and agents.
- * If a pack and the project have a skill with the same name, the project skill wins. A generated file without a source goes away.
- * Returns the problems that stop the sync.
+ * Generate the skills and agents of each tool. Return the problems that stop the sync.
+ * A project skill wins over a pack skill with the same name. A generated file without a source goes away.
  */
 function syncGenerated(root, packs, manifests, w, vars, replaced = replacedSkills(root)) {
     const before = safeJson(readText(join(root, GENERATED)) ?? "") ?? {};
@@ -845,7 +801,7 @@ function syncGenerated(root, packs, manifests, w, vars, replaced = replacedSkill
     const skillRoots = manifests.filter((m) => m.skills).map((m) => m.skills);
     const agentSteps = manifests.flatMap((m) => m.steps.filter((s) => s.op === "agents"));
     const own = (to) => !existsSync(join(root, to)) || Boolean(before[to]);
-    // A project component must own its tool file, else two sources exist.
+    // A team file with the name of a project component is a problem, because two sources would exist.
     const take = (to, owner) => {
         if (own(to)) return (after[to] = owner), true;
         if (owner !== "project") log.ok(`${to}: the project skill is used, not the skill of the pack ${owner}`);
@@ -903,10 +859,7 @@ function applyGenerated(root, packs, manifests, w, vars, replaced) {
     return problems;
 }
 
-/**
- * `mf sync`: generate the tool files again from `.mindforge/custom/skills`, `.mindforge/custom/agents`, and the packs.
- * With `check`, write nothing and fail if a file differs.
- */
+/** Generate the tool files again. With `check`, write nothing and fail if a file differs. */
 export function sync(root, { check = false } = {}) {
     const manifests = loadManifests(installedAgents(root));
     const project = readProject(root) ?? {};
@@ -920,17 +873,14 @@ export function sync(root, { check = false } = {}) {
     }
 }
 
-// ---------- Git hooks ----------
-
 function gitHooksDir(root) {
     const path = run("git", ["-C", root, "rev-parse", "--git-path", "hooks"]);
     return path ? resolve(root, path) : null;
 }
 
-/** The marked block that calls one harness hook from a shell hook of the team. */
 function gitHookBlock(name) {
     const call = name === "pre-push"
-        // Git gives the refs on stdin. Read them once, then give them again to the rest of the team hook.
+        // Git gives the refs on stdin once, so give them again to the hook of the team.
         ? ['    mf_refs="$(cat)"', `    printf '%s\\n' "$mf_refs" | node "$mf_hook" "$@" || exit 1`,
             '    if [ -n "$mf_refs" ]; then', "        exec 0<<MF_REFS", "$mf_refs", "MF_REFS", "    else", "        exec 0</dev/null", "    fi"]
         : ['    node "$mf_hook" "$@" || exit 1'];
@@ -938,9 +888,8 @@ function gitHookBlock(name) {
 }
 
 /**
- * Put the harness block in the shell hooks of a hook folder that the repository tracks (`core.hooksPath`).
- * The block goes after the first line, so it runs before an `exec` or an `exit` of the team.
- * Return false if the folder is not tracked. Then the caller prints the line to add.
+ * Add the harness block to the shell hooks of a tracked hook folder. Return false if Git does not track the folder.
+ * The block goes after the first line, so that it runs before an `exec` or an `exit` of the team.
  */
 function installTrackedHooks(root, dir, dryRun) {
     const inside = relative(root, dir);
@@ -971,11 +920,7 @@ function installTrackedHooks(root, dir, dryRun) {
     return true;
 }
 
-/**
- * Install the shared git hooks in this clone. They are local, so each clone runs this once.
- * A tracked hook folder (`core.hooksPath`) gets a marked block in each hook. Each clone gets it with git.
- * Another hook manager or a hook file of the team stays. Then the command prints the line to add.
- */
+/** Install the git hooks in this clone. If the team has its own hook, keep it and print the line to add. */
 export function installGitHooks(root, dryRun = false) {
     log.head("Git hooks");
     const hooksPath = run("git", ["-C", root, "config", "core.hooksPath"]);
@@ -1000,13 +945,13 @@ export function installGitHooks(root, dryRun = false) {
     }
 }
 
-/** Keep a literal token out of the repository (SEC-04). It saves the token outside and prints how to load it. */
+/** Save a literal token outside the repository, and print how to load it. */
 function saveTokens(root, opts, tokens, dryRun) {
     const unique = [...new Set(tokens)];
     if (unique.length === 0) return;
     log.head("Token");
     if (unique.length > 1) log.warn(`${unique.length} different literal tokens were in the configs. The first one is saved.`);
-    // Two projects can have the same folder name. The path hash keeps their tokens apart.
+    // Two projects can have the same folder name, so the path hash keeps their tokens apart.
     const file = join(TOKEN_DIR, `${basename(root)}-${createHash("sha256").update(resolve(root)).digest("hex").slice(0, 8)}`);
     const shown = file.replace(homedir(), "~");
     if (dryRun) return log.warn(`a literal Mindforge token is in a config file. The install would move it to ${shown}, and the configs would read $${opts.tokenEnv}.`);
@@ -1015,8 +960,6 @@ function saveTokens(root, opts, tokens, dryRun) {
     log.warn(`a literal Mindforge token was in a config file. It is now in ${shown} (mode 600), and the configs read $${opts.tokenEnv}.`);
     log.step(`Load it before you start the agent: export ${opts.tokenEnv}="$(cat ${shown})"`);
 }
-
-// ---------- Commands ----------
 
 function parseList(value, fallback) {
     if (typeof value !== "string") return fallback;
@@ -1029,7 +972,7 @@ function resolveRoot(flags) {
 }
 
 function options(root, flags) {
-    // The source, the server name, and the token variable belong to one project. Only the URL and the language have a default for the machine.
+    // Only the URL and the language have a default for the machine. The other values belong to one project.
     const d = readDefaults();
     const project = taskSource(root);
     const mcpName = typeof flags["mcp-name"] === "string" ? flags["mcp-name"] : project.server ?? "mindforge";
@@ -1105,8 +1048,6 @@ async function installProject(root, flags, upgrade) {
     else log.step("Each other clone runs once: node .mindforge/harness/bin/mf.mjs hooks");
 }
 
-// ---------- Doctor ----------
-
 function hookRun(root, file, args, payload) {
     const out = spawnSync(process.execPath, [join(root, ".mindforge", "harness", "hooks", file), ...args], {
         input: JSON.stringify(payload),
@@ -1126,14 +1067,14 @@ async function checkMcp(url, token) {
             signal: AbortSignal.timeout(8000),
         });
         if (res.status !== 200) return res.status;
-        // A proxy can answer 200 with no body when no site matches the host. Only an MCP answer counts.
+        // A proxy can answer 200 for an unknown host, so check for an MCP answer.
         return /"serverInfo"/.test(await res.text()) ? 200 : "HTTP 200 without an MCP answer. Check the host and the port of the URL against the proxy";
     } catch (err) {
         return err.name === "TimeoutError" ? "timeout" : "unreachable";
     }
 }
 
-/** Config files with a literal token for the MCP server `name` (K-11). */
+/** The config files with a literal token of the MCP server (K-11). */
 function scanLiteralTokens(root, name) {
     const hits = [];
     const auth = (headers) => typeof headers?.Authorization === "string" && LITERAL_BEARER.test(headers.Authorization);
@@ -1143,26 +1084,23 @@ function scanLiteralTokens(root, name) {
     return hits;
 }
 
-/** The MCP server `name` in the Claude Code config of the person: the local scope of this project, and the user scope. */
+/** The server in the personal Claude Code config: the local and the user scope. */
 function claudeUserServers(root, name) {
     const config = safeJson(readText(join(homedir(), ".claude.json")) ?? "");
     return { local: config?.projects?.[resolve(root)]?.mcpServers?.[name] ?? null, user: config?.mcpServers?.[name] ?? null };
 }
 
-/** The JSON paths of the open values (`TODO`, `<name>`) in an overlay. */
+/** The JSON paths of the open values, such as `TODO`. */
 function openValues(value, path = "") {
     if (typeof value === "string") return isOpen(value) && value.trim() !== "" ? [path || "/"] : [];
     if (value && typeof value === "object") return Object.entries(value).flatMap(([k, v]) => openValues(v, `${path}/${k}`));
     return [];
 }
 
-// Skills of the company store that bring their own plan, approval, review, or branch steps. With the harness, two processes run at once (kernel §4).
+// These skills bring their own process, which conflicts with the harness (kernel §4).
 const PROCESS_SKILLS = ["brainstorming", "writing-plans", "executing-plans", "code-review-workflow", "git-worktrees"];
 
-/**
- * The registry check: each skill, agent, and check that a step names exists, and each project component has a use.
- * A skill or an agent can also come from a pack or from the team folder of a tool.
- */
+/** Check that each skill, agent, and check of a step exists, and that each project component has a use. */
 function componentProblems(root, effective, project) {
     const errors = [];
     const warnings = [];
@@ -1189,7 +1127,7 @@ function componentProblems(root, effective, project) {
     return { errors, warnings };
 }
 
-/** The policy files of this project that have no owner in CODEOWNERS. The first file counts, and its last line that matches wins. */
+/** The policy files without a code owner. As on the code host, the last line that matches wins. */
 function unownedPolicyFiles(root) {
     const file = [".github/CODEOWNERS", "CODEOWNERS", "docs/CODEOWNERS", ".gitlab/CODEOWNERS"].find((f) => existsSync(join(root, f)));
     const lines = (file ? readText(join(root, file)) : "").split("\n").map((l) => l.replace(/#.*/, "").trim().split(/\s+/)).filter(([pattern]) => pattern);
@@ -1243,7 +1181,6 @@ export async function doctor(flags) {
             }
         }
         for (const p of lensPolicyProblems(root)) fail(`${PROJECT_FILE} required_lenses: ${p}`);
-        // Without a test command, `done build` runs no test. For old code, add characterization tests first.
         if (!Object.entries(project.commands ?? {}).some(([k, c]) => /^test/.test(k) && !isOpen(c))) {
             log.warn(`${PROJECT_FILE} has no test command. \`done build\` cannot prove a change. Add a test runner, or characterization tests for old code.`);
         }
@@ -1264,7 +1201,7 @@ export async function doctor(flags) {
         const leaks = scanLiteralTokens(root, name);
         if (leaks.length) fail(`literal token in ${leaks.join(", ")} (K-11): run install again, it moves the token out`);
         else log.ok("no literal token in the agent configs");
-        // Claude Code uses the local scope before .mcp.json. A local server with the same name hides the project server.
+        // Claude Code uses a local server before the one with the same name in .mcp.json.
         const personal = claudeUserServers(root, name);
         const hidden = `~/.claude.json has a local MCP server "${name}" for this project. It replaces .mcp.json. Run: claude mcp remove ${name} -s local`;
         if (personal.local && personal.local.url !== url) fail(`${hidden}. Its URL is ${personal.local.url}`);
@@ -1318,10 +1255,9 @@ export async function doctor(flags) {
     return errors.length ? 1 : 0;
 }
 
-// The first Claude Code version that reads "onFailure" of a hook.
+// The first version that reads "onFailure" of a hook.
 const CLAUDE_MIN = [2, 1, 295];
 
-/** True if version a is b or later. */
 function newer(a, b) {
     const i = a.findIndex((n, k) => n !== b[k]);
     return i < 0 || a[i] > b[i];
@@ -1336,7 +1272,7 @@ function doctorClaude(root, fail) {
         if (commands.some((c) => c.includes(`hooks/${hook}`))) log.ok(`hook ${hook}`);
         else fail(`.claude/settings.json has no ${hook} hook`);
     }
-    // A gate that crashes must block the call. The default of Claude Code lets the call go ahead.
+    // By default, Claude Code lets a call go ahead if its hook crashes.
     const gates = Object.values(settings.hooks ?? {}).flat().flatMap((e) => e.hooks ?? []).filter((h) => /hooks\/g[12]-gate\.mjs/.test(h.command ?? ""));
     if (gates.length >= 2 && gates.every((h) => h.onFailure === "block")) log.ok("G1 and G2 block the call if the hook fails");
     else fail(`.claude/settings.json: set "onFailure": "block" on the G1 and G2 hooks, or run upgrade`);

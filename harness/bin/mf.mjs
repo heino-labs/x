@@ -1,7 +1,5 @@
 #!/usr/bin/env node
-// Harness CLI. It runs the deterministic steps, so the agent does not compute hashes or edit gate lines by hand.
-// It works with any tool that runs Node 18 or later. Run it from the repository or from a worktree.
-//
+// The harness CLI. It computes hashes and writes gate lines, so that the agent does not.
 // Exit codes: 0 done · 1 check failed · 2 usage error.
 
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
@@ -69,7 +67,7 @@ function stepView(effective, id) {
     return { step: effective.steps[at], then: after, ...(ids.length ? { run: Object.fromEntries(ids.map((c) => [c, effective.checks[c]])) } : {}) };
 }
 
-/** Positional arguments and `--name value` flags. A flag without a value is `true`. */
+/** Read the arguments and `--name value` flags. A flag without a value is `true`. */
 function parseArgs(argv) {
     const positional = [];
     const flags = {};
@@ -102,11 +100,9 @@ const norm = (text) => text.normalize("NFC").toLowerCase().replace(/\s+/g, " ").
 const clean = (text) => text.replace(/\r?\n/g, " ").replace(/\|/g, "/").replace(/"/g, "'").trim();
 
 /**
- * Write the `g1` line from the words of the person (K-03).
- * The words come from the human-turn hook: the last message of the person, after the last change of the plan.
- * The full message must be an approval phrase. The task code is optional, because the hook keeps the message for the task of the branch.
- * A part of a message can have the opposite meaning, such as "không duyệt".
- * `--manual` is for a person in a terminal without that hook. The G2 hook blocks it for an agent.
+ * Write the `g1` line from the last message of the person (K-03).
+ * The full message must be an approval phrase, because a part can mean the opposite, such as "không duyệt".
+ * `--manual` is for a person in a terminal. The G2 hook blocks it for an agent.
  */
 function approve(root, code, flags) {
     const t = readTask(root, code);
@@ -201,7 +197,6 @@ const { positional, flags } = parseArgs(process.argv.slice(2));
 const [command, ...rest] = positional;
 if (!command || flags.help) fail(command ? 0 : 2, USAGE);
 
-// The install commands run before a manifest exists.
 if (command === "install" || command === "upgrade") {
     try {
         await install(flags, { upgrade: command === "upgrade" });

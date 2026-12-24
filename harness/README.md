@@ -31,17 +31,17 @@ The target design is in `ARCHITECTURE.md`.
 ```text
 harness/
 ├── core/
-│   ├── kernel.md          rules for every role (always loaded)
+│   ├── kernel.md          rules for every role (loaded in each task)
 │   ├── flows/             contract.md · dev.md
 │   ├── profiles/          maintenance · migration · new
 │   ├── sources/           prompt (default) · mindforge
 │   ├── lenses/            README (router) · security · architecture · boundary · data-change · concurrency · load · design · integration · ui · stack
-│   └── templates/         state · plan · change · questions · evidence · finding · mr · decisions
+│   └── templates/         state · plan · change · finding · mr · decisions
 ├── core/contracts/        JSON schemas of the contracts (ARCHITECTURE §7)
 ├── core/workflows/        dev.json: the steps and gates of the dev flow as data
 ├── packs/                 README (format) · core (clarify, solution-design, plan-check, prove-check, unit-test)
 ├── hooks/                 g1-gate · g2-gate · session-start · human-turn · subagent-start · after-edit · lib · git/ (pre-commit, commit-msg, pre-push)
-├── adapters/              claude · codex · generic
+├── adapters/              claude · codex · copilot (agents and skills only) · generic
 ├── bin/                   mf.mjs (CLI, sync) · runtime.mjs (start, route, next, done, escalate, ci) · contracts.mjs (validator, resolver) · mf-install.mjs (install, upgrade, hooks, doctor)
 ├── tools/check.mjs        maintainer check of the text (not copied into projects)
 ├── tools/test-hooks.mjs   maintainer test of the gates in a temporary repository
@@ -70,7 +70,7 @@ side flows: findings (WHAT questions) · resync (new baseline, moved target, rev
     │   ├── skills/ agents/      project components. mf sync writes the tool copies
     │   ├── lenses/ context.md   project lenses and context
     │   └── memory/decisions.md  hard-to-reverse technical decisions
-    └── tasks/<TASK>/            task files, process.json, trail.jsonl (git-ignored)
+    └── tasks/<TASK>/            plan files (committed) · state.md, evidence/, mr.md, process.json, trail.jsonl (git-ignored)
 ```
 
 ## Status
@@ -81,5 +81,5 @@ Version 0.14.0. The gaps are in `ARCHITECTURE.md` §15.
 | --- | --- | --- |
 | The G1 hook covers file edit tools only | An edit through a shell command avoids it. | The git hooks and the code host protection stay the hard stop. |
 | Codex hooks not checked live | `doctor` runs the hook scripts in Node only. | Check one G1 and one G2 block in a live session. |
-| No Copilot adapter | Copilot reads `AGENTS.md`. Copilot CLI has a `preToolUse` hook that can deny a tool call, but no adapter registers the gates yet. | Check the Copilot hook events in a live session, then add an adapter. |
+| No hooks for Copilot | The adapter gives only the agents and the skills. Copilot CLI has a `preToolUse` hook that can deny a tool call, but the adapter does not register the gates yet. | Check the Copilot hook events in a live session, then register the hooks. |
 | Flows `test` and `ba` not written | Only the dev role has a flow. | Write each one when a real project needs it (`core/flows/contract.md`). |

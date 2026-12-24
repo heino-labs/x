@@ -11,10 +11,10 @@ The test rules and test commands of the project win over this skill.
 2. Use the framework, folders, names, and helpers of the tests of the same unit.
 3. Write one test for one behavior. If many inputs check one behavior with one assertion, use a parameterized test.
 4. Cover each case that applies:
-   - each kind of valid input;
-   - each limit: the last valid value and the first invalid value;
-   - each error that the code returns or throws;
-   - no partial write after an error, unless the contract allows it.
+   - each kind of valid input
+   - each limit: the last valid value and the first invalid value
+   - each error that the code returns or throws
+   - no partial write after an error, unless the contract allows it
 5. Assert the exact value, error type, error code, or field. A truthy check or a bare "throws" check is not sufficient.
 6. Control the time and the random values. Replace network and external calls with test doubles. If the project tests use a real database, follow the project.
 7. Do not add a test for the same kind of input and result as an existing test.

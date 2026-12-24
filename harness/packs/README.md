@@ -32,16 +32,18 @@ packs/<name>/
 `pack.json`:
 
 ```json
-{ "name": "lang-php-laravel", "version": "0.1.0", "core": ">=0.5.0 <0.6.0", "owner": "<team or person>" }
+{ "name": "lang-php-laravel", "version": "0.1.0", "core": ">=0.14.0 <1.0.0", "owner": "<team or person>" }
 ```
 
 ## Rule file
+
+No pack has rules yet. The install checks only that each rule has an `id` that no other selected pack uses. No step loads a pack rule yet, so `scope`, `stages`, and `kind` have no effect.
 
 ```markdown
 ---
 id: PHP-ERR-01
 scope: ["app/**/*.php"]
-stages: [design, build]
+stages: [plan, build]
 kind: default
 version: 0.1.0
 ---
@@ -53,7 +55,7 @@ version: 0.1.0
 
 | Key | Meaning |
 | --- | --- |
-| `id` | Unique across all packs and the project. The install fails on a duplicate. |
+| `id` | Unique across the selected packs. The install stops on a duplicate. |
 | `scope` | The paths where the rule applies, as globs. |
 | `stages` | The flow steps that load the rule. |
 | `kind` | `default`: a project rule can replace it. `fixed`: no project can replace it. |
@@ -62,7 +64,7 @@ version: 0.1.0
 ## Skills
 
 Skills use the open `SKILL.md` format. Claude Code, Codex, and Copilot read it.
-The install copies the whole skill folder (with `references/`) into the skill folder of each tool. It records each copy in `.mindforge/pack-skills.json`.
+The install copies the whole skill folder (with `references/`) into the skill folder of each tool. It records each copy in `.mindforge/generated.json`.
 If a pack is no longer selected, the next upgrade removes its skills. If the project has a skill with the same name, the project skill is used and the pack skill is not.
 The install stops before any change if a pack does not exist. It also stops if `core` in `pack.json` excludes the harness version, or if two rules have one `id`.
 Budget: a description of 40 words or fewer (it loads in every session), and a `SKILL.md` of 300 words or fewer. Put detail in `references/`. `tools/check.mjs --all` warns.

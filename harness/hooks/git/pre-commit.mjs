@@ -22,7 +22,6 @@ const PATTERNS = [
 
 const git = (args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 
-/** The staged secret files and secret values, as messages. */
 function secretProblems() {
     const hits = [];
     for (const file of git(["diff", "--cached", "--name-only", "--diff-filter=ACM"]).split("\n").filter(Boolean)) {

@@ -1,7 +1,7 @@
 ---
 id: ADAPTER-CLAUDE
 kind: adapter
-version: 0.5.0
+version: 0.5.1
 status: active
 load: never-at-runtime
 ---
@@ -23,7 +23,7 @@ load: never-at-runtime
 - G1: `PreToolUse` on `Edit|MultiEdit|Write|NotebookEdit` runs `hooks/g1-gate.mjs`. An edit through a shell command avoids it. The git hooks and the code host stay the hard stop.
 - G2: `PreToolUse` on `Bash|mcp__.*|Skill` runs `hooks/g2-gate.mjs`. On `Skill` it only records the skill in the trail. It returns `ask` for a push or a write, and exit 2 for a force-push or a protected branch. It also exits 2 for a git command that skips the git hooks: `--no-verify`, `commit -n`, or `core.hooksPath`. The `deny` permission rules repeat the main cases, so they hold if the hook fails.
 - Secret files: the `Read` deny rules cover the file tools and the shell commands that Claude Code recognizes, such as `cat`. They do not cover a script or `echo $(cat .env)`. For a stronger limit, turn on the sandbox and list the files in `sandbox.credentials`. The sandbox has no built-in list of secrets, and it does not run on native Windows.
-- G1 words: `UserPromptSubmit` runs `hooks/human-turn.mjs`. It keeps the last message of the person for the task of the branch. `mf.mjs approve` writes G1 only if that full message is `approve` or `duyệt`, with or without `<TASK>`, and it is newer than `plan.md` and each plan file.
+- G1 words: `UserPromptSubmit` runs `hooks/human-turn.mjs`. It keeps the last message of the person for the task of the branch. `mf.mjs approve` writes G1 only if that full message is `approve` or `duyệt`, with or without `<TASK>`. The message must also be newer than `plan.md` and each plan file.
 - Sub-agents: `SubagentStart` runs `hooks/subagent-start.mjs`. It gives each sub-agent the task code and its limits. It gives no lens text, so a review keeps its own method. The context of `SessionStart` does not reach a sub-agent.
 - After edit: `PostToolUse` runs `hooks/after-edit.mjs`. It does nothing if the manifest has no `on_edit` command.
 
